@@ -16,12 +16,12 @@
 </p>
 
 An **AI-Native rootless ADB optimizer, local companion studio, and Agent Skill** for **any Android phone, foldable, tablet, or Android TV**.  
-Flagship-calibrated on **OPPO / OnePlus / realme (`OPD2515` / ColorOS 17 / OxygenOS)** and built with **17 MIT-clean modular profiles (312 curated packages + 122 anti-brick redlines)** covering **Xiaomi / Redmi (HyperOS & MIUI), Samsung (One UI 6/7/8), vivo / iQOO (OriginOS), Honor (MagicOS), Meizu (Flyme), Google Pixel, and Android TV / Google TV / Mi TV**.
+Flagship-calibrated on **OPPO / OnePlus / realme (`OPD2515` / ColorOS 17 / OxygenOS)** and built with **17 MIT-clean modular profiles (314 curated packages + 122 anti-brick redlines)** covering **Xiaomi / Redmi (HyperOS & MIUI), Samsung (One UI 6/7/8), vivo / iQOO (OriginOS), Honor (MagicOS), Meizu (Flyme), Google Pixel, and Android TV / Google TV / Mi TV**.
 
 Zero `pip` dependencies, zero frontend build chain, native on Windows / macOS / Linux, 100% reversible, and guarded by four layers of multi-vendor safety redlines.
 
 <p align="center">
-  <img src="docs/preview.png" alt="CleanYourDroid Local Companion Studio: Live Hardware Telemetry & Adaptive Front Chassis" width="840" />
+  <img src="docs/preview.png" alt="CleanYourDroid Android Manager: Health Score Checkup & 5 Dedicated Modules" width="840" />
 </p>
 
 > **Clear division of labor**: Your **AI agent** installs official ADB (~6 MB), identifies your vendor & OS, pops open device Settings when needed, and safeguards execution; the **local web UI** gives you live hardware telemetry and visual selection; **you** just plug in USB, tap Allow on screen, and choose what to keep.

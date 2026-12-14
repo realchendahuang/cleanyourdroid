@@ -9,7 +9,8 @@ const appState = {
   activeSerial: "",
   catalog: null,
   device: null,
-  currentTab: "clean",
+  currentView: "overview",
+  scanning: false,
   activePreset: "balanced",
   moduleActions: {},
   pkgSelected: {},
@@ -30,6 +31,14 @@ const appState = {
   chassisOrient: "",
   liveAspect: null,
   lastReport: null
+};
+
+const VIEW_META = {
+  overview: { navId: "navLabelOverview", icon: "radar", titleKey: "modOverview", subKey: "subOverview" },
+  clean: { navId: "navLabelClean", icon: "broom", titleKey: "modClean", subKey: "subClean" },
+  boost: { navId: "navLabelBoost", icon: "zap", titleKey: "modBoost", subKey: "subBoost" },
+  apps: { navId: "navLabelApps", icon: "package", titleKey: "modApps", subKey: "subApps" },
+  tools: { navId: "navLabelTools", icon: "shield-check", titleKey: "modTools", subKey: "subTools" }
 };
 
 function t(key, vars = null) {
@@ -125,6 +134,7 @@ function cycleDemoFormFactor() {
   appState.demoForm = next;
   appState.chassisOrient = "";
   renderHeroStageFrame();
+  renderSidebarDevice();
 }
 
 function updateChassisClock() {
@@ -267,18 +277,18 @@ function renderHeroStageFrame() {
     }
   }
 
-  // Exact inner-screen envelope math: guarantees 0.00% aspect distortion & balanced visual mass
+  // Compact exact inner-screen envelope math inside Desktop Manager score hero card
   const bounds = {
-    "phone-port": [216, 424],
-    "phone-land": [456, 220],
-    "fold-port": [316, 336],
-    "fold-land": [344, 320],
-    "tablet-land": [456, 312],
-    "tablet-port": [268, 404]
+    "phone-port": [116, 224],
+    "phone-land": [248, 124],
+    "fold-port": [174, 192],
+    "fold-land": [196, 174],
+    "tablet-land": [254, 176],
+    "tablet-port": [136, 206]
   };
   const formKey = `${kind}-${orient}`;
-  const [maxW, maxH] = bounds[formKey] || [456, 312];
-  const screenW = Math.max(148, Math.round(Math.min(maxW, maxH * ratio)));
+  const [maxW, maxH] = bounds[formKey] || [254, 176];
+  const screenW = Math.max(96, Math.round(Math.min(maxW, maxH * ratio)));
 
   chassis.setAttribute("data-form", formKey);
   screen.style.setProperty("--dev-ratio", ratio.toFixed(4));
@@ -368,86 +378,85 @@ function initParallax() {
   if (reduced) return;
   const stage = document.getElementById("heroStage");
   const tilt = document.getElementById("mockupTilt");
-  const shadow = document.getElementById("mockupShadow");
   if (!stage || !tilt) return;
   stage.addEventListener("pointermove", ev => {
     const r = stage.getBoundingClientRect();
     const nx = (ev.clientX - r.left) / r.width - 0.5;
     const ny = (ev.clientY - r.top) / r.height - 0.5;
-    tilt.style.transform = `rotateX(${(-ny * 6).toFixed(2)}deg) rotateY(${(nx * 7).toFixed(2)}deg)`;
-    if (shadow) shadow.style.transform = `translateX(${(-nx * 14).toFixed(1)}px) scale(${1 - Math.abs(ny) * 0.05})`;
+    tilt.style.transform = `rotateX(${(-ny * 5).toFixed(2)}deg) rotateY(${(nx * 6).toFixed(2)}deg)`;
   });
   stage.addEventListener("pointerleave", () => {
     tilt.style.transform = "rotateX(0deg) rotateY(0deg)";
-    if (shadow) shadow.style.transform = "translateX(0px) scale(1)";
   });
-}
-
-function updateDockVisibility() {
-  const ws = document.getElementById("workspace");
-  const dock = document.getElementById("dockWrap");
-  const navHero = document.getElementById("navHeroBtn");
-  const navWork = document.getElementById("navWorkBtn");
-  if (!ws || !dock) return;
-  const rect = ws.getBoundingClientRect();
-  const inWorkspace = rect.top < window.innerHeight * 0.78;
-  dock.setAttribute("data-visible", String(inWorkspace));
-  if (navHero) navHero.setAttribute("data-active", String(!inWorkspace));
-  if (navWork) navWork.setAttribute("data-active", String(inWorkspace));
-}
-window.addEventListener("scroll", updateDockVisibility, { passive: true });
-window.addEventListener("resize", () => { updateDockVisibility(); moveTabSlider(); });
-
-function scrollToSection(id) {
-  if (id === "heroShowcase") {
-    window.scrollTo({ top: 0, behavior: "smooth" });
-    return;
-  }
-  const el = document.getElementById(id);
-  if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
-}
-
-function quickStartBalanced() {
-  applyPreset("balanced", true);
-  scrollToSection("workspace");
 }
 
 function heroCtaMode() {
   const d = appState.device;
-  if (appState.actualMode !== "local") return "ready";
+  if (appState.actualMode !== "local") return "demo";
   if (!d || !d.connected) return "connect";
   const permOk = d.permUnlocked != null ? Boolean(d.permUnlocked) : (d.props && d.props.perm_monitor === "false");
   if (!permOk) return "unlock";
   return "ready";
 }
 
-function handleHeroPrimaryCta() {
-  const mode = heroCtaMode();
-  if (mode === "connect" || mode === "unlock") {
-    openGuideModal();
-    return;
-  }
-  scrollToSection("workspace");
+function updateTopbarMeta() {
+  const meta = VIEW_META[appState.currentView] || VIEW_META.overview;
+  const titleEl = document.getElementById("viewTitle");
+  const subEl = document.getElementById("viewSubtitle");
+  if (titleEl) titleEl.textContent = t(meta.titleKey);
+  if (subEl) subEl.textContent = t(meta.subKey);
 }
 
-function handleHeroSecondaryCta() {
-  const mode = heroCtaMode();
-  if (mode === "connect" || mode === "unlock") {
-    scrollToSection("workspace");
-    return;
+function switchView(viewId, scrollTargetId = "") {
+  if (!VIEW_META[viewId]) viewId = "overview";
+  appState.currentView = viewId;
+  for (const id of Object.keys(VIEW_META)) {
+    const active = id === viewId;
+    const navBtn = document.getElementById(`nav-${id}`);
+    const panel = document.getElementById(`view-${id}`);
+    if (navBtn) {
+      navBtn.setAttribute("aria-selected", String(active));
+      navBtn.setAttribute("data-active", String(active));
+    }
+    if (panel) {
+      panel.classList.toggle("hidden", !active);
+      if (active) {
+        panel.classList.remove("tab-panel-anim");
+        void panel.offsetWidth;
+        panel.classList.add("tab-panel-anim");
+      }
+    }
   }
-  quickStartBalanced();
+  updateTopbarMeta();
+  hideTip();
+  if (scrollTargetId) {
+    setTimeout(() => {
+      const target = document.getElementById(scrollTargetId);
+      if (target) target.scrollIntoView({ behavior: "smooth", block: "center" });
+    }, 60);
+  } else {
+    window.scrollTo({ top: 0, behavior: "auto" });
+  }
 }
 
-function moveTabSlider() {
-  const activeBtn = document.getElementById(`tab-${appState.currentTab}`);
-  const slider = document.getElementById("tabSlider");
-  const container = document.getElementById("slidingTabs");
-  if (!activeBtn || !slider || !container) return;
-  const cRect = container.getBoundingClientRect();
-  const bRect = activeBtn.getBoundingClientRect();
-  slider.style.width = `${Math.round(bRect.width)}px`;
-  slider.style.transform = `translateX(${Math.round(bRect.left - cRect.left - 4)}px)`;
+async function runSmartScan() {
+  if (appState.scanning) return;
+  appState.scanning = true;
+  const ringBox = document.querySelector(".score-ring-box");
+  const hl = document.getElementById("healthHeadline");
+  const num = document.getElementById("healthScoreNum");
+  if (ringBox) ringBox.setAttribute("data-scanning", "true");
+  if (hl) hl.textContent = t("scoreScanning");
+  if (num) num.textContent = "…";
+  const t0 = Date.now();
+  await loadState(true, true);
+  const elapsed = Date.now() - t0;
+  if (elapsed < 340) await new Promise(r => setTimeout(r, 340 - elapsed));
+  appState.scanning = false;
+  if (ringBox) ringBox.setAttribute("data-scanning", "false");
+  renderOverview();
+  renderModuleBars();
+  showToast(t("stateRefreshed"));
 }
 
 let toastTimer = null;
@@ -480,25 +489,6 @@ function toggleLang() {
   document.documentElement.lang = appState.lang === "en" ? "en" : "zh-CN";
   applyTheme(document.documentElement.getAttribute("data-theme") || "light");
   renderAll();
-  requestAnimationFrame(moveTabSlider);
-}
-
-function switchTab(tab) {
-  appState.currentTab = tab;
-  for (const id of ["clean", "tune", "apps", "tools"]) {
-    const active = id === tab;
-    const btn = document.getElementById(`tab-${id}`);
-    const panel = document.getElementById(`panel-${id}`);
-    btn.setAttribute("aria-selected", String(active));
-    btn.setAttribute("data-state", active ? "active" : "inactive");
-    panel.classList.toggle("hidden", !active);
-    if (active) {
-      panel.classList.remove("tab-panel-anim");
-      void panel.offsetWidth;
-      panel.classList.add("tab-panel-anim");
-    }
-  }
-  requestAnimationFrame(moveTabSlider);
 }
 
 async function switchDeviceSerial(serial) {
@@ -567,10 +557,6 @@ async function loadState(forceRefresh = false, silent = false) {
 
   if (!forceRefresh) applyPreset("balanced", false);
   renderAll();
-  requestAnimationFrame(() => {
-    moveTabSlider();
-    updateDockVisibility();
-  });
   if (btn && !silent) btn.disabled = false;
   if (forceRefresh && !silent) showToast(t("stateRefreshed"));
 }
@@ -621,6 +607,45 @@ function applyPreset(presetId, rerender = true) {
   }
 }
 
+function clearCleanSelection() {
+  appState.activePreset = "custom";
+  for (const mod of appState.catalog.modules) {
+    appState.moduleActions[mod.id] = "skip";
+    for (const p of mod.packages) appState.pkgSelected[p.pkg] = false;
+  }
+  appState.maintain = false;
+  appState.maintainDexopt = false;
+  appState.cleanApks = false;
+  renderPresets();
+  renderModules();
+  renderRemovable();
+  renderCleanup();
+  renderModuleBars();
+  showToast(t("clearModule"));
+}
+
+function clearBoostSelection() {
+  appState.activePreset = "custom";
+  appState.selectedTweaks.clear();
+  appState.dpi = "";
+  appState.gms = "";
+  appState.dns = "";
+  renderTweaks();
+  renderDpi();
+  renderDns();
+  renderGms();
+  renderModuleBars();
+  showToast(t("clearModule"));
+}
+
+function selectRecommendedTweaks() {
+  const preset = appState.catalog.presets && appState.catalog.presets.balanced;
+  appState.selectedTweaks = new Set((preset && preset.tweaks) || []);
+  renderTweaks();
+  renderModuleBars();
+  showToast(t("selectRecTweaks"));
+}
+
 function clearAll() {
   appState.activePreset = "custom";
   for (const mod of appState.catalog.modules) {
@@ -636,7 +661,6 @@ function clearAll() {
   appState.dns = "";
   appState.installApps.clear();
   renderAll();
-  showToast(t("clearAll"));
 }
 
 function setPkgQuery(v) {
@@ -828,25 +852,26 @@ function selectRecommendedApps() {
 // Render Chrome & Views
 // =========================================================================
 function renderChromeLabels() {
-  document.title = t("brand");
+  document.title = `${t("brand")} · ${t("brandSub")}`;
   document.getElementById("brandTitle").textContent = t("brand");
-  document.getElementById("navHeroBtn").textContent = t("navHero");
-  document.getElementById("navWorkBtn").textContent = t("navWork");
+  document.getElementById("brandSub").textContent = t("brandSub");
   document.getElementById("langBtn").textContent = appState.lang === "zh" ? "EN" : "中文";
   document.getElementById("refreshLabel").textContent = t("refresh");
 
-  document.getElementById("heroEnterBtn").innerHTML = `${t("enterWorkspace")} <svg class="svg-ico svg-ico-sm" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"></line><polyline points="19 12 12 19 5 12"></polyline></svg>`;
-  document.getElementById("heroQuickBtn").innerHTML = `${iconSvg("check", "svg-ico svg-ico-sm")} ${t("quickBalanced")}`;
+  for (const [id, meta] of Object.entries(VIEW_META)) {
+    const el = document.getElementById(meta.navId);
+    if (el) el.innerHTML = `${iconSvg(meta.icon, "svg-ico svg-ico-sm")} <span>${t(meta.titleKey)}</span>`;
+  }
+  updateTopbarMeta();
 
-  document.getElementById("tab-clean").innerHTML = `${iconSvg("broom", "svg-ico svg-ico-sm")} ${t("tabClean")}`;
-  document.getElementById("tab-tune").innerHTML = `${iconSvg("zap", "svg-ico svg-ico-sm")} ${t("tabTune")}`;
-  document.getElementById("tab-apps").innerHTML = `${iconSvg("download", "svg-ico svg-ico-sm")} ${t("tabApps")}`;
-  document.getElementById("tab-tools").innerHTML = `${iconSvg("shield-check", "svg-ico svg-ico-sm")} ${t("tabTools")}`;
-  document.getElementById("clearAllBtn").textContent = t("clearAll");
+  document.getElementById("healthScoreUnit").textContent = t("scoreUnit");
+  document.getElementById("hAuditItems").textContent = t("hAuditItems");
+  document.getElementById("hHardwareMetrics").textContent = t("hHardwareMetrics");
 
   document.getElementById("hPresets").textContent = t("hPresets");
   document.getElementById("importProfileBtn").textContent = t("importJson");
   document.getElementById("exportProfileBtn").textContent = t("exportJson");
+  document.getElementById("clearCleanBtn").textContent = t("clearModule");
   document.getElementById("hModules").textContent = t("hModules");
   document.getElementById("pkgSearchInput").placeholder = t("searchPkg");
   document.getElementById("hRemovable").textContent = t("hRemovable");
@@ -862,28 +887,30 @@ function renderChromeLabels() {
   }
   document.getElementById("hCleanup").textContent = t("hCleanup");
 
-  document.getElementById("hDpi").textContent = t("hDpi");
-  document.getElementById("hGms").textContent = t("hGms");
   document.getElementById("hTweaks").textContent = t("hTweaks");
+  document.getElementById("selectRecTweaksBtn").textContent = t("selectRecTweaks");
+  document.getElementById("clearBoostBtn").textContent = t("clearModule");
+  document.getElementById("hDpi").textContent = t("hDpi");
   document.getElementById("hDns").textContent = t("hDns");
+  document.getElementById("hGms").textContent = t("hGms");
 
   document.getElementById("hApkDrop").textContent = t("hApkDrop");
   document.getElementById("apkDropTitle").textContent = t("apkDropTitle");
   if (!apkUploading) document.getElementById("apkDropStatus").textContent = t("apkDropIdle");
   document.getElementById("apkChooseBtn").textContent = t("apkChoose");
+  document.getElementById("hThirdParty").textContent = t("hThirdParty");
+  document.getElementById("tpSearchInput").placeholder = t("searchTp");
   document.getElementById("hCuratedApps").textContent = t("hCuratedApps");
   document.getElementById("appsTipWrap").innerHTML = tipIcon(t("appsTip"));
   document.getElementById("selectRecAppsBtn").textContent = t("selectRec");
-  document.getElementById("hThirdParty").textContent = t("hThirdParty");
-  document.getElementById("tpSearchInput").placeholder = t("searchTp");
 
+  document.getElementById("hMaintTools").textContent = t("hMaintTools");
   document.getElementById("hSnapshots").textContent = t("hSnapshots");
   const mAud = document.getElementById("matchAuditBtn");
   if (mAud) mAud.textContent = t("matchAudit");
   const expRep = document.getElementById("exportReportBtn");
   if (expRep) expRep.textContent = t("exportReport");
   document.getElementById("newSnapBtn").textContent = t("newSnap");
-  document.getElementById("hMaintTools").textContent = t("hMaintTools");
   document.getElementById("hShield").textContent = t("hShield");
 
   document.getElementById("modalCopyBtn").textContent = t("copy");
@@ -901,8 +928,8 @@ function renderPkgFilters() {
 function renderAll() {
   renderChromeLabels();
   renderPkgFilters();
-  renderHeader();
-  renderHero();
+  renderSidebarDevice();
+  renderOverview();
   renderPresets();
   renderModules();
   renderRemovable();
@@ -916,17 +943,22 @@ function renderAll() {
   renderThirdPartyApps();
   renderSnapshots();
   renderTools();
-  renderSummary();
+  renderModuleBars();
 }
 
-function renderHeader() {
+function renderSidebarDevice() {
   const badge = document.getElementById("modeBadge");
   const dot = document.getElementById("modeDot");
   const text = document.getElementById("modeText");
+  const batEl = document.getElementById("sidebarBat");
+  const modelEl = document.getElementById("sidebarModel");
+  const osEl = document.getElementById("sidebarOs");
   const refreshBtn = document.getElementById("refreshBtn");
   const devSel = document.getElementById("deviceSelect");
   const guideBtn = document.getElementById("setupGuideBtn");
+  const topGuideBtn = document.getElementById("topbarGuideBtn");
   const d = appState.device;
+  const fw = (appState.catalog && appState.catalog.baselineFirmware) || {};
   const connected = appState.actualMode === "local" && d && d.connected;
   const connStatus = (d && d.connectionStatus) || (connected ? "connected" : "no-device");
   const permUnlocked = connected ? (d.permUnlocked != null ? Boolean(d.permUnlocked) : d.props.perm_monitor === "false") : false;
@@ -942,11 +974,27 @@ function renderHeader() {
     devSel.classList.add("hidden");
   }
 
-  // Surface Setup Guide button in header ONLY when user still needs setup/unlock
+  const needsSetup = !connected || !permUnlocked;
   if (guideBtn) {
-    const needsSetup = !connected || !permUnlocked;
     guideBtn.classList.toggle("hidden", !needsSetup);
     guideBtn.textContent = t("setupGuideBtn");
+  }
+  if (topGuideBtn) {
+    topGuideBtn.classList.toggle("hidden", !needsSetup);
+    topGuideBtn.innerHTML = `${iconSvg("link", "svg-ico svg-ico-xs")} ${t("setupGuideBtn")}`;
+  }
+
+  const geo = parseDeviceGeometry();
+  const model = connected
+    ? (d.props.market_name || `${d.props.brand || ""} ${d.props.model || ""}`.trim())
+    : (geo.model || fw.market_name || "OPPO Pad Mini");
+  const osVer = connected
+    ? (d.osDisplay || (d.props.coloros ? `ColorOS ${d.props.coloros}` : `Android ${d.props.android}`))
+    : (geo.os || `ColorOS ${fw.coloros || "V17.0.0"}`);
+  if (modelEl) modelEl.textContent = model;
+  if (osEl) osEl.textContent = osVer;
+  if (batEl) {
+    batEl.textContent = (connected && d.battery && d.battery.level != null) ? `${d.battery.level}%` : "--";
   }
 
   if (connected) {
@@ -968,12 +1016,27 @@ function renderHeader() {
     refreshBtn.classList.add("hidden");
   }
 
-  document.getElementById("dockCmdBtn").innerHTML = `${iconSvg("terminal", "svg-ico svg-ico-sm")} ${t("dockCmd")}`;
-  document.getElementById("dockAiBtn").innerHTML = `${iconSvg("send", "svg-ico svg-ico-sm")} ${t("dockAi")}`;
-  const runBtn = document.getElementById("primaryRunBtn");
-  runBtn.innerHTML = connected
-    ? `${iconSvg("zap", "svg-ico svg-ico-sm")} ${t("dockRun")}`
-    : `${iconSvg("check", "svg-ico svg-ico-sm")} ${appState.actualMode === "local" ? t("dockSave") : t("dockCopyCmd")}`;
+  const cleanCmdBtn = document.getElementById("cleanCmdBtn");
+  const cleanAiBtn = document.getElementById("cleanAiBtn");
+  const cleanRunBtn = document.getElementById("cleanRunBtn");
+  if (cleanCmdBtn) cleanCmdBtn.innerHTML = `${iconSvg("terminal", "svg-ico svg-ico-sm")} ${t("dockCmd")}`;
+  if (cleanAiBtn) cleanAiBtn.innerHTML = `${iconSvg("send", "svg-ico svg-ico-sm")} ${t("dockAi")}`;
+  if (cleanRunBtn) {
+    cleanRunBtn.innerHTML = connected
+      ? `${iconSvg("broom", "svg-ico svg-ico-sm")} ${t("cleanRunBtn")}`
+      : `${iconSvg("check", "svg-ico svg-ico-sm")} ${appState.actualMode === "local" ? t("dockSave") : t("dockCopyCmd")}`;
+  }
+
+  const boostCmdBtn = document.getElementById("boostCmdBtn");
+  const boostAiBtn = document.getElementById("boostAiBtn");
+  const boostRunBtn = document.getElementById("boostRunBtn");
+  if (boostCmdBtn) boostCmdBtn.innerHTML = `${iconSvg("terminal", "svg-ico svg-ico-sm")} ${t("dockCmd")}`;
+  if (boostAiBtn) boostAiBtn.innerHTML = `${iconSvg("send", "svg-ico svg-ico-sm")} ${t("dockAi")}`;
+  if (boostRunBtn) {
+    boostRunBtn.innerHTML = connected
+      ? `${iconSvg("zap", "svg-ico svg-ico-sm")} ${t("boostRunBtn")}`
+      : `${iconSvg("check", "svg-ico svg-ico-sm")} ${appState.actualMode === "local" ? t("dockSave") : t("dockCopyCmd")}`;
+  }
 }
 
 function donutSvg(id, centerText, tone = "default") {
@@ -990,29 +1053,383 @@ function donutSvg(id, centerText, tone = "default") {
   `;
 }
 
-function animateRing(id, pct) {
+function animateRing(id, pct, radius = 21) {
   const el = document.getElementById(id);
   if (!el) return;
-  const c = 2 * Math.PI * 21;
+  const c = 2 * Math.PI * radius;
   const clamped = Math.max(0, Math.min(100, pct));
   requestAnimationFrame(() => {
     el.style.strokeDashoffset = (c * (1 - clamped / 100)).toFixed(1);
   });
 }
 
-function renderHero() {
+function computeHealthScore() {
   const d = appState.device;
-  const fw = appState.catalog.baselineFirmware || {};
   const connected = appState.actualMode === "local" && d && d.connected;
+  const balanced = (appState.catalog && appState.catalog.presets && appState.catalog.presets.balanced) || { modules: {}, tweaks: [] };
+  const coreTweaks = balanced.tweaks || [];
 
-  const model = connected ? (d.props.market_name || `${d.props.brand || ""} ${d.props.model || ""}`.trim()) : (fw.market_name || "OPPO Pad Mini");
+  if (!connected) {
+    let demoBloat = 0;
+    for (const mod of (appState.catalog && appState.catalog.modules) || []) {
+      if (mod.id === "09") continue;
+      if ((balanced.modules || {})[mod.id] && balanced.modules[mod.id] !== "skip") {
+        demoBloat += visiblePackagesFor(mod).filter(p => p.defaultSelected).length;
+      }
+    }
+    const pendingBloat = demoBloat || 12;
+    const pendingTweaks = coreTweaks.length || 5;
+    const pendingQa = 1;
+    const leftoverApks = 0;
+    const score = 72;
+    const targetScore = 96;
+    return {
+      isDemo: true,
+      score,
+      targetScore,
+      gradeTone: "warning",
+      issueCount: pendingBloat + pendingTweaks + pendingQa,
+      pendingBloat,
+      pendingTweaks,
+      pendingQa,
+      leftoverApks,
+      apkSizeMb: 0,
+      tpCount: 0,
+      hasQuickApps: false
+    };
+  }
+
+  const disSet = new Set(d.disabledPackages || []);
+  const opMap = d.protectedAppops || {};
+  let totalRecBloat = 0;
+  let pendingBloat = 0;
+  for (const mod of appState.catalog.modules || []) {
+    if (mod.id === "09") continue;
+    const act = (balanced.modules || {})[mod.id] || "skip";
+    if (act === "skip") continue;
+    for (const p of visiblePackagesFor(mod)) {
+      if (!p.defaultSelected || lockedReasonFor(p.pkg)) continue;
+      totalRecBloat += 1;
+      const done = disSet.has(p.pkg) || String(opMap[p.pkg] || "").includes("ignore");
+      if (!done) pendingBloat += 1;
+    }
+  }
+  const bloatPts = totalRecBloat > 0 ? Math.round(35 * ((totalRecBloat - pendingBloat) / totalRecBloat)) : 35;
+
+  const activeSet = new Set(d.activeTweaks || []);
+  const pendingTweaks = coreTweaks.filter(id => !activeSet.has(id)).length;
+  const tweakPts = coreTweaks.length > 0 ? Math.round(30 * ((coreTweaks.length - pendingTweaks) / coreTweaks.length)) : 30;
+
+  const qas = Array.isArray(d.quickApps) ? d.quickApps : [];
+  const safeQas = qas.filter(q => q.safeDefault !== false);
+  const pendingQa = safeQas.filter(q => !q.suspended && !q.disabled).length;
+  const qaPts = safeQas.length > 0 ? Math.round(15 * ((safeQas.length - pendingQa) / safeQas.length)) : 15;
+
+  const apks = d.downloadApks || { count: 0, sizeMb: 0 };
+  const leftoverApks = apks.count || 0;
+  const apkSizeMb = apks.sizeMb || 0;
+  const memPct = d.memory && d.memory.totalMb ? Math.round((d.memory.availableMb / d.memory.totalMb) * 100) : 35;
+  const diskUsedPct = d.disk && d.disk.pct ? parseInt(d.disk.pct, 10) : 24;
+  const diskFreePct = Math.max(0, 100 - (isNaN(diskUsedPct) ? 24 : diskUsedPct));
+
+  let storagePts = 20;
+  if (leftoverApks > 0) storagePts -= Math.min(8, leftoverApks * 2 + (apkSizeMb > 100 ? 3 : 0));
+  if (memPct < 20) storagePts -= 6;
+  else if (memPct < 30) storagePts -= 3;
+  if (diskFreePct < 15) storagePts -= 6;
+  else if (diskFreePct < 25) storagePts -= 2;
+  storagePts = Math.max(4, storagePts);
+
+  const score = Math.max(20, Math.min(100, bloatPts + tweakPts + qaPts + storagePts));
+  const targetStoragePts = Math.min(20, storagePts + (leftoverApks > 0 ? Math.min(8, leftoverApks * 2 + (apkSizeMb > 100 ? 3 : 0)) : 2));
+  const targetScore = Math.min(100, Math.max(score, 35 + 30 + 15 + targetStoragePts));
+  const gradeTone = score >= 88 ? "ok" : (score >= 65 ? "warning" : "accent");
+  const issueCount = pendingBloat + pendingTweaks + pendingQa + (leftoverApks > 0 ? 1 : 0);
+
+  return {
+    isDemo: false,
+    score,
+    targetScore,
+    gradeTone,
+    issueCount,
+    pendingBloat,
+    pendingTweaks,
+    pendingQa,
+    leftoverApks,
+    apkSizeMb,
+    tpCount: (d.thirdPartyApps || []).length,
+    hasQuickApps: qas.length > 0
+  };
+}
+
+function buildSmartFixPlan() {
+  const d = appState.device;
+  const connected = appState.actualMode === "local" && d && d.connected;
+  const balanced = (appState.catalog && appState.catalog.presets && appState.catalog.presets.balanced) || { modules: {}, tweaks: [] };
+  const disSet = new Set((connected && d.disabledPackages) || []);
+  const opMap = (connected && d.protectedAppops) || {};
+  const activeSet = new Set((connected && d.activeTweaks) || []);
+
+  const packageOps = [];
+  let estRam = 0;
+  for (const mod of (appState.catalog && appState.catalog.modules) || []) {
+    if (mod.id === "09") continue;
+    const act = (balanced.modules || {})[mod.id] || "skip";
+    if (act === "skip") continue;
+    const avail = visiblePackagesFor(mod);
+    const pending = avail.filter(p => {
+      if (!p.defaultSelected || lockedReasonFor(p.pkg)) return false;
+      if (!connected) return true;
+      return !disSet.has(p.pkg) && !String(opMap[p.pkg] || "").includes("ignore");
+    });
+    if (pending.length > 0) {
+      estRam += Math.round(mod.estRamMb * (pending.length / Math.max(1, avail.length)));
+      for (const p of pending) packageOps.push({ module: mod.id, pkg: p.pkg, action: act });
+    }
+  }
+  const tweaks = (balanced.tweaks || []).filter(id => !connected || !activeSet.has(id));
+  const cleanApks = Boolean(connected && d.downloadApks && d.downloadApks.count > 0);
+  return {
+    serial: appState.activeSerial || "",
+    preset: "balanced",
+    packageOps,
+    estRamMb: estRam,
+    tweaks,
+    maintain: true,
+    maintainDexopt: false,
+    cleanApks,
+    dpi: "",
+    gms: "",
+    dns: "",
+    installApps: [],
+    toolAction: ""
+  };
+}
+
+function handleSmartPrimaryAction() {
+  const mode = heroCtaMode();
+  if (mode === "connect" || mode === "unlock") {
+    openGuideModal();
+    return;
+  }
+  if (mode === "demo") {
+    switchView("clean");
+    return;
+  }
+  const health = computeHealthScore();
+  if (health.issueCount === 0 && health.score >= 95) {
+    runSmartScan();
+    return;
+  }
+  const plan = buildSmartFixPlan();
+  if (countPlanItems(plan) === 0) {
+    runSmartScan();
+    return;
+  }
+  openExecConfirm(plan);
+}
+
+function handleSmartSecondaryAction() {
+  const mode = heroCtaMode();
+  if (mode === "demo") {
+    openGuideModal();
+    return;
+  }
+  if (mode === "connect" || mode === "unlock") {
+    switchView("clean");
+    return;
+  }
+  const health = computeHealthScore();
+  if (health.issueCount === 0 && health.score >= 95) {
+    switchView("clean");
+    return;
+  }
+  runSmartScan();
+}
+
+function handleSmartAiAction() {
+  handleAiHandoff(buildSmartFixPlan());
+}
+
+function renderOverview() {
+  const d = appState.device;
+  const fw = (appState.catalog && appState.catalog.baselineFirmware) || {};
+  const connected = appState.actualMode === "local" && d && d.connected;
+  const health = computeHealthScore();
+
   const osVer = connected ? (d.osDisplay || (d.props.coloros ? `ColorOS ${d.props.coloros}` : `Android ${d.props.android}`)) : `ColorOS ${fw.coloros || "V17.0.0"}`;
-  const androidVer = connected ? d.props.android : (fw.android_release || "17");
   const refreshHz = connected && d.display ? d.display.refreshHz : 120;
   const screenSize = connected && d.display ? d.display.size : "1680×2520";
   const permUnlocked = connected ? (d.permUnlocked != null ? Boolean(d.permUnlocked) : d.props.perm_monitor === "false") : true;
   const disabledCnt = connected ? (d.counts.disabled ?? 0) : 0;
   const shieldCnt = (appState.catalog.redline || []).length + (connected ? (d.dynamicGuards || []).length + (d.cellularGuards || []).length : 0);
+
+  // Score Ring & Verdict Copy
+  const ringEl = document.getElementById("healthScoreRing");
+  const numEl = document.getElementById("healthScoreNum");
+  const hlEl = document.getElementById("healthHeadline");
+  const subEl = document.getElementById("healthSubline");
+  if (ringEl) ringEl.setAttribute("data-tone", health.gradeTone);
+  if (numEl && !appState.scanning) numEl.textContent = String(health.score);
+  if (!appState.scanning) animateRing("healthScoreRing", health.score, 58);
+
+  if (hlEl && subEl && !appState.scanning) {
+    if (health.isDemo) {
+      hlEl.textContent = t("scoreDemoHeadline", { n: health.issueCount });
+      subEl.textContent = t("scoreDemoSub");
+    } else if (health.issueCount === 0 && health.score >= 92) {
+      hlEl.textContent = t("scoreOptimal");
+      subEl.textContent = t("scoreOptimalSub");
+    } else {
+      hlEl.textContent = health.score >= 78
+        ? t("scoreGood", { n: health.issueCount })
+        : t("scoreNeedsFix", { n: health.issueCount });
+      subEl.textContent = t("scoreLiveSub", { target: health.targetScore });
+    }
+  }
+
+  // Plain Metadata Strip inside Score Hero
+  const statusSegs = [];
+  if (connected) {
+    const model = d.props.market_name || `${d.props.brand || ""} ${d.props.model || ""}`.trim();
+    statusSegs.push(`<span class="tone-plain-badge"><span class="tone-plain-dot" data-tone="success"></span>${escHtml(model)}</span>`);
+    statusSegs.push(`<span>${escHtml(osVer)}</span>`);
+    if (permUnlocked) {
+      statusSegs.push(`<span class="tone-plain-badge" data-muted="true">${t("permUnlocked")}</span>`);
+    } else {
+      statusSegs.push(`<button type="button" class="tone-plain-badge tone-plain-link" onclick="openGuideModal()"><span class="tone-plain-dot" data-tone="warning"></span>${t("permLockedAction")}</button>`);
+    }
+    if (d.hasCellular) statusSegs.push(`<span class="tone-plain-badge" data-muted="true">${t("cellularBadge")}</span>`);
+  } else {
+    const connStatus = (d && d.connectionStatus) || "no-device";
+    statusSegs.push(`<span class="tone-plain-badge" data-muted="true"><span class="tone-plain-dot" data-tone="neutral"></span>${t("heroDemo")}</span>`);
+    statusSegs.push(`<span>${escHtml(osVer)}</span>`);
+    const promptKey = connStatus === "unauthorized"
+      ? "heroUnauthAction"
+      : (connStatus === "adb-missing" ? "heroAdbMissing" : "heroNeedSetup");
+    statusSegs.push(`<button type="button" class="tone-plain-badge tone-plain-link" onclick="openGuideModal()"><span class="tone-plain-dot" data-tone="warning"></span>${t(promptKey)}</button>`);
+  }
+  const statusRow = document.getElementById("heroStatusRow");
+  if (statusRow) statusRow.innerHTML = statusSegs.join('<span class="meta-sep" aria-hidden="true">/</span>');
+
+  // Primary / Secondary / AI CTAs
+  const ctaMode = heroCtaMode();
+  const fixBtn = document.getElementById("smartFixBtn");
+  const scanBtn = document.getElementById("smartScanBtn");
+  const aiBtn = document.getElementById("smartAiBtn");
+  if (fixBtn && scanBtn && aiBtn) {
+    if (ctaMode === "connect") {
+      fixBtn.innerHTML = `${iconSvg("link", "svg-ico svg-ico-sm")} ${t("heroConnectCta")}`;
+      scanBtn.innerHTML = `${iconSvg("broom", "svg-ico svg-ico-sm")} ${t("smartBrowseClean")}`;
+      aiBtn.innerHTML = `${iconSvg("send", "svg-ico svg-ico-sm")} ${t("smartAiFix")}`;
+    } else if (ctaMode === "unlock") {
+      fixBtn.innerHTML = `${iconSvg("shield-check", "svg-ico svg-ico-sm")} ${t("heroUnlockCta")}`;
+      scanBtn.innerHTML = `${iconSvg("broom", "svg-ico svg-ico-sm")} ${t("smartBrowseClean")}`;
+      aiBtn.innerHTML = `${iconSvg("send", "svg-ico svg-ico-sm")} ${t("smartAiFix")}`;
+    } else if (ctaMode === "demo") {
+      fixBtn.innerHTML = `${iconSvg("broom", "svg-ico svg-ico-sm")} ${t("smartBrowseClean")}`;
+      scanBtn.innerHTML = `${iconSvg("link", "svg-ico svg-ico-sm")} ${t("setupGuideBtn")}`;
+      aiBtn.innerHTML = `${iconSvg("send", "svg-ico svg-ico-sm")} ${t("smartAiFix")}`;
+    } else if (health.issueCount === 0 && health.score >= 95) {
+      fixBtn.innerHTML = `${iconSvg("refresh", "svg-ico svg-ico-sm")} ${t("smartFixAllGood")}`;
+      scanBtn.innerHTML = `${iconSvg("broom", "svg-ico svg-ico-sm")} ${t("modClean")}`;
+      aiBtn.innerHTML = `${iconSvg("send", "svg-ico svg-ico-sm")} ${t("smartAiFix")}`;
+    } else {
+      fixBtn.innerHTML = `${iconSvg("zap", "svg-ico svg-ico-sm")} ${t("smartFixBtn", { s: health.targetScore })}`;
+      scanBtn.innerHTML = `${iconSvg("refresh", "svg-ico svg-ico-sm")} ${t("smartRescan")}`;
+      aiBtn.innerHTML = `${iconSvg("send", "svg-ico svg-ico-sm")} ${t("smartAiFix")}`;
+    }
+  }
+
+  // Inline Core Protection Shield Counter
+  const shieldBadge = document.getElementById("shieldInlineBadge");
+  if (shieldBadge) {
+    shieldBadge.innerHTML = `${iconSvg("shield-check", "svg-ico svg-ico-xs")} ${t("shieldChip", { n: shieldCnt })}`;
+  }
+
+  // 4 Interactive Checkup Breakdown Cards (Click -> Jump Directly into Dedicated Module)
+  const auditCards = [
+    {
+      view: "clean",
+      scroll: "",
+      icon: "broom",
+      title: t("auditCleanTitle"),
+      desc: health.pendingBloat > 0 ? t("auditCleanIssue", { n: health.pendingBloat }) : t("auditCleanOk"),
+      tone: health.pendingBloat > 0 ? "accent" : "ok",
+      badge: health.pendingBloat > 0 ? t("auditCleanBadgeIssue", { n: health.pendingBloat }) : t("auditCleanBadgeOk")
+    },
+    {
+      view: "boost",
+      scroll: "",
+      icon: "zap",
+      title: t("auditBoostTitle"),
+      desc: health.pendingTweaks > 0 ? t("auditBoostIssue", { n: health.pendingTweaks }) : t("auditBoostOk"),
+      tone: health.pendingTweaks > 0 ? "warning" : "ok",
+      badge: health.pendingTweaks > 0 ? t("auditBoostBadgeIssue", { n: health.pendingTweaks }) : t("auditBoostBadgeOk")
+    },
+    {
+      view: "clean",
+      scroll: health.hasQuickApps ? "quickAppSection" : "",
+      icon: "shield-ban",
+      title: t("auditQaTitle"),
+      desc: health.pendingQa > 0 ? t("auditQaIssue", { n: health.pendingQa }) : t("auditQaOk"),
+      tone: health.pendingQa > 0 ? "warning" : "ok",
+      badge: health.pendingQa > 0 ? t("auditQaBadgeIssue", { n: health.pendingQa }) : t("auditQaBadgeOk")
+    },
+    {
+      view: "apps",
+      scroll: "",
+      icon: "package",
+      title: t("auditAppsTitle"),
+      desc: health.isDemo
+        ? t("auditAppsDemo")
+        : (health.leftoverApks > 0
+          ? t("auditAppsApks", { n: health.leftoverApks, mb: health.apkSizeMb, tp: health.tpCount })
+          : t("auditAppsLive", { tp: health.tpCount })),
+      tone: health.leftoverApks > 0 ? "warning" : "ok",
+      badge: health.leftoverApks > 0
+        ? t("auditAppsBadgeApks", { n: health.leftoverApks })
+        : (health.isDemo ? t("modApps") : t("auditAppsBadgeCount", { n: health.tpCount }))
+    }
+  ];
+
+  const auditGrid = document.getElementById("auditGrid");
+  if (auditGrid) {
+    auditGrid.innerHTML = auditCards.map(c => `
+      <button type="button" class="audit-card" onclick="switchView('${c.view}', '${c.scroll}')">
+        <div class="audit-card-left">
+          <div class="icon-box audit-icon" data-tone="${c.tone}">${iconSvg(c.icon)}</div>
+          <div class="audit-card-info">
+            <div class="audit-card-title">${escHtml(c.title)}</div>
+            <div class="audit-card-desc">${escHtml(c.desc)}</div>
+          </div>
+        </div>
+        <div class="audit-card-right">
+          <span class="tone-plain-badge" data-muted="${c.tone === "ok"}">
+            <span class="tone-plain-dot" data-tone="${c.tone === "ok" ? "success" : c.tone}"></span>
+            ${escHtml(c.badge)}
+          </span>
+          <span class="audit-card-arrow" aria-hidden="true">${iconSvg("chevron-right", "svg-ico svg-ico-xs")}</span>
+        </div>
+      </button>
+    `).join("");
+  }
+
+  // Hardware Spec Line & 4 Live Telemetry Metric Cards
+  const formLabel = !connected
+    ? ""
+    : (d.formFactor === "tv"
+      ? t("formTv")
+      : (d.formFactor === "phone"
+        ? t("formPhone")
+        : (d.formFactor === "foldable"
+          ? t("formFoldable")
+          : (d.formFactor === "cellular-tablet" ? t("formCellTab") : t("formWifiTab")))));
+  const specItems = (!connected || d.isFlagship)
+    ? [appState.lang === "en" ? "8.8″ OLED" : "8.8″ 柔性 OLED", `${refreshHz}Hz`, screenSize.replace("x", "×"), appState.lang === "en" ? "5.39mm Unibody" : "5.39mm 金属机身"]
+    : [formLabel, `${refreshHz}Hz`, screenSize.replace("x", "×"), d.soc || d.props.brand || "Android"];
+  const specEl = document.getElementById("heroSpecPills");
+  if (specEl) specEl.innerHTML = specItems.filter(Boolean).join('<span class="meta-sep" aria-hidden="true">·</span>');
 
   const memPct = connected && d.memory.totalMb ? Math.round((d.memory.availableMb / d.memory.totalMb) * 100) : 35;
   const memGb = connected ? `${(d.memory.availableMb / 1024).toFixed(1)} GB` : "8 GB";
@@ -1039,46 +1456,6 @@ function renderHero() {
     ? batTipParts.join(" · ")
     : (appState.lang === "en" ? "Live battery percentage, health (SOH), wattage, and temperature via USB." : "通过 USB 实时读取电量、电池健康度（SOH）、实时功率与温度。");
 
-  document.getElementById("heroModelTitle").textContent = model;
-  const statusSegs = [];
-  if (connected) {
-    statusSegs.push(`<span class="tone-plain-badge"><span class="tone-plain-dot" data-tone="success"></span>${t("heroConnected")}</span>`);
-    statusSegs.push(`<span>${escHtml(osVer)}</span>`);
-    if (permUnlocked) {
-      statusSegs.push(`<span class="tone-plain-badge" data-muted="true">${t("permUnlocked")}</span>`);
-    } else {
-      statusSegs.push(`<button type="button" class="tone-plain-badge tone-plain-link" onclick="openGuideModal()"><span class="tone-plain-dot" data-tone="warning"></span>${t("permLockedAction")}</button>`);
-    }
-    if (!d.isFlagship) statusSegs.push(`<span class="tone-plain-badge" data-muted="true">${t("compatBadge")}</span>`);
-    if (d.hasCellular) statusSegs.push(`<span class="tone-plain-badge" data-muted="true">${t("cellularBadge")}</span>`);
-  } else {
-    const connStatus = (d && d.connectionStatus) || "no-device";
-    statusSegs.push(`<span class="tone-plain-badge" data-muted="true"><span class="tone-plain-dot" data-tone="neutral"></span>${t("heroDemo")}</span>`);
-    statusSegs.push(`<span>${escHtml(osVer)}</span>`);
-    const promptKey = connStatus === "unauthorized"
-      ? "heroUnauthAction"
-      : (connStatus === "adb-missing" ? "heroAdbMissing" : "heroNeedSetup");
-    statusSegs.push(`<button type="button" class="tone-plain-badge tone-plain-link" onclick="openGuideModal()"><span class="tone-plain-dot" data-tone="warning"></span>${t(promptKey)}</button>`);
-  }
-  document.getElementById("heroStatusRow").innerHTML = statusSegs.join('<span class="meta-sep" aria-hidden="true">/</span>');
-
-  const formLabel = !connected
-    ? ""
-    : (d.formFactor === "tv"
-      ? t("formTv")
-      : (d.formFactor === "phone"
-        ? t("formPhone")
-        : (d.formFactor === "foldable"
-          ? t("formFoldable")
-          : (d.formFactor === "cellular-tablet" ? t("formCellTab") : t("formWifiTab")))));
-  const specItems = (!connected || d.isFlagship)
-    ? [appState.lang === "en" ? "8.8″ OLED" : "8.8″ 柔性 OLED", `${refreshHz}Hz`, screenSize.replace("x", "×"), appState.lang === "en" ? "5.39mm Unibody" : "5.39mm 金属机身"]
-    : [formLabel, `${refreshHz}Hz`, screenSize.replace("x", "×"), d.soc || d.props.brand || "Android"];
-  document.getElementById("heroSpecPills").innerHTML = specItems.filter(Boolean).join('<span class="meta-sep" aria-hidden="true">·</span>');
-
-  document.getElementById("floatChipTop").innerHTML = `<span class="tone-plain-dot" data-tone="${connected ? "success" : "neutral"}"></span> Android ${escHtml(androidVer)} · ${refreshHz}Hz`;
-  document.getElementById("floatChipBottom").innerHTML = `${iconSvg("shield-check", "svg-ico svg-ico-xs")} ${t("shieldChip", { n: shieldCnt })}`;
-
   const unit = t("unitItem");
   const disabledVal = connected ? `${disabledCnt}${unit ? " " + unit : ""}` : t("readyWord");
   document.getElementById("heroMetrics").innerHTML = `
@@ -1093,7 +1470,7 @@ function renderHero() {
       ${donutSvg("ringDisk", `${diskFreePct}%`, "default")}
       <div class="hm-info">
         <div class="hm-val">${escHtml(diskAvail)}</div>
-        <div class="hm-lbl">${t("diskAvail")} ${tipIcon(appState.lang === "en" ? "Free internal storage. Reclaim more via ART cleanup & leftover APK cleaner." : "机身存储可用余量，可通过「精简清理」里的空间养护与安装包清理进一步释放。")}</div>
+        <div class="hm-lbl">${t("diskAvail")} ${tipIcon(appState.lang === "en" ? "Free internal storage. Reclaim more via ART cleanup & leftover APK cleaner." : "机身存储可用余量，可通过「垃圾清理」里的空间养护与安装包清理进一步释放。")}</div>
       </div>
     </div>
     <div class="hero-metric-card">
@@ -1104,29 +1481,13 @@ function renderHero() {
       </div>
     </div>
     <div class="hero-metric-card">
-      <div class="icon-box" style="width:54px;height:54px;border-radius:var(--tone-radius-pill);">${iconSvg("snowflake")}</div>
+      <div class="icon-box" style="width:48px;height:48px;border-radius:var(--tone-radius-pill);">${iconSvg("snowflake")}</div>
       <div class="hm-info">
         <div class="hm-val">${escHtml(disabledVal)}</div>
-        <div class="hm-lbl">${t("disabledBloat")} ${tipIcon(appState.lang === "en" ? "System bloat packages safely disabled on this device. 100% reversible from Recovery." : "当前已安全停用的系统冗余应用数量，随时可在「恢复与工具」中一键还原。")}</div>
+        <div class="hm-lbl">${t("disabledBloat")} ${tipIcon(appState.lang === "en" ? "System bloat packages safely disabled on this device. 100% reversible from Tools & Recovery." : "当前已安全停用的系统冗余应用数量，随时可在「工具与恢复」中一键还原。")}</div>
       </div>
     </div>
   `;
-
-  const ctaMode = heroCtaMode();
-  const enterBtn = document.getElementById("heroEnterBtn");
-  const quickBtn = document.getElementById("heroQuickBtn");
-  if (enterBtn && quickBtn) {
-    if (ctaMode === "connect") {
-      enterBtn.innerHTML = `${iconSvg("link", "svg-ico svg-ico-sm")} ${t("heroConnectCta")}`;
-      quickBtn.innerHTML = `${t("heroPreviewCta")} <svg class="svg-ico svg-ico-sm" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"></line><polyline points="19 12 12 19 5 12"></polyline></svg>`;
-    } else if (ctaMode === "unlock") {
-      enterBtn.innerHTML = `${iconSvg("shield-check", "svg-ico svg-ico-sm")} ${t("heroUnlockCta")}`;
-      quickBtn.innerHTML = `${t("enterWorkspace")} <svg class="svg-ico svg-ico-sm" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"></line><polyline points="19 12 12 19 5 12"></polyline></svg>`;
-    } else {
-      enterBtn.innerHTML = `${t("enterWorkspace")} <svg class="svg-ico svg-ico-sm" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"></line><polyline points="19 12 12 19 5 12"></polyline></svg>`;
-      quickBtn.innerHTML = `${iconSvg("check", "svg-ico svg-ico-sm")} ${t("quickBalanced")}`;
-    }
-  }
 
   animateRing("ringMem", memPct);
   animateRing("ringDisk", diskFreePct);
@@ -1644,15 +2005,103 @@ function countPlanItems(plan) {
     + (plan.dpi ? 1 : 0) + (plan.gms ? 1 : 0) + (plan.dns ? 1 : 0);
 }
 
+function buildScopedPlan(scope) {
+  const full = buildCurrentPlan();
+  if (scope === "clean") {
+    return {
+      ...full,
+      tweaks: [],
+      dpi: "",
+      gms: "",
+      dns: "",
+      installApps: []
+    };
+  }
+  if (scope === "boost") {
+    return {
+      ...full,
+      packageOps: [],
+      estRamMb: 0,
+      maintain: false,
+      maintainDexopt: false,
+      cleanApks: false,
+      installApps: []
+    };
+  }
+  if (scope === "apps") {
+    return {
+      ...full,
+      packageOps: [],
+      estRamMb: 0,
+      tweaks: [],
+      maintain: false,
+      maintainDexopt: false,
+      cleanApks: false,
+      dpi: "",
+      gms: "",
+      dns: ""
+    };
+  }
+  return full;
+}
+
 function renderSummary() {
-  const plan = buildCurrentPlan();
-  const extraCnt = plan.tweaks.length + (plan.maintain ? 1 : 0) + (plan.cleanApks ? 1 : 0) + (plan.dpi ? 1 : 0) + (plan.gms ? 1 : 0) + (plan.dns ? 1 : 0);
-  const parts = [];
-  if (plan.packageOps.length > 0) parts.push(`<span class="dock-stat">${iconSvg("snowflake", "svg-ico svg-ico-xs")} <strong>${plan.packageOps.length}</strong> ${t("dockClean")}</span>`);
-  if (extraCnt > 0) parts.push(`<span class="dock-stat">${iconSvg("zap", "svg-ico svg-ico-xs")} <strong>${extraCnt}</strong> ${t("dockTune")}</span>`);
-  if (plan.installApps.length > 0) parts.push(`<span class="dock-stat">${iconSvg("download", "svg-ico svg-ico-xs")} <strong>${plan.installApps.length}</strong> ${t("dockInstall")}</span>`);
-  if (plan.estRamMb > 0) parts.push(`<span class="dock-stat">${t("dockSaveRam")} <strong>${plan.estRamMb} MB</strong></span>`);
-  document.getElementById("dockSummary").innerHTML = parts.length ? parts.join("") : `<span>${t("dockNothing")}</span>`;
+  renderModuleBars();
+}
+
+function renderModuleBars() {
+  const cleanPlan = buildScopedPlan("clean");
+  const boostPlan = buildScopedPlan("boost");
+  const appsPlan = buildScopedPlan("apps");
+  const health = computeHealthScore();
+
+  // View 2: Clean Module Action Bar
+  const cleanSummaryEl = document.getElementById("cleanBarSummary");
+  if (cleanSummaryEl) {
+    const cleanParts = [];
+    if (cleanPlan.packageOps.length > 0) cleanParts.push(`<span class="dock-stat">${iconSvg("snowflake", "svg-ico svg-ico-xs")} <strong>${cleanPlan.packageOps.length}</strong> ${t("dockClean")}</span>`);
+    const maintCnt = (cleanPlan.maintain ? 1 : 0) + (cleanPlan.cleanApks ? 1 : 0);
+    if (maintCnt > 0) cleanParts.push(`<span class="dock-stat">${iconSvg("broom", "svg-ico svg-ico-xs")} <strong>${maintCnt}</strong> ${t("hCleanup")}</span>`);
+    if (cleanPlan.estRamMb > 0) cleanParts.push(`<span class="dock-stat">${t("dockSaveRam")} <strong>${cleanPlan.estRamMb} MB</strong></span>`);
+    cleanSummaryEl.innerHTML = cleanParts.length ? cleanParts.join("") : `<span>${t("cleanNothing")}</span>`;
+  }
+
+  // View 3: Boost Module Action Bar
+  const boostSummaryEl = document.getElementById("boostBarSummary");
+  if (boostSummaryEl) {
+    const boostParts = [];
+    if (boostPlan.tweaks.length > 0) boostParts.push(`<span class="dock-stat">${iconSvg("zap", "svg-ico svg-ico-xs")} <strong>${boostPlan.tweaks.length}</strong> ${t("hTweaks")}</span>`);
+    if (boostPlan.dpi) boostParts.push(`<span class="dock-stat"><strong>DPI</strong></span>`);
+    if (boostPlan.dns) boostParts.push(`<span class="dock-stat"><strong>DNS</strong></span>`);
+    if (boostPlan.gms) boostParts.push(`<span class="dock-stat"><strong>GMS</strong></span>`);
+    boostSummaryEl.innerHTML = boostParts.length ? boostParts.join("") : `<span>${t("boostNothing")}</span>`;
+  }
+
+  // View 4: Inline Install Selected Button
+  const installBtn = document.getElementById("installPickedAppsBtn");
+  if (installBtn) {
+    const cnt = appsPlan.installApps.length;
+    installBtn.classList.toggle("hidden", cnt === 0);
+    installBtn.innerHTML = `${iconSvg("download", "svg-ico svg-ico-xs")} ${t("installPickedApps", { n: cnt })}`;
+  }
+
+  // Sidebar Numeric Badges
+  const setBadge = (id, txt, tone = "") => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.textContent = txt || "";
+    if (tone) el.setAttribute("data-tone", tone);
+    else el.removeAttribute("data-tone");
+  };
+  setBadge("navBadgeOverview", `${health.score}${appState.lang === "zh" ? "分" : ""}`, health.gradeTone === "ok" ? "success" : health.gradeTone);
+  setBadge("navBadgeClean", health.pendingBloat > 0 ? String(health.pendingBloat) : "", health.pendingBloat > 0 ? "accent" : "");
+  setBadge("navBadgeBoost", health.pendingTweaks > 0 ? String(health.pendingTweaks) : "", health.pendingTweaks > 0 ? "warning" : "");
+  const appsBadgeTxt = appsPlan.installApps.length > 0
+    ? `+${appsPlan.installApps.length}`
+    : (health.tpCount > 0 ? String(health.tpCount) : "");
+  setBadge("navBadgeApps", appsBadgeTxt, appsPlan.installApps.length > 0 ? "accent" : "");
+  const snapsCnt = (appState.device && Array.isArray(appState.device.snapshots)) ? appState.device.snapshots.length : 0;
+  setBadge("navBadgeTools", snapsCnt > 0 ? String(snapsCnt) : "", "");
 }
 
 function generateShellCommands(plan) {
@@ -1735,8 +2184,8 @@ async function handleAiHandoff(customPlan = null, customTitle = null) {
 let execRunning = false;
 let pendingExecPlan = null;
 
-function handleRunNowClick() {
-  const plan = buildCurrentPlan();
+function handleScopedRun(scope) {
+  const plan = buildScopedPlan(scope);
   if (countPlanItems(plan) === 0) {
     showToast(t("noSelectToast"));
     return;

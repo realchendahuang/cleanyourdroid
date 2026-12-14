@@ -16,12 +16,12 @@
 </p>
 
 面向 **全品牌 Android 手机、折叠屏、平板与 Android TV** 的 **AI-Native 免 Root ADB 优化助手与本地可视化工作台**。  
-支持 **OPPO / 一加 / 真我（ColorOS & OxygenOS 旗舰真机精校）**，同时内置 **小米 / Redmi（HyperOS & MIUI）、三星（One UI 6/7/8）、vivo / iQOO（OriginOS）、荣耀（MagicOS）、魅族（Flyme）、Google Pixel 与 Android TV / 小米电视** 的分层包库（**17 组共 312 个精选包 + 122 项防砖红线**）。
+支持 **OPPO / 一加 / 真我（ColorOS & OxygenOS 旗舰真机精校）**，同时内置 **小米 / Redmi（HyperOS & MIUI）、三星（One UI 6/7/8）、vivo / iQOO（OriginOS）、荣耀（MagicOS）、魅族（Flyme）、Google Pixel 与 Android TV / 小米电视** 的分层包库（**17 组共 314 个精选包 + 122 项防砖红线**）。
 
 零 `pip` 依赖、零前端构建、Windows / macOS / Linux 三端原生通吃、100% 可逆、内置四重防误删红线。
 
 <p align="center">
-  <img src="docs/preview.png" alt="CleanYourDroid 本地伴生工作台：实时硬件状态与自适应纯正面机框" width="840" />
+  <img src="docs/preview.png" alt="CleanYourDroid 安卓管家：全面体检健康评分与 5 大独立功能模块" width="840" />
 </p>
 
 > **AI 与本地网页各司其职**：**AI** 负责自动装环境（6 MB 官方 ADB）、连设备、识别品牌并弹出解锁页、排障与兜底回滚；**本地网页** 负责大屏看状态与可视化勾选；**你**只需插上数据线、点屏幕授权并做决定。
