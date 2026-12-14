@@ -74,7 +74,7 @@ function tipIcon(text) {
 }
 
 function recBadge(isRec) {
-  return isRec ? `<span class="tone-plain-badge" data-muted="true"><span class="tone-plain-dot" data-tone="accent"></span>${t("recWord")}</span>` : "";
+  return isRec ? `<span class="tone-plain-badge" data-muted="true"><span class="tone-plain-dot" data-tone="primary"></span>${t("recWord")}</span>` : "";
 }
 
 function apiHeaders(extra = {}) {
@@ -402,9 +402,31 @@ function heroCtaMode() {
 function updateTopbarMeta() {
   const meta = VIEW_META[appState.currentView] || VIEW_META.overview;
   const titleEl = document.getElementById("viewTitle");
-  const subEl = document.getElementById("viewSubtitle");
+  const badgeEl = document.getElementById("topbarMetaBadge");
   if (titleEl) titleEl.textContent = t(meta.titleKey);
-  if (subEl) subEl.textContent = t(meta.subKey);
+  if (!badgeEl || !appState.catalog) return;
+
+  const d = appState.device;
+  const connected = appState.actualMode === "local" && d && d.connected;
+  let txt = "";
+  if (appState.currentView === "overview") {
+    const shieldCnt = (appState.catalog.redline || []).length + (connected ? (d.dynamicGuards || []).length + (d.cellularGuards || []).length : 0);
+    txt = t("metaRedlines", { n: shieldCnt });
+  } else if (appState.currentView === "clean") {
+    let pkgCnt = 0;
+    for (const mod of appState.catalog.modules || []) pkgCnt += visiblePackagesFor(mod).length;
+    txt = t("metaModules", { n: pkgCnt });
+  } else if (appState.currentView === "boost") {
+    txt = t("metaTweaks", { n: (appState.catalog.tweaks || []).length });
+  } else if (appState.currentView === "apps") {
+    txt = connected
+      ? t("metaAppsLive", { n: (d.thirdPartyApps || []).length })
+      : t("metaAppsCurated", { n: (appState.catalog.recommendedApps || []).length });
+  } else if (appState.currentView === "tools") {
+    const snaps = (d && Array.isArray(d.snapshots)) ? d.snapshots.length : 0;
+    txt = t("metaSnapshots", { n: snaps });
+  }
+  badgeEl.textContent = txt;
 }
 
 function switchView(viewId, scrollTargetId = "") {
@@ -470,6 +492,7 @@ function showToast(msg) {
 
 function applyTheme(theme) {
   document.documentElement.setAttribute("data-theme", theme);
+  document.documentElement.setAttribute("data-tone-mode", theme);
   document.documentElement.classList.toggle("dark", theme === "dark");
   document.getElementById("themeLabel").textContent = theme === "dark" ? t("light") : t("dark");
   document.getElementById("themeIcon").innerHTML = theme === "dark"
@@ -920,9 +943,12 @@ function renderChromeLabels() {
 function renderPkgFilters() {
   const el = document.getElementById("pkgFilterPills");
   const items = [["all", t("fAll")], ["running", t("fRunning")], ["disabled", t("fDisabled")], ["rec", t("fRec")]];
-  el.innerHTML = items.map(([id, label]) => `
-    <button type="button" class="filter-pill-btn" data-active="${appState.pkgFilter === id}" onclick="setPkgFilter('${id}')">${label}</button>
-  `).join("");
+  el.innerHTML = items.map(([id, label]) => {
+    const active = appState.pkgFilter === id;
+    return `
+      <button type="button" class="tone-segmented-item" role="radio" aria-checked="${active}" data-state="${active ? "active" : "inactive"}" onclick="setPkgFilter('${id}')">${label}</button>
+    `;
+  }).join("");
 }
 
 function renderAll() {
@@ -1004,7 +1030,7 @@ function renderSidebarDevice() {
     refreshBtn.classList.remove("hidden");
   } else if (appState.actualMode === "local") {
     badge.setAttribute("data-muted", "true");
-    dot.setAttribute("data-tone", connStatus === "adb-missing" ? "accent" : "warning");
+    dot.setAttribute("data-tone", connStatus === "adb-missing" ? "danger" : "warning");
     text.textContent = connStatus === "unauthorized"
       ? t("unauthShort")
       : (connStatus === "adb-missing" ? t("adbMissingShort") : t("disconnectedShort"));
@@ -1020,7 +1046,7 @@ function renderSidebarDevice() {
   const cleanAiBtn = document.getElementById("cleanAiBtn");
   const cleanRunBtn = document.getElementById("cleanRunBtn");
   if (cleanCmdBtn) cleanCmdBtn.innerHTML = `${iconSvg("terminal", "svg-ico svg-ico-sm")} ${t("dockCmd")}`;
-  if (cleanAiBtn) cleanAiBtn.innerHTML = `${iconSvg("send", "svg-ico svg-ico-sm")} ${t("dockAi")}`;
+  if (cleanAiBtn) cleanAiBtn.innerHTML = `${iconSvg("send", "svg-ico svg-ico-sm ai-accent-ico")} ${t("dockAi")}`;
   if (cleanRunBtn) {
     cleanRunBtn.innerHTML = connected
       ? `${iconSvg("broom", "svg-ico svg-ico-sm")} ${t("cleanRunBtn")}`
@@ -1031,7 +1057,7 @@ function renderSidebarDevice() {
   const boostAiBtn = document.getElementById("boostAiBtn");
   const boostRunBtn = document.getElementById("boostRunBtn");
   if (boostCmdBtn) boostCmdBtn.innerHTML = `${iconSvg("terminal", "svg-ico svg-ico-sm")} ${t("dockCmd")}`;
-  if (boostAiBtn) boostAiBtn.innerHTML = `${iconSvg("send", "svg-ico svg-ico-sm")} ${t("dockAi")}`;
+  if (boostAiBtn) boostAiBtn.innerHTML = `${iconSvg("send", "svg-ico svg-ico-sm ai-accent-ico")} ${t("dockAi")}`;
   if (boostRunBtn) {
     boostRunBtn.innerHTML = connected
       ? `${iconSvg("zap", "svg-ico svg-ico-sm")} ${t("boostRunBtn")}`
@@ -1143,7 +1169,7 @@ function computeHealthScore() {
   const score = Math.max(20, Math.min(100, bloatPts + tweakPts + qaPts + storagePts));
   const targetStoragePts = Math.min(20, storagePts + (leftoverApks > 0 ? Math.min(8, leftoverApks * 2 + (apkSizeMb > 100 ? 3 : 0)) : 2));
   const targetScore = Math.min(100, Math.max(score, 35 + 30 + 15 + targetStoragePts));
-  const gradeTone = score >= 88 ? "ok" : (score >= 65 ? "warning" : "accent");
+  const gradeTone = score >= 88 ? "ok" : (score >= 65 ? "warning" : "danger");
   const issueCount = pendingBloat + pendingTweaks + pendingQa + (leftoverApks > 0 ? 1 : 0);
 
   return {
@@ -1318,26 +1344,27 @@ function renderOverview() {
   const scanBtn = document.getElementById("smartScanBtn");
   const aiBtn = document.getElementById("smartAiBtn");
   if (fixBtn && scanBtn && aiBtn) {
+    const aiIconHtml = iconSvg("send", "svg-ico svg-ico-sm ai-accent-ico");
     if (ctaMode === "connect") {
       fixBtn.innerHTML = `${iconSvg("link", "svg-ico svg-ico-sm")} ${t("heroConnectCta")}`;
       scanBtn.innerHTML = `${iconSvg("broom", "svg-ico svg-ico-sm")} ${t("smartBrowseClean")}`;
-      aiBtn.innerHTML = `${iconSvg("send", "svg-ico svg-ico-sm")} ${t("smartAiFix")}`;
+      aiBtn.innerHTML = `${aiIconHtml} ${t("smartAiFix")}`;
     } else if (ctaMode === "unlock") {
       fixBtn.innerHTML = `${iconSvg("shield-check", "svg-ico svg-ico-sm")} ${t("heroUnlockCta")}`;
       scanBtn.innerHTML = `${iconSvg("broom", "svg-ico svg-ico-sm")} ${t("smartBrowseClean")}`;
-      aiBtn.innerHTML = `${iconSvg("send", "svg-ico svg-ico-sm")} ${t("smartAiFix")}`;
+      aiBtn.innerHTML = `${aiIconHtml} ${t("smartAiFix")}`;
     } else if (ctaMode === "demo") {
       fixBtn.innerHTML = `${iconSvg("broom", "svg-ico svg-ico-sm")} ${t("smartBrowseClean")}`;
       scanBtn.innerHTML = `${iconSvg("link", "svg-ico svg-ico-sm")} ${t("setupGuideBtn")}`;
-      aiBtn.innerHTML = `${iconSvg("send", "svg-ico svg-ico-sm")} ${t("smartAiFix")}`;
+      aiBtn.innerHTML = `${aiIconHtml} ${t("smartAiFix")}`;
     } else if (health.issueCount === 0 && health.score >= 95) {
       fixBtn.innerHTML = `${iconSvg("refresh", "svg-ico svg-ico-sm")} ${t("smartFixAllGood")}`;
       scanBtn.innerHTML = `${iconSvg("broom", "svg-ico svg-ico-sm")} ${t("modClean")}`;
-      aiBtn.innerHTML = `${iconSvg("send", "svg-ico svg-ico-sm")} ${t("smartAiFix")}`;
+      aiBtn.innerHTML = `${aiIconHtml} ${t("smartAiFix")}`;
     } else {
       fixBtn.innerHTML = `${iconSvg("zap", "svg-ico svg-ico-sm")} ${t("smartFixBtn", { s: health.targetScore })}`;
       scanBtn.innerHTML = `${iconSvg("refresh", "svg-ico svg-ico-sm")} ${t("smartRescan")}`;
-      aiBtn.innerHTML = `${iconSvg("send", "svg-ico svg-ico-sm")} ${t("smartAiFix")}`;
+      aiBtn.innerHTML = `${aiIconHtml} ${t("smartAiFix")}`;
     }
   }
 
@@ -1347,7 +1374,7 @@ function renderOverview() {
     shieldBadge.innerHTML = `${iconSvg("shield-check", "svg-ico svg-ico-xs")} ${t("shieldChip", { n: shieldCnt })}`;
   }
 
-  // 4 Interactive Checkup Breakdown Cards (Click -> Jump Directly into Dedicated Module)
+  // 4 Interactive Checkup Breakdown Cards (Official .tone-card + Monochrome Icon + .tone-badge)
   const auditCards = [
     {
       view: "clean",
@@ -1355,7 +1382,7 @@ function renderOverview() {
       icon: "broom",
       title: t("auditCleanTitle"),
       desc: health.pendingBloat > 0 ? t("auditCleanIssue", { n: health.pendingBloat }) : t("auditCleanOk"),
-      tone: health.pendingBloat > 0 ? "accent" : "ok",
+      variant: health.pendingBloat > 0 ? "warning" : "success",
       badge: health.pendingBloat > 0 ? t("auditCleanBadgeIssue", { n: health.pendingBloat }) : t("auditCleanBadgeOk")
     },
     {
@@ -1364,7 +1391,7 @@ function renderOverview() {
       icon: "zap",
       title: t("auditBoostTitle"),
       desc: health.pendingTweaks > 0 ? t("auditBoostIssue", { n: health.pendingTweaks }) : t("auditBoostOk"),
-      tone: health.pendingTweaks > 0 ? "warning" : "ok",
+      variant: health.pendingTweaks > 0 ? "warning" : "success",
       badge: health.pendingTweaks > 0 ? t("auditBoostBadgeIssue", { n: health.pendingTweaks }) : t("auditBoostBadgeOk")
     },
     {
@@ -1373,7 +1400,7 @@ function renderOverview() {
       icon: "shield-ban",
       title: t("auditQaTitle"),
       desc: health.pendingQa > 0 ? t("auditQaIssue", { n: health.pendingQa }) : t("auditQaOk"),
-      tone: health.pendingQa > 0 ? "warning" : "ok",
+      variant: health.pendingQa > 0 ? "warning" : "success",
       badge: health.pendingQa > 0 ? t("auditQaBadgeIssue", { n: health.pendingQa }) : t("auditQaBadgeOk")
     },
     {
@@ -1386,7 +1413,7 @@ function renderOverview() {
         : (health.leftoverApks > 0
           ? t("auditAppsApks", { n: health.leftoverApks, mb: health.apkSizeMb, tp: health.tpCount })
           : t("auditAppsLive", { tp: health.tpCount })),
-      tone: health.leftoverApks > 0 ? "warning" : "ok",
+      variant: health.leftoverApks > 0 ? "warning" : "neutral",
       badge: health.leftoverApks > 0
         ? t("auditAppsBadgeApks", { n: health.leftoverApks })
         : (health.isDemo ? t("modApps") : t("auditAppsBadgeCount", { n: health.tpCount }))
@@ -1396,17 +1423,17 @@ function renderOverview() {
   const auditGrid = document.getElementById("auditGrid");
   if (auditGrid) {
     auditGrid.innerHTML = auditCards.map(c => `
-      <button type="button" class="audit-card" onclick="switchView('${c.view}', '${c.scroll}')">
+      <button type="button" class="tone-card audit-card tone-focus" onclick="switchView('${c.view}', '${c.scroll}')">
         <div class="audit-card-left">
-          <div class="icon-box audit-icon" data-tone="${c.tone}">${iconSvg(c.icon)}</div>
+          <div class="icon-box">${iconSvg(c.icon)}</div>
           <div class="audit-card-info">
             <div class="audit-card-title">${escHtml(c.title)}</div>
-            <div class="audit-card-desc">${escHtml(c.desc)}</div>
+            <div class="audit-card-desc tone-tabular">${escHtml(c.desc)}</div>
           </div>
         </div>
         <div class="audit-card-right">
-          <span class="tone-plain-badge" data-muted="${c.tone === "ok"}">
-            <span class="tone-plain-dot" data-tone="${c.tone === "ok" ? "success" : c.tone}"></span>
+          <span class="tone-badge tone-tabular" data-variant="${c.variant}">
+            <span class="tone-badge-dot"></span>
             ${escHtml(c.badge)}
           </span>
           <span class="audit-card-arrow" aria-hidden="true">${iconSvg("chevron-right", "svg-ico svg-ico-xs")}</span>
@@ -1459,31 +1486,31 @@ function renderOverview() {
   const unit = t("unitItem");
   const disabledVal = connected ? `${disabledCnt}${unit ? " " + unit : ""}` : t("readyWord");
   document.getElementById("heroMetrics").innerHTML = `
-    <div class="hero-metric-card">
+    <div class="tone-card hero-metric-card">
       ${donutSvg("ringMem", `${memPct}%`, "ok")}
       <div class="hm-info">
-        <div class="hm-val">${escHtml(memGb)}</div>
+        <div class="hm-val tone-tabular">${escHtml(memGb)}</div>
         <div class="hm-lbl">${connected ? t("memAvail") : t("memDemo")} ${tipIcon(appState.lang === "en" ? "Real-time available RAM. Increases noticeably after freezing resident bloat." : "当前实时可用运行内存，精简后台冗余应用后将进一步提升。")}</div>
       </div>
     </div>
-    <div class="hero-metric-card">
+    <div class="tone-card hero-metric-card">
       ${donutSvg("ringDisk", `${diskFreePct}%`, "default")}
       <div class="hm-info">
-        <div class="hm-val">${escHtml(diskAvail)}</div>
+        <div class="hm-val tone-tabular">${escHtml(diskAvail)}</div>
         <div class="hm-lbl">${t("diskAvail")} ${tipIcon(appState.lang === "en" ? "Free internal storage. Reclaim more via ART cleanup & leftover APK cleaner." : "机身存储可用余量，可通过「垃圾清理」里的空间养护与安装包清理进一步释放。")}</div>
       </div>
     </div>
-    <div class="hero-metric-card">
+    <div class="tone-card hero-metric-card">
       ${donutSvg("ringBat", bat.level != null ? `${batPct}%` : "—", bat.charging ? "ok" : "default")}
       <div class="hm-info">
-        <div class="hm-val">${escHtml(batVal)}</div>
+        <div class="hm-val tone-tabular">${escHtml(batVal)}</div>
         <div class="hm-lbl">${escHtml(batLbl)} ${tipIcon(batTip)}</div>
       </div>
     </div>
-    <div class="hero-metric-card">
-      <div class="icon-box" style="width:48px;height:48px;border-radius:var(--tone-radius-pill);">${iconSvg("snowflake")}</div>
+    <div class="tone-card hero-metric-card">
+      <div class="icon-box" style="width:44px;height:44px;border-radius:var(--tone-radius-pill);">${iconSvg("snowflake")}</div>
       <div class="hm-info">
-        <div class="hm-val">${escHtml(disabledVal)}</div>
+        <div class="hm-val tone-tabular">${escHtml(disabledVal)}</div>
         <div class="hm-lbl">${t("disabledBloat")} ${tipIcon(appState.lang === "en" ? "System bloat packages safely disabled on this device. 100% reversible from Tools & Recovery." : "当前已安全停用的系统冗余应用数量，随时可在「工具与恢复」中一键还原。")}</div>
       </div>
     </div>
@@ -1500,7 +1527,7 @@ function renderPresets() {
   grid.innerHTML = Object.entries(appState.catalog.presets).map(([id, p]) => {
     const active = appState.activePreset === id;
     return `
-      <div role="button" tabindex="0" class="choice-card" data-active="${active}" onclick="applyPreset('${id}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();applyPreset('${id}');}">
+      <div role="button" tabindex="0" class="tone-card choice-card tone-focus" data-active="${active}" onclick="applyPreset('${id}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();applyPreset('${id}');}">
         <div class="icon-box">${iconSvg(p.icon)}</div>
         <div class="choice-body">
           <div class="choice-top">
@@ -1509,7 +1536,7 @@ function renderPresets() {
             ${tipIcon(pick(p, "tip", "tipEn"))}
           </div>
         </div>
-        ${active ? '<span class="accent-dot" aria-hidden="true"></span>' : ''}
+        ${active ? '<span class="active-dot" aria-hidden="true"></span>' : ''}
       </div>
     `;
   }).join("");
@@ -1584,7 +1611,7 @@ function renderModules() {
       : `${selCount} / ${availPkgs.length}`;
 
     return `
-      <article class="mod-tile" data-on="${isOn}" data-expanded="${isOpen}">
+      <article class="tone-card mod-tile" data-on="${isOn}" data-expanded="${isOpen}">
         <div class="mod-main">
           <div class="mod-row-top">
             <div class="mod-identity" onclick="toggleDrawer('${mod.id}')">
@@ -1595,19 +1622,19 @@ function renderModules() {
                   ${recBadge(mod.recommended)}
                   ${tipIcon(pick(mod, "tip", "tipEn"))}
                 </div>
-                <div class="mod-count">${escHtml(countText)}</div>
+                <div class="mod-count tone-tabular">${escHtml(countText)}</div>
               </div>
             </div>
             <button type="button" class="tone-switch" role="switch" aria-checked="${isOn}"
-              data-state="${isOn ? "checked" : "unchecked"}" data-tone="accent"
+              data-checked="${isOn}" data-state="${isOn ? "checked" : "unchecked"}" data-tone="primary"
               aria-label="${escAttr(pick(mod, "title", "titleEn"))}" onclick="toggleModuleSwitch('${mod.id}', event)">
               <span class="tone-switch-thumb"></span>
             </button>
           </div>
           <div class="mod-meter-row">
             <div class="mini-bar-wrap">
-              <div class="mini-bar"><div class="mini-bar-fill" style="width:${barPct}%;"></div></div>
-              <span class="mini-ram">${t("estRam", { n: mod.estRamMb })}</span>
+              <div class="tone-meter"><div class="tone-meter-bar" style="width:${barPct}%;"></div></div>
+              <span class="mini-ram tone-tabular">${t("estRam", { n: mod.estRamMb })}</span>
             </div>
             <button type="button" class="tone-btn" data-variant="ghost" data-size="xs" onclick="toggleDrawer('${mod.id}')">
               ${isOpen ? t("collapse") : t("pickApps")}
@@ -1694,17 +1721,17 @@ function renderCleanup() {
     { id: "dexopt", icon: "rocket", title: t("cDexopt"), meta: t("cDexoptMeta"), recommended: false, tip: t("cDexoptTip"), on: appState.maintainDexopt }
   ];
   grid.innerHTML = items.map(it => `
-    <div class="switch-tile" data-on="${it.on}" onclick="toggleCleanup('${it.id}')">
+    <div class="tone-card switch-tile tone-focus" data-on="${it.on}" onclick="toggleCleanup('${it.id}')">
       <div class="switch-top">
         <div class="icon-box">${iconSvg(it.icon)}</div>
         <button type="button" class="tone-switch" role="switch" aria-checked="${it.on}"
-          data-state="${it.on ? "checked" : "unchecked"}" data-tone="primary" aria-label="${escAttr(it.title)}">
+          data-checked="${it.on}" data-state="${it.on ? "checked" : "unchecked"}" data-tone="primary" aria-label="${escAttr(it.title)}">
           <span class="tone-switch-thumb"></span>
         </button>
       </div>
       <div>
         <div class="tile-title">${escHtml(it.title)} ${recBadge(it.recommended)} ${tipIcon(it.tip)}</div>
-        ${it.meta ? `<div class="tile-meta">${escHtml(it.meta)}</div>` : ""}
+        ${it.meta ? `<div class="tile-meta tone-tabular">${escHtml(it.meta)}</div>` : ""}
       </div>
     </div>
   `).join("");
@@ -1736,7 +1763,7 @@ function renderDpi() {
     const active = activeMode === o.val;
     const isChanged = appState.dpi === o.val && o.val !== curMode;
     return `
-      <div role="button" tabindex="0" class="choice-card" data-active="${active}" onclick="selectDpi('${o.val}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();selectDpi('${o.val}');}">
+      <div role="button" tabindex="0" class="tone-card choice-card tone-focus" data-active="${active}" onclick="selectDpi('${o.val}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();selectDpi('${o.val}');}">
         <div class="icon-box">${iconSvg(o.icon)}</div>
         <div class="choice-body">
           <div class="choice-top">
@@ -1745,7 +1772,7 @@ function renderDpi() {
             ${tipIcon(o.tip)}
           </div>
         </div>
-        ${isChanged ? '<span class="accent-dot"></span>' : ''}
+        ${isChanged ? '<span class="active-dot"></span>' : ''}
       </div>
     `;
   }).join("");
@@ -1758,7 +1785,7 @@ function renderGms() {
   const effectiveOn = appState.gms ? appState.gms === "on" : curOn;
 
   box.innerHTML = `
-    <div class="tool-card" style="cursor:pointer;" onclick="toggleGms()">
+    <div class="tone-card tool-card tone-focus" style="cursor:pointer;" onclick="toggleGms()">
       <div class="tool-left">
         <div class="icon-box" style="${effectiveOn ? "background-color:var(--tone-primary);color:var(--tone-ink-on-primary);" : ""}">${iconSvg("globe")}</div>
         <div class="tile-title">
@@ -1768,7 +1795,7 @@ function renderGms() {
         </div>
       </div>
       <button type="button" class="tone-switch" role="switch" aria-checked="${effectiveOn}"
-        data-state="${effectiveOn ? "checked" : "unchecked"}" data-tone="primary" aria-label="${escAttr(t("hGms"))}">
+        data-checked="${effectiveOn}" data-state="${effectiveOn ? "checked" : "unchecked"}" data-tone="primary" aria-label="${escAttr(t("hGms"))}">
         <span class="tone-switch-thumb"></span>
       </button>
     </div>
@@ -1783,11 +1810,11 @@ function renderTweaks() {
     const on = appState.selectedTweaks.has(tw.id);
     const isLive = activeSet.has(tw.id);
     return `
-      <div class="switch-tile" data-on="${on}" onclick="toggleTweak('${tw.id}')">
+      <div class="tone-card switch-tile tone-focus" data-on="${on}" onclick="toggleTweak('${tw.id}')">
         <div class="switch-top">
           <div class="icon-box">${iconSvg(tw.icon)}</div>
           <button type="button" class="tone-switch" role="switch" aria-checked="${on}"
-            data-state="${on ? "checked" : "unchecked"}" data-tone="primary" aria-label="${escAttr(pick(tw, "title", "titleEn"))}">
+            data-checked="${on}" data-state="${on ? "checked" : "unchecked"}" data-tone="primary" aria-label="${escAttr(pick(tw, "title", "titleEn"))}">
             <span class="tone-switch-thumb"></span>
           </button>
         </div>
@@ -1817,7 +1844,7 @@ function renderDns() {
     const active = activeDns === o.val;
     const changed = appState.dns === o.val && o.val !== curDns;
     return `
-      <div role="button" tabindex="0" class="choice-card" data-active="${active}" onclick="selectDns('${o.val}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();selectDns('${o.val}');}">
+      <div role="button" tabindex="0" class="tone-card choice-card tone-focus" data-active="${active}" onclick="selectDns('${o.val}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();selectDns('${o.val}');}">
         <div class="icon-box">${iconSvg(o.icon)}</div>
         <div class="choice-body">
           <div class="choice-top">
@@ -1826,7 +1853,7 @@ function renderDns() {
             ${tipIcon(o.tip)}
           </div>
         </div>
-        ${changed ? '<span class="accent-dot"></span>' : ''}
+        ${changed ? '<span class="active-dot"></span>' : ''}
       </div>
     `;
   }).join("");
@@ -1839,12 +1866,12 @@ function renderApps() {
     const isInstalled = installed.includes(app.pkg);
     const on = !isInstalled && appState.installApps.has(app.id);
     return `
-      <div class="switch-tile" data-on="${on}" data-installed="${isInstalled}" onclick="toggleInstallApp('${app.id}', ${isInstalled})">
+      <div class="tone-card switch-tile tone-focus" data-on="${on}" data-installed="${isInstalled}" onclick="toggleInstallApp('${app.id}', ${isInstalled})">
         <div class="switch-top">
           <div class="icon-box">${iconSvg(app.icon)}</div>
           ${isInstalled
-            ? `<span class="tone-plain-badge"><span class="tone-plain-dot" data-tone="success"></span>${t("installed")}</span>`
-            : `<button type="button" class="tone-switch" role="switch" aria-checked="${on}" data-state="${on ? "checked" : "unchecked"}" data-tone="primary" aria-label="${escAttr(pick(app, "name", "nameEn"))}"><span class="tone-switch-thumb"></span></button>`
+            ? `<span class="tone-badge" data-variant="success"><span class="tone-badge-dot"></span>${t("installed")}</span>`
+            : `<button type="button" class="tone-switch" role="switch" aria-checked="${on}" data-checked="${on}" data-state="${on ? "checked" : "unchecked"}" data-tone="primary" aria-label="${escAttr(pick(app, "name", "nameEn"))}"><span class="tone-switch-thumb"></span></button>`
           }
         </div>
         <div class="tile-title">
@@ -1882,7 +1909,7 @@ function renderThirdPartyApps() {
             ${a.runningMb > 0 ? `<span class="tone-plain-badge" data-muted="true"><span class="tone-plain-dot" data-tone="warning"></span>${a.runningMb} MB</span>` : ""}
             ${a.protected ? `<span class="tone-plain-badge" data-muted="true"><span class="tone-plain-dot" data-tone="success"></span>${t("tpProtected")}</span>` : ""}
           </div>
-          <div class="list-row-sub">${escHtml(a.pkg)}</div>
+          <div class="list-row-sub tone-mono">${escHtml(a.pkg)}</div>
         </div>
       </div>
       <div class="list-row-actions">
@@ -1910,11 +1937,11 @@ function renderSnapshots() {
           <div class="list-row-title">
             <span>${escHtml(s.createdAt)}</span>
             <span class="tone-plain-badge" data-muted="true">
-              <span class="tone-plain-dot" data-tone="${s.canRollback ? "accent" : "neutral"}"></span>
+              <span class="tone-plain-dot" data-tone="${s.canRollback ? "primary" : "neutral"}"></span>
               ${s.canRollback ? t("snapCmds", { n: s.commands }) : `${t("snapBaseline")} · ${t("snapDis", { n: s.commands })}`}
             </span>
           </div>
-          <div class="list-row-sub">${escHtml(s.file)}</div>
+          <div class="list-row-sub tone-mono">${escHtml(s.file)}</div>
         </div>
       </div>
       <div class="list-row-actions">
@@ -1937,12 +1964,12 @@ function renderTools() {
     { id: "guide", icon: "key", title: t("tGuide"), meta: "", tip: t("tGuideTip"), btn: t("tGuideBtn"), fn: `openGuideModal()` }
   ];
   grid.innerHTML = tools.map(it => `
-    <div class="tool-card">
+    <div class="tone-card tool-card">
       <div class="tool-left">
         <div class="icon-box">${iconSvg(it.icon)}</div>
         <div>
           <div class="tile-title">${escHtml(it.title)} ${tipIcon(it.tip)}</div>
-          ${it.meta ? `<div class="tile-meta">${escHtml(it.meta)}</div>` : ""}
+          ${it.meta ? `<div class="tile-meta tone-mono">${escHtml(it.meta)}</div>` : ""}
         </div>
       </div>
       <button type="button" class="tone-btn" data-variant="outline" data-size="sm" onclick="${it.fn}">${escHtml(it.btn)}</button>
@@ -2085,7 +2112,7 @@ function renderModuleBars() {
     installBtn.innerHTML = `${iconSvg("download", "svg-ico svg-ico-xs")} ${t("installPickedApps", { n: cnt })}`;
   }
 
-  // Sidebar Numeric Badges
+  // Sidebar Numeric Badges (Official ToneSidebarNav: calm neutral counts, semantic tone on score only)
   const setBadge = (id, txt, tone = "") => {
     const el = document.getElementById(id);
     if (!el) return;
@@ -2094,14 +2121,15 @@ function renderModuleBars() {
     else el.removeAttribute("data-tone");
   };
   setBadge("navBadgeOverview", `${health.score}${appState.lang === "zh" ? "分" : ""}`, health.gradeTone === "ok" ? "success" : health.gradeTone);
-  setBadge("navBadgeClean", health.pendingBloat > 0 ? String(health.pendingBloat) : "", health.pendingBloat > 0 ? "accent" : "");
-  setBadge("navBadgeBoost", health.pendingTweaks > 0 ? String(health.pendingTweaks) : "", health.pendingTweaks > 0 ? "warning" : "");
+  setBadge("navBadgeClean", health.pendingBloat > 0 ? String(health.pendingBloat) : "", "");
+  setBadge("navBadgeBoost", health.pendingTweaks > 0 ? String(health.pendingTweaks) : "", "");
   const appsBadgeTxt = appsPlan.installApps.length > 0
     ? `+${appsPlan.installApps.length}`
     : (health.tpCount > 0 ? String(health.tpCount) : "");
-  setBadge("navBadgeApps", appsBadgeTxt, appsPlan.installApps.length > 0 ? "accent" : "");
+  setBadge("navBadgeApps", appsBadgeTxt, "");
   const snapsCnt = (appState.device && Array.isArray(appState.device.snapshots)) ? appState.device.snapshots.length : 0;
   setBadge("navBadgeTools", snapsCnt > 0 ? String(snapsCnt) : "", "");
+  updateTopbarMeta();
 }
 
 function generateShellCommands(plan) {
@@ -2132,11 +2160,34 @@ function generateAiPrompt(plan) {
   return `Follow cleanyourdroid/SKILL.md to execute local-snapshots/approved-plan.json:\n${segs.join(" | ")}`;
 }
 
-function openModal(id) { document.getElementById(id).setAttribute("data-state", "open"); }
+function openModal(id) {
+  const bd = document.getElementById(id);
+  if (!bd) return;
+  bd.setAttribute("data-state", "open");
+  const panel = bd.querySelector(".tone-dialog-content");
+  if (panel) panel.setAttribute("data-state", "open");
+}
+
 function closeModal(id) {
-  document.getElementById(id).setAttribute("data-state", "closed");
+  const bd = document.getElementById(id);
+  if (!bd) return;
+  bd.setAttribute("data-state", "closed");
+  const panel = bd.querySelector(".tone-dialog-content");
+  if (panel) panel.setAttribute("data-state", "closed");
   if (id === "guideBackdrop") stopGuidePolling();
 }
+
+document.addEventListener("keydown", ev => {
+  if (ev.key !== "Escape") return;
+  for (const id of ["confirmBackdrop", "guideBackdrop", "modalBackdrop", "execBackdrop"]) {
+    const el = document.getElementById(id);
+    if (el && el.getAttribute("data-state") === "open") {
+      if (id === "execBackdrop" && execRunning) return;
+      closeModal(id);
+      return;
+    }
+  }
+});
 
 function openExportModal(kind, customPlan = null) {
   const plan = customPlan || buildCurrentPlan();
@@ -2251,7 +2302,7 @@ function openExecConfirm(plan) {
   logBox.textContent = summaryLines.join("\n");
   document.getElementById("execFooter").innerHTML = `
     <button type="button" class="tone-btn" data-variant="outline" data-size="sm" onclick="closeModal('execBackdrop')">${t("cancel")}</button>
-    <button type="button" class="tone-btn" data-variant="accent" data-size="sm" onclick="startLiveExecution()">${t("startRun")}</button>
+    <button type="button" class="tone-btn" data-variant="primary" data-size="sm" onclick="startLiveExecution()">${t("startRun")}</button>
   `;
   openModal("execBackdrop");
 }
@@ -2347,12 +2398,12 @@ function downloadScorecardPng() {
   const r = appState.lastReport;
   if (!r) return;
   const cs = getComputedStyle(document.documentElement);
-  const bg = cs.getPropertyValue("--tone-bg").trim() || "#f9f9f8";
+  const bg = cs.getPropertyValue("--tone-bg").trim() || "#f7f7f5";
   const surface = cs.getPropertyValue("--tone-bg-surface").trim() || "#ffffff";
   const ink = cs.getPropertyValue("--tone-ink").trim() || "#1a1a17";
-  const muted = cs.getPropertyValue("--tone-ink-muted").trim() || "#5b5a55";
-  const accent = cs.getPropertyValue("--tone-accent").trim() || "#cc3a1d";
-  const okCol = cs.getPropertyValue("--tone-success").trim() || "#18794e";
+  const muted = cs.getPropertyValue("--tone-ink-muted").trim() || "#504f4a";
+  const dangerCol = cs.getPropertyValue("--tone-danger").trim() || "#ce2d32";
+  const okCol = cs.getPropertyValue("--tone-success").trim() || "#1a7e64";
 
   const c = document.createElement("canvas");
   c.width = 1080;
@@ -2373,7 +2424,7 @@ function downloadScorecardPng() {
   const cards = [
     [r.memDeltaMb >= 0 ? `+${r.memDeltaMb} MB` : `${r.memDeltaMb} MB`, t("scMemDelta"), `${r.before.memAvailableMb} -> ${r.after.memAvailableMb} MB`, r.memDeltaMb >= 0 ? okCol : ink],
     [r.disabledDelta >= 0 ? `+${r.disabledDelta}` : `${r.disabledDelta}`, t("scDisabled"), `${r.before.disabledCount} -> ${r.after.disabledCount}`, ink],
-    [String(r.crashesAfter), t("scCrash"), `${r.durationSec}s`, r.crashesAfter === 0 ? okCol : accent]
+    [String(r.crashesAfter), t("scCrash"), `${r.durationSec}s`, r.crashesAfter === 0 ? okCol : dangerCol]
   ];
 
   cards.forEach(([val, lbl, sub, col], i) => {
@@ -2394,7 +2445,7 @@ function downloadScorecardPng() {
     ctx.fillText(sub, x + 28, y + 184);
   });
 
-  ctx.fillStyle = accent;
+  ctx.fillStyle = ink;
   ctx.fillRect(64, 514, 36, 4);
   ctx.fillStyle = muted;
   ctx.font = "500 18px -apple-system, BlinkMacSystemFont, sans-serif";
@@ -2407,13 +2458,13 @@ function downloadScorecardPng() {
 }
 
 let confirmCallback = null;
-function openConfirm(title, desc, fn) {
+function openConfirm(title, desc, fn, destructive = false) {
   confirmCallback = fn;
   document.getElementById("confirmTitle").textContent = title;
   document.getElementById("confirmDesc").textContent = desc;
   document.getElementById("confirmFooter").innerHTML = `
     <button type="button" class="tone-btn" data-variant="outline" data-size="sm" onclick="closeModal('confirmBackdrop')">${t("cancel")}</button>
-    <button type="button" class="tone-btn" data-variant="accent" data-size="sm" onclick="runConfirmed()">${t("confirm")}</button>
+    <button type="button" class="tone-btn" data-variant="${destructive ? "destructive" : "primary"}" data-size="sm" onclick="runConfirmed()">${t("confirm")}</button>
   `;
   openModal("confirmBackdrop");
 }
@@ -2611,7 +2662,7 @@ function renderGuideContent() {
         <div class="tile-meta">${t("guideStep1Note")}</div>
         ${appState.actualMode === "local" ? `
           <div class="guide-actions-row">
-            <button type="button" class="tone-btn" data-variant="accent" data-size="xs" ${adbInstalling ? "disabled" : ""} onclick="installOfficialAdbFromUi()">
+            <button type="button" class="tone-btn" data-variant="primary" data-size="xs" ${adbInstalling ? "disabled" : ""} onclick="installOfficialAdbFromUi()">
               ${iconSvg("download", "svg-ico svg-ico-xs")} ${adbInstalling ? t("guideInstallingAdb") : t("guideInstallAdbBtn")}
             </button>
           </div>
@@ -2660,14 +2711,14 @@ function renderGuideContent() {
 
   const allReady = adbReady && connected && permUnlocked;
   const pollingHtml = (appState.actualMode === "local" && !allReady)
-    ? `<span class="tone-plain-badge" data-muted="true"><span class="tone-plain-dot" data-tone="accent"></span>${t("guideAutoPolling")}</span>`
+    ? `<span class="tone-plain-badge" data-muted="true"><span class="tone-plain-dot" data-tone="primary"></span>${t("guideAutoPolling")}</span>`
     : `<span></span>`;
   document.getElementById("guideFooter").innerHTML = `
     <div class="guide-footer-bar">
       ${pollingHtml}
       <div class="guide-footer-actions">
         <button type="button" class="tone-btn" data-variant="outline" data-size="sm" onclick="recheckGuideStatus()">${iconSvg("refresh", "svg-ico svg-ico-xs")} ${t("guideRecheck")}</button>
-        <button type="button" class="tone-btn" data-variant="${allReady ? "accent" : "primary"}" data-size="sm" onclick="closeModal('guideBackdrop')">${allReady ? t("guideAllReady") : t("done")}</button>
+        <button type="button" class="tone-btn" data-variant="primary" data-size="sm" onclick="closeModal('guideBackdrop')">${allReady ? t("guideAllReady") : t("done")}</button>
       </div>
     </div>
   `;
@@ -2747,7 +2798,8 @@ function confirmThirdPartyUninstall(pkg, name) {
   openConfirm(
     `${t("tpUninstall")}: ${name}`,
     appState.lang === "en" ? `Uninstall ${pkg} for current user?` : `确定卸载「${name}」（${pkg}）？`,
-    () => runThirdPartyAction(pkg, "uninstall", name)
+    () => runThirdPartyAction(pkg, "uninstall", name),
+    true
   );
 }
 

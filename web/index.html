@@ -1,78 +1,77 @@
 <!doctype html>
-<html lang="zh-CN" data-tone-density="default">
+<html lang="zh-CN" data-tone-density="default" data-tone-mode="light">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>CleanYourDroid</title>
   <link rel="icon" type="image/svg+xml" href="./assets/logo.svg" />
-  <link rel="stylesheet" href="./tone.css?v=2" />
-  <link rel="stylesheet" href="./app.css?v=2" />
+  <link rel="stylesheet" href="./tone.css?v=4" />
+  <link rel="stylesheet" href="./app.css?v=5" />
 </head>
 <body>
   <div class="app-shell">
-    <!-- Left Sidebar: Desktop Manager Navigation Rail -->
-    <aside class="app-sidebar" aria-label="Primary Modules">
+    <!-- Left Sidebar: Tone UI v12.0 Persistent Workspace Rail -->
+    <aside class="app-sidebar tone-vt-persist-sidebar" aria-label="Primary Modules">
       <div class="sidebar-top">
-        <div class="brand-group" onclick="switchView('overview')" role="button" tabindex="0">
-          <div class="brand-mark" aria-hidden="true">
-            <img class="brand-logo" src="./assets/logo.svg" alt="CleanYourDroid" width="30" height="30" />
-          </div>
-          <div class="brand-text-col">
+        <button type="button" class="brand-group tone-focus" onclick="switchView('overview')">
+          <span class="brand-mark tone-corner-squircle" aria-hidden="true">
+            <img class="brand-logo" src="./assets/logo.svg" alt="CleanYourDroid" width="28" height="28" />
+          </span>
+          <span class="brand-text-col">
             <span class="brand-title" id="brandTitle">CleanYourDroid</span>
             <span class="brand-sub" id="brandSub">安卓管家</span>
-          </div>
-        </div>
+          </span>
+        </button>
       </div>
 
-      <nav class="sidebar-nav" role="tablist" aria-orientation="vertical">
-        <button id="nav-overview" type="button" class="side-nav-btn" role="tab" aria-selected="true" data-active="true" onclick="switchView('overview')">
+      <nav class="sidebar-nav tone-no-scrollbar" role="tablist" aria-orientation="vertical">
+        <button id="nav-overview" type="button" class="side-nav-btn tone-focus" role="tab" aria-selected="true" data-active="true" onclick="switchView('overview')">
           <span class="side-nav-left" id="navLabelOverview"></span>
-          <span class="side-nav-badge" id="navBadgeOverview"></span>
+          <span class="side-nav-badge tone-tabular" id="navBadgeOverview"></span>
         </button>
-        <button id="nav-clean" type="button" class="side-nav-btn" role="tab" aria-selected="false" data-active="false" onclick="switchView('clean')">
+        <button id="nav-clean" type="button" class="side-nav-btn tone-focus" role="tab" aria-selected="false" data-active="false" onclick="switchView('clean')">
           <span class="side-nav-left" id="navLabelClean"></span>
-          <span class="side-nav-badge" id="navBadgeClean"></span>
+          <span class="side-nav-badge tone-tabular" id="navBadgeClean"></span>
         </button>
-        <button id="nav-boost" type="button" class="side-nav-btn" role="tab" aria-selected="false" data-active="false" onclick="switchView('boost')">
+        <button id="nav-boost" type="button" class="side-nav-btn tone-focus" role="tab" aria-selected="false" data-active="false" onclick="switchView('boost')">
           <span class="side-nav-left" id="navLabelBoost"></span>
-          <span class="side-nav-badge" id="navBadgeBoost"></span>
+          <span class="side-nav-badge tone-tabular" id="navBadgeBoost"></span>
         </button>
-        <button id="nav-apps" type="button" class="side-nav-btn" role="tab" aria-selected="false" data-active="false" onclick="switchView('apps')">
+        <button id="nav-apps" type="button" class="side-nav-btn tone-focus" role="tab" aria-selected="false" data-active="false" onclick="switchView('apps')">
           <span class="side-nav-left" id="navLabelApps"></span>
-          <span class="side-nav-badge" id="navBadgeApps"></span>
+          <span class="side-nav-badge tone-tabular" id="navBadgeApps"></span>
         </button>
-        <button id="nav-tools" type="button" class="side-nav-btn" role="tab" aria-selected="false" data-active="false" onclick="switchView('tools')">
+        <button id="nav-tools" type="button" class="side-nav-btn tone-focus" role="tab" aria-selected="false" data-active="false" onclick="switchView('tools')">
           <span class="side-nav-left" id="navLabelTools"></span>
-          <span class="side-nav-badge" id="navBadgeTools"></span>
+          <span class="side-nav-badge tone-tabular" id="navBadgeTools"></span>
         </button>
       </nav>
 
-      <!-- Bottom Connected Device Card inside Sidebar -->
+      <!-- Bottom Device Status Surface -->
       <div class="sidebar-footer">
-        <div class="sidebar-device-card" id="sidebarDeviceCard">
+        <div class="sidebar-device-card tone-card" id="sidebarDeviceCard">
           <div class="sdc-head">
             <span class="tone-plain-badge" id="modeBadge" data-muted="true">
               <span id="modeDot" class="tone-plain-dot" data-tone="neutral"></span>
               <span id="modeText">连接中</span>
             </span>
-            <span class="sdc-bat" id="sidebarBat">--</span>
+            <span class="sdc-bat tone-tabular" id="sidebarBat">--</span>
           </div>
           <div class="sdc-model" id="sidebarModel">OPPO Pad Mini</div>
           <div class="sdc-os" id="sidebarOs">ColorOS V17.0.0</div>
-          <select id="deviceSelect" class="device-select hidden" aria-label="Target ADB Device" onchange="switchDeviceSerial(this.value)"></select>
+          <select id="deviceSelect" class="tone-input device-select hidden" aria-label="Target ADB Device" onchange="switchDeviceSerial(this.value)"></select>
           <button id="setupGuideBtn" type="button" class="tone-btn sdc-guide-btn hidden" data-variant="outline" data-size="xs" onclick="openGuideModal()"></button>
         </div>
       </div>
     </aside>
 
-    <!-- Right Main Area -->
+    <!-- Right Main Workspace -->
     <div class="app-main">
-      <!-- Slim Top App Bar -->
-      <header class="app-topbar">
+      <!-- Sticky Pure-CSS Substrate Overlay Glass Header -->
+      <header class="app-topbar tone-glass-bar tone-vt-persist-header">
         <div class="topbar-left">
           <h1 class="topbar-title" id="viewTitle">全面体检</h1>
-          <span class="topbar-sep" aria-hidden="true">/</span>
-          <span class="topbar-desc" id="viewSubtitle">一键扫描系统冗余、隐私广告与空间占用</span>
+          <span class="tone-badge tone-tabular" id="topbarMetaBadge" data-variant="neutral"></span>
         </div>
         <div class="topbar-actions">
           <button id="topbarGuideBtn" type="button" class="tone-btn hidden" data-variant="outline" data-size="sm" onclick="openGuideModal()"></button>
@@ -88,12 +87,12 @@
         </div>
       </header>
 
-      <!-- Focused View Canvas -->
-      <main class="app-canvas tone-scrollbar" id="appCanvas">
+      <!-- Main Content Well (Radix Sand Warm-Alabaster Lifting Crisp White Cards) -->
+      <main class="app-canvas tone-vt-main tone-scrollbar" id="appCanvas">
 
-        <!-- VIEW 1: 全面体检 (Health Score & Smart Scan Dashboard) -->
+        <!-- VIEW 1: 全面体检 (Health Check & Smart Score Dashboard) -->
         <section id="view-overview" class="module-view tab-panel-anim">
-          <div class="score-hero-card">
+          <div class="score-hero-card tone-card">
             <div class="score-hero-left">
               <div class="score-ring-box">
                 <svg class="score-ring-svg" viewBox="0 0 140 140" aria-hidden="true">
@@ -101,17 +100,17 @@
                   <circle id="healthScoreRing" class="score-ring-fill" data-tone="ok" cx="70" cy="70" r="58" stroke-dasharray="364.4" stroke-dashoffset="364.4"></circle>
                 </svg>
                 <div class="score-ring-inner">
-                  <span class="score-number" id="healthScoreNum">--</span>
+                  <span class="score-number tone-tabular" id="healthScoreNum">--</span>
                   <span class="score-unit" id="healthScoreUnit">分</span>
                 </div>
               </div>
 
               <div class="score-hero-copy">
                 <div class="hero-meta-strip" id="heroStatusRow"></div>
-                <h2 class="score-headline" id="healthHeadline">正在体检设备状态…</h2>
-                <p class="score-subline" id="healthSubline"></p>
+                <h2 class="score-headline" id="healthHeadline">正在体检</h2>
+                <p class="score-subline tone-tabular" id="healthSubline"></p>
                 <div class="hero-cta-row">
-                  <button id="smartFixBtn" type="button" class="tone-btn" data-variant="accent" data-size="md" onclick="handleSmartPrimaryAction()"></button>
+                  <button id="smartFixBtn" type="button" class="tone-btn" data-variant="primary" data-size="md" onclick="handleSmartPrimaryAction()"></button>
                   <button id="smartScanBtn" type="button" class="tone-btn" data-variant="outline" data-size="md" onclick="handleSmartSecondaryAction()"></button>
                   <button id="smartAiBtn" type="button" class="tone-btn" data-variant="ghost" data-size="md" onclick="handleSmartAiAction()"></button>
                 </div>
@@ -131,7 +130,7 @@
                       <span class="device-punch-hole" aria-hidden="true"></span>
                       <span class="device-fold-crease" aria-hidden="true"></span>
                       <div class="device-wallpaper">
-                        <div class="screen-statusbar">
+                        <div class="screen-statusbar tone-tabular">
                           <span id="screenSbTime">20:30</span>
                           <span class="screen-sb-right">
                             <span id="screenSbSignal" class="screen-sb-signal hidden" aria-hidden="true">
@@ -142,7 +141,7 @@
                           </span>
                         </div>
                         <div class="screen-center-clock">
-                          <div class="screen-clock-time" id="screenClockTime">20:30</div>
+                          <div class="screen-clock-time tone-tabular" id="screenClockTime">20:30</div>
                           <div class="screen-clock-sub" id="screenClockSub">OPPO Pad Mini · ColorOS V17.0.0</div>
                         </div>
                         <div class="screen-home-bar" aria-hidden="true"></div>
@@ -164,22 +163,22 @@
             </div>
           </div>
 
-          <!-- 4 Interactive Health Checkup Dimensions (Click to Enter Module) -->
+          <!-- 4 Interactive Health Checkup Dimensions -->
           <div class="section-bar">
-            <h2 class="section-heading" id="hAuditItems">体检明细（点击进入对应模块）</h2>
-            <span class="tone-plain-badge" data-muted="true" id="shieldInlineBadge"></span>
+            <h2 class="section-heading" id="hAuditItems">体检明细</h2>
+            <span class="tone-plain-badge tone-tabular" data-muted="true" id="shieldInlineBadge"></span>
           </div>
           <div class="audit-grid" id="auditGrid"></div>
 
-          <!-- 4 Live Hardware Telemetry Strips -->
+          <!-- 4 Live Hardware Telemetry Cards -->
           <div class="section-bar">
-            <h2 class="section-heading" id="hHardwareMetrics">实时硬件状态</h2>
-            <div class="hero-spec-line" id="heroSpecPills"></div>
+            <h2 class="section-heading" id="hHardwareMetrics">硬件状态</h2>
+            <div class="hero-spec-line tone-tabular" id="heroSpecPills"></div>
           </div>
           <div class="metrics-row" id="heroMetrics"></div>
         </section>
 
-        <!-- VIEW 2: 垃圾清理 (Junk, Bloatware, Quick App & Space Cleanup) -->
+        <!-- VIEW 2: 垃圾清理 (System Bloat, Preloads, Quick Apps & Space Trim) -->
         <section id="view-clean" class="module-view hidden">
           <div class="section-bar first">
             <h2 class="section-heading" id="hPresets"></h2>
@@ -197,9 +196,9 @@
             <div class="section-tools">
               <div class="inline-search">
                 <svg class="svg-ico svg-ico-xs" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
-                <input id="pkgSearchInput" type="search" class="inline-search-input" oninput="setPkgQuery(this.value)" />
+                <input id="pkgSearchInput" type="search" class="tone-input inline-search-input" oninput="setPkgQuery(this.value)" />
               </div>
-              <div class="filter-pills" id="pkgFilterPills"></div>
+              <div class="tone-segmented" id="pkgFilterPills" role="radiogroup"></div>
             </div>
           </div>
           <div class="grid-3" id="moduleGrid"></div>
@@ -212,7 +211,7 @@
                 <button id="selectRecRemovableBtn" type="button" class="tone-btn" data-variant="ghost" data-size="xs" onclick="selectRecommendedRemovable()"></button>
               </div>
             </div>
-            <div class="standalone-chip-card">
+            <div class="tone-card standalone-chip-card">
               <div class="chip-grid" id="removableChipGrid"></div>
             </div>
           </div>
@@ -227,7 +226,7 @@
                 <button id="qaRestoreBtn" type="button" class="tone-btn" data-variant="ghost" data-size="xs" onclick="runToolDirect('quickapp-on')"></button>
               </div>
             </div>
-            <div class="list-panel" id="quickAppList"></div>
+            <div class="tone-card list-panel" id="quickAppList"></div>
           </div>
 
           <div class="section-bar">
@@ -235,13 +234,13 @@
           </div>
           <div class="grid-3" id="cleanupGrid"></div>
 
-          <!-- Module-Scoped Action Bar (Clean Only) -->
-          <div class="module-action-bar tone-glass-bar" id="cleanActionBar">
-            <div class="dock-summary" id="cleanBarSummary"></div>
+          <!-- Module-Scoped Floating Overlay Glass Action Bar -->
+          <div class="module-action-bar tone-glass-floating" id="cleanActionBar">
+            <div class="dock-summary tone-tabular" id="cleanBarSummary"></div>
             <div class="dock-actions">
               <button id="cleanCmdBtn" type="button" class="tone-btn" data-variant="outline" data-size="sm" onclick="openExportModal('commands', buildScopedPlan('clean'))"></button>
               <button id="cleanAiBtn" type="button" class="tone-btn" data-variant="outline" data-size="sm" onclick="handleAiHandoff(buildScopedPlan('clean'))"></button>
-              <button id="cleanRunBtn" type="button" class="tone-btn" data-variant="accent" data-size="md" onclick="handleScopedRun('clean')"></button>
+              <button id="cleanRunBtn" type="button" class="tone-btn" data-variant="primary" data-size="md" onclick="handleScopedRun('clean')"></button>
             </div>
           </div>
         </section>
@@ -259,7 +258,7 @@
 
           <div class="section-bar">
             <h2 class="section-heading" id="hDpi"></h2>
-            <span id="dpiCurrentBadge" class="tone-plain-badge" data-muted="true"></span>
+            <span id="dpiCurrentBadge" class="tone-plain-badge tone-tabular" data-muted="true"></span>
           </div>
           <div class="grid-3" id="dpiGrid"></div>
 
@@ -273,23 +272,23 @@
           </div>
           <div id="gmsBox"></div>
 
-          <!-- Module-Scoped Action Bar (Boost Only) -->
-          <div class="module-action-bar tone-glass-bar" id="boostActionBar">
-            <div class="dock-summary" id="boostBarSummary"></div>
+          <!-- Module-Scoped Floating Overlay Glass Action Bar -->
+          <div class="module-action-bar tone-glass-floating" id="boostActionBar">
+            <div class="dock-summary tone-tabular" id="boostBarSummary"></div>
             <div class="dock-actions">
               <button id="boostCmdBtn" type="button" class="tone-btn" data-variant="outline" data-size="sm" onclick="openExportModal('commands', buildScopedPlan('boost'))"></button>
               <button id="boostAiBtn" type="button" class="tone-btn" data-variant="outline" data-size="sm" onclick="handleAiHandoff(buildScopedPlan('boost'))"></button>
-              <button id="boostRunBtn" type="button" class="tone-btn" data-variant="accent" data-size="md" onclick="handleScopedRun('boost')"></button>
+              <button id="boostRunBtn" type="button" class="tone-btn" data-variant="primary" data-size="md" onclick="handleScopedRun('boost')"></button>
             </div>
           </div>
         </section>
 
-        <!-- VIEW 4: 应用管理 (App Uninstall, Cache Clean, APK Sideload & Open-Source Store) -->
+        <!-- VIEW 4: 应用管理 (APK Sideload, Third-Party Manager & Curated Store) -->
         <section id="view-apps" class="module-view hidden">
           <div class="section-bar first">
             <h2 class="section-heading" id="hApkDrop"></h2>
           </div>
-          <div id="apkDropzone" class="apk-dropzone" data-drag="false" onclick="document.getElementById('apkFileInput').click()">
+          <div id="apkDropzone" class="tone-card apk-dropzone tone-focus" tabindex="0" role="button" data-drag="false" onclick="document.getElementById('apkFileInput').click()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();document.getElementById('apkFileInput').click();}">
             <input id="apkFileInput" type="file" accept=".apk" class="hidden" onchange="handleApkFiles(this.files)" />
             <div class="apk-drop-left">
               <div class="icon-box">
@@ -308,24 +307,24 @@
             <div class="section-tools">
               <div class="inline-search">
                 <svg class="svg-ico svg-ico-xs" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
-                <input id="tpSearchInput" type="search" class="inline-search-input" oninput="setTpQuery(this.value)" />
+                <input id="tpSearchInput" type="search" class="tone-input inline-search-input" oninput="setTpQuery(this.value)" />
               </div>
             </div>
           </div>
-          <div class="list-panel" id="thirdPartyList"></div>
+          <div class="tone-card list-panel" id="thirdPartyList"></div>
 
           <div class="section-bar">
             <h2 class="section-heading" id="hCuratedApps"></h2>
             <div class="section-tools">
               <span id="appsTipWrap"></span>
               <button id="selectRecAppsBtn" type="button" class="tone-btn" data-variant="ghost" data-size="xs" onclick="selectRecommendedApps()"></button>
-              <button id="installPickedAppsBtn" type="button" class="tone-btn hidden" data-variant="accent" data-size="xs" onclick="handleScopedRun('apps')"></button>
+              <button id="installPickedAppsBtn" type="button" class="tone-btn hidden" data-variant="primary" data-size="xs" onclick="handleScopedRun('apps')"></button>
             </div>
           </div>
           <div class="grid-3" id="appsGrid"></div>
         </section>
 
-        <!-- VIEW 5: 工具与恢复 (Toolbox, Snapshots, Rollback & Safety Shield) -->
+        <!-- VIEW 5: 工具与恢复 (Toolbox, Snapshots & Safety Redline Shield) -->
         <section id="view-tools" class="module-view hidden">
           <div class="section-bar first">
             <h2 class="section-heading" id="hMaintTools"></h2>
@@ -340,24 +339,26 @@
               <button id="newSnapBtn" type="button" class="tone-btn" data-variant="outline" data-size="xs" onclick="createManualSnapshot()"></button>
             </div>
           </div>
-          <div class="list-panel" id="snapshotTimeline"></div>
+          <div class="tone-card list-panel" id="snapshotTimeline"></div>
 
           <div class="section-bar">
             <h2 class="section-heading" id="hShield"></h2>
           </div>
-          <div class="shield-box" id="shieldBox"></div>
+          <div class="tone-card shield-box" id="shieldBox"></div>
         </section>
       </main>
     </div>
   </div>
 
   <!-- Modal 1: Commands / AI Handoff / Audit / Device Report -->
-  <div class="dialog-backdrop" id="modalBackdrop" data-state="closed" onclick="if(event.target===this) closeModal('modalBackdrop')">
-    <div class="dialog-panel tone-scrollbar" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
-      <h3 class="dialog-title" id="modalTitle"></h3>
-      <p class="dialog-desc" id="modalDesc"></p>
-      <pre class="dialog-code tone-scrollbar" id="modalCode"></pre>
-      <div class="dialog-footer">
+  <div class="tone-dialog-backdrop" id="modalBackdrop" data-state="closed" onclick="if(event.target===this) closeModal('modalBackdrop')">
+    <div class="tone-dialog-content dialog-wide tone-scrollbar" data-tone-glass="floating" data-state="closed" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <div class="tone-dialog-header">
+        <h3 class="tone-dialog-title" id="modalTitle"></h3>
+      </div>
+      <p class="tone-dialog-body dialog-desc" id="modalDesc"></p>
+      <pre class="dialog-code tone-mono tone-scrollbar" id="modalCode"></pre>
+      <div class="tone-dialog-footer">
         <button id="modalCopyBtn" type="button" class="tone-btn" data-variant="outline" data-size="sm" onclick="copyModalCode()"></button>
         <button id="modalCloseBtn" type="button" class="tone-btn" data-variant="primary" data-size="sm" onclick="closeModal('modalBackdrop')"></button>
       </div>
@@ -365,42 +366,48 @@
   </div>
 
   <!-- Modal 2: Direct Execution Confirm -> Live SSE Progress -> Before/After Scorecard -->
-  <div class="dialog-backdrop" id="execBackdrop" data-state="closed" onclick="if(event.target===this && !execRunning) closeModal('execBackdrop')">
-    <div class="dialog-panel tone-scrollbar" role="dialog" aria-modal="true" aria-labelledby="execTitle">
-      <h3 class="dialog-title" id="execTitle"></h3>
-      <p class="dialog-desc" id="execDesc"></p>
-      <div id="execProgressWrap" class="hidden">
-        <div class="exec-progress-bar"><div class="exec-progress-fill" id="execProgressFill"></div></div>
+  <div class="tone-dialog-backdrop" id="execBackdrop" data-state="closed" onclick="if(event.target===this && !execRunning) closeModal('execBackdrop')">
+    <div class="tone-dialog-content dialog-wide tone-scrollbar" data-tone-glass="floating" data-state="closed" role="dialog" aria-modal="true" aria-labelledby="execTitle">
+      <div class="tone-dialog-header">
+        <h3 class="tone-dialog-title" id="execTitle"></h3>
+      </div>
+      <p class="tone-dialog-body dialog-desc" id="execDesc"></p>
+      <div id="execProgressWrap" class="hidden" style="margin-bottom:var(--tone-space-3);">
+        <div class="tone-progress"><div class="tone-progress-bar" id="execProgressFill"></div></div>
       </div>
       <div id="execScorecardWrap" class="hidden"></div>
-      <pre class="dialog-code tone-scrollbar hidden" id="execLogBox"></pre>
-      <div class="dialog-footer" id="execFooter"></div>
+      <pre class="dialog-code tone-mono tone-scrollbar hidden" id="execLogBox"></pre>
+      <div class="tone-dialog-footer" id="execFooter"></div>
     </div>
   </div>
 
   <!-- Modal 3: 3-Step ADB Setup & Permission Unlock Wizard -->
-  <div class="dialog-backdrop" id="guideBackdrop" data-state="closed" onclick="if(event.target===this) closeModal('guideBackdrop')">
-    <div class="dialog-panel tone-scrollbar" role="dialog" aria-modal="true" aria-labelledby="guideTitle">
-      <h3 class="dialog-title" id="guideTitle"></h3>
-      <p class="dialog-desc" id="guideDesc"></p>
+  <div class="tone-dialog-backdrop" id="guideBackdrop" data-state="closed" onclick="if(event.target===this) closeModal('guideBackdrop')">
+    <div class="tone-dialog-content dialog-wide tone-scrollbar" data-tone-glass="floating" data-state="closed" role="dialog" aria-modal="true" aria-labelledby="guideTitle">
+      <div class="tone-dialog-header">
+        <h3 class="tone-dialog-title" id="guideTitle"></h3>
+      </div>
+      <p class="tone-dialog-body dialog-desc" id="guideDesc"></p>
       <div class="guide-steps" id="guideSteps"></div>
-      <div class="dialog-footer" id="guideFooter"></div>
+      <div class="tone-dialog-footer" id="guideFooter"></div>
     </div>
   </div>
 
   <!-- Modal 4: Generic Action Confirmation -->
-  <div class="dialog-backdrop" id="confirmBackdrop" data-state="closed" onclick="if(event.target===this) closeModal('confirmBackdrop')">
-    <div class="dialog-panel compact tone-scrollbar" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
-      <h3 class="dialog-title" id="confirmTitle"></h3>
-      <p class="dialog-desc" id="confirmDesc"></p>
-      <div class="dialog-footer" id="confirmFooter"></div>
+  <div class="tone-dialog-backdrop" id="confirmBackdrop" data-state="closed" onclick="if(event.target===this) closeModal('confirmBackdrop')">
+    <div class="tone-dialog-content dialog-compact tone-scrollbar" data-tone-glass="floating" data-state="closed" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+      <div class="tone-dialog-header">
+        <h3 class="tone-dialog-title" id="confirmTitle"></h3>
+      </div>
+      <p class="tone-dialog-body dialog-desc" id="confirmDesc"></p>
+      <div class="tone-dialog-footer" id="confirmFooter"></div>
     </div>
   </div>
 
-  <div class="app-toast" id="toast" data-visible="false" role="status" aria-live="polite"></div>
-  <div class="tip-popover" id="tipPopover" data-visible="false" role="tooltip"></div>
+  <div class="app-toast tone-glass-floating" id="toast" data-visible="false" role="status" aria-live="polite"></div>
+  <div class="tip-popover tone-tooltip-content" id="tipPopover" data-visible="false" role="tooltip"></div>
 
-  <script src="./i18n.js?v=2"></script>
-  <script src="./app.js?v=2"></script>
+  <script src="./i18n.js?v=3"></script>
+  <script src="./app.js?v=3"></script>
 </body>
 </html>
