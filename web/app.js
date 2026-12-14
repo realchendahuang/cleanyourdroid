@@ -22,6 +22,10 @@ const appState = {
   maintain: true,
   maintainDexopt: false,
   cleanApks: false,
+  cleanQuickApp: true,
+  cleanOpenDrawer: "",
+  boostAdvOpen: false,
+  appsSubTab: "installed",
   dpi: "",
   gms: "",
   dns: "",
@@ -32,6 +36,31 @@ const appState = {
   liveAspect: null,
   lastReport: null
 };
+
+const BOOST_PACKS = [
+  { id: "speed", icon: "zap", titleKey: "boostPackSpeed", tipKey: "boostPackSpeedTip", tweakIds: ["anim", "tablet-multitask"] },
+  { id: "privacy", icon: "eye-off", titleKey: "boostPackPrivacy", tipKey: "boostPackPrivacyTip", tweakIds: ["privacy-scan", "ad-quiet"] },
+  { id: "battery", icon: "snowflake", titleKey: "boostPackBattery", tipKey: "boostPackBatteryTip", tweakIds: ["freezer", "mobile-standby", "aggressive-doze"] }
+];
+
+function formatRamEst(mb) {
+  if (!mb || mb <= 0) return "0 MB";
+  return mb >= 1000 ? `${(mb / 1024).toFixed(1)} GB` : `${mb} MB`;
+}
+
+function isPkgAlreadyCleaned(pkg) {
+  const d = appState.device;
+  if (appState.actualMode !== "local" || !d || !d.connected) return false;
+  if ((d.disabledPackages || []).includes(pkg)) return true;
+  return String((d.protectedAppops || {})[pkg] || "").includes("ignore");
+}
+
+function pendingQuickAppsCount() {
+  const d = appState.device;
+  if (appState.actualMode !== "local" || !d || !d.connected) return 0;
+  const qas = Array.isArray(d.quickApps) ? d.quickApps : [];
+  return qas.filter(q => q.safeDefault !== false && !q.suspended && !q.disabled).length;
+}
 
 const VIEW_META = {
   overview: { navId: "navLabelOverview", h1Id: "h1Overview", icon: "radar", titleKey: "modOverview", subKey: "subOverview" },
@@ -442,7 +471,14 @@ function switchView(viewId, scrollTargetId = "") {
   }
   updateTopbarMeta();
   hideTip();
-  if (scrollTargetId) {
+  if (viewId === "clean" && scrollTargetId === "quickapp") {
+    appState.cleanOpenDrawer = "quickapp";
+    renderCleanView();
+    setTimeout(() => {
+      const target = document.getElementById("cleanDrawerQuickApp");
+      if (target) target.scrollIntoView({ behavior: "smooth", block: "center" });
+    }, 60);
+  } else if (scrollTargetId) {
     setTimeout(() => {
       const target = document.getElementById(scrollTargetId);
       if (target) target.scrollIntoView({ behavior: "smooth", block: "center" });
@@ -644,10 +680,8 @@ function clearCleanSelection() {
   appState.maintain = false;
   appState.maintainDexopt = false;
   appState.cleanApks = false;
-  renderPresets();
-  renderModules();
-  renderRemovable();
-  renderCleanup();
+  appState.cleanQuickApp = false;
+  renderCleanView();
   renderModuleBars();
   showToast(t("clearModule"));
 }
@@ -658,10 +692,7 @@ function clearBoostSelection() {
   appState.dpi = "";
   appState.gms = "";
   appState.dns = "";
-  renderTweaks();
-  renderDpi();
-  renderDns();
-  renderGms();
+  renderBoostView();
   renderModuleBars();
   showToast(t("clearModule"));
 }
@@ -669,7 +700,7 @@ function clearBoostSelection() {
 function selectRecommendedTweaks() {
   const preset = appState.catalog.presets && appState.catalog.presets.balanced;
   appState.selectedTweaks = new Set((preset && preset.tweaks) || []);
-  renderTweaks();
+  renderBoostView();
   renderModuleBars();
   showToast(t("selectRecTweaks"));
 }
@@ -764,8 +795,7 @@ function toggleModuleSwitch(modId, ev) {
     const locked = Boolean(lockedReasonFor(p.pkg));
     appState.pkgSelected[p.pkg] = turningOn ? (!locked && p.defaultSelected) : false;
   }
-  renderPresets();
-  renderModules();
+  renderCleanView();
   renderSummary();
 }
 
@@ -780,9 +810,7 @@ function togglePackage(modId, pkg) {
   } else if (!next && !mod.packages.some(p => appState.pkgSelected[p.pkg])) {
     appState.moduleActions[modId] = "skip";
   }
-  renderPresets();
-  renderModules();
-  renderRemovable();
+  renderCleanView();
   renderSummary();
 }
 
@@ -801,7 +829,7 @@ function toggleCleanup(kind) {
     appState.maintainDexopt = !appState.maintainDexopt;
     if (appState.maintainDexopt) appState.maintain = true;
   }
-  renderCleanup();
+  renderCleanView();
   renderSummary();
 }
 
@@ -811,45 +839,11 @@ function calcRelativeDpi(phys, mode) {
   return phys;
 }
 
-function selectDpi(mode) {
-  const d = appState.device;
-  const phys = (d && d.connected && d.physicalDpi) ? d.physicalDpi : 420;
-  const cur = (d && d.connected && d.currentDpi) ? d.currentDpi : phys;
-  const target = calcRelativeDpi(phys, mode);
-  appState.dpi = (appState.dpi === mode || (!appState.dpi && target === cur)) ? "" : mode;
-  renderDpi();
-  renderSummary();
-}
-
-function toggleGms() {
-  const curOn = (appState.device && appState.device.connected) ? Boolean(appState.device.gmsEnabled) : false;
-  const effectiveOn = appState.gms ? appState.gms === "on" : curOn;
-  const nextOn = !effectiveOn;
-  appState.gms = (nextOn === curOn) ? "" : (nextOn ? "on" : "off");
-  renderGms();
-  renderSummary();
-}
-
-function selectDns(val) {
-  appState.dns = appState.dns === val ? "" : val;
-  renderDns();
-  renderSummary();
-}
-
 function toggleTweak(id) {
   appState.activePreset = "custom";
   if (appState.selectedTweaks.has(id)) appState.selectedTweaks.delete(id);
   else appState.selectedTweaks.add(id);
-  renderPresets();
-  renderTweaks();
-  renderSummary();
-}
-
-function toggleInstallApp(appId, alreadyInstalled) {
-  if (alreadyInstalled) return;
-  if (appState.installApps.has(appId)) appState.installApps.delete(appId);
-  else appState.installApps.add(appId);
-  renderApps();
+  renderBoostView();
   renderSummary();
 }
 
@@ -859,19 +853,7 @@ function selectRecommendedRemovable() {
   appState.activePreset = "custom";
   appState.moduleActions["09"] = "uninstall";
   for (const p of visiblePackagesFor(mod)) appState.pkgSelected[p.pkg] = Boolean(p.recommended);
-  renderPresets();
-  renderRemovable();
-  renderSummary();
-  showToast(t("selectRec"));
-}
-
-function selectRecommendedApps() {
-  const installed = (appState.device && appState.device.connected) ? (appState.device.installedRecommended || []) : [];
-  appState.installApps.clear();
-  for (const app of appState.catalog.recommendedApps || []) {
-    if (app.recommended && !installed.includes(app.pkg)) appState.installApps.add(app.id);
-  }
-  renderApps();
+  renderCleanView();
   renderSummary();
   showToast(t("selectRec"));
 }
@@ -909,10 +891,8 @@ function renderChromeLabels() {
   document.getElementById("hAuditItems").textContent = t("hAuditItems");
   document.getElementById("hHardwareMetrics").textContent = t("hHardwareMetrics");
 
-  document.getElementById("hPresets").textContent = t("hPresets");
   document.getElementById("importProfileBtn").textContent = t("importJson");
   document.getElementById("exportProfileBtn").textContent = t("exportJson");
-  document.getElementById("clearCleanBtn").textContent = t("clearModule");
   document.getElementById("hModules").textContent = t("hModules");
   document.getElementById("pkgSearchInput").placeholder = t("searchPkg");
   document.getElementById("hRemovable").textContent = t("hRemovable");
@@ -926,28 +906,21 @@ function renderChromeLabels() {
   }
   document.getElementById("hCleanup").textContent = t("hCleanup");
 
+  document.getElementById("hPrefs").textContent = t("hPrefs");
   document.getElementById("hTweaks").textContent = t("hTweaks");
   document.getElementById("selectRecTweaksBtn").textContent = t("selectRecTweaks");
-  document.getElementById("clearBoostBtn").textContent = t("clearModule");
-  document.getElementById("hDpi").textContent = t("hDpi");
-  document.getElementById("hDns").textContent = t("hDns");
-  document.getElementById("hGms").textContent = t("hGms");
+  document.getElementById("applyCustomTweaksBtn").textContent = t("applyCustomTweaks");
 
   document.getElementById("apkDropTitle").textContent = t("apkDropTitle");
   if (!apkUploading) document.getElementById("apkDropStatus").textContent = t("apkDropIdle");
   document.getElementById("apkChooseBtn").textContent = t("apkChoose");
-  document.getElementById("hThirdParty").textContent = t("hThirdParty");
   document.getElementById("tpSearchInput").placeholder = t("searchTp");
-  document.getElementById("hCuratedApps").textContent = t("hCuratedApps");
-  document.getElementById("selectRecAppsBtn").textContent = t("selectRec");
 
   document.getElementById("hMaintTools").textContent = t("hMaintTools");
   document.getElementById("hSnapshots").textContent = t("hSnapshots");
-  const mAud = document.getElementById("matchAuditBtn");
-  if (mAud) mAud.textContent = t("matchAudit");
-  const expRep = document.getElementById("exportReportBtn");
-  if (expRep) expRep.textContent = t("exportReport");
+  document.getElementById("exportReportBtn").textContent = t("exportReport");
   document.getElementById("newSnapBtn").textContent = t("newSnap");
+  document.getElementById("toolsRestoreBtn").textContent = t("tRestore");
 
   document.getElementById("modalCopyBtn").textContent = t("copy");
   document.getElementById("modalCloseBtn").textContent = t("done");
@@ -969,17 +942,9 @@ function renderAll() {
   renderPkgFilters();
   renderSidebarDevice();
   renderOverview();
-  renderPresets();
-  renderModules();
-  renderRemovable();
-  renderQuickApps();
-  renderCleanup();
-  renderDpi();
-  renderGms();
-  renderTweaks();
-  renderDns();
-  renderApps();
-  renderThirdPartyApps();
+  renderCleanView();
+  renderBoostView();
+  renderAppsView();
   renderSnapshots();
   renderTools();
   renderModuleBars();
@@ -1203,6 +1168,7 @@ function buildSmartFixPlan() {
   }
   const tweaks = (balanced.tweaks || []).filter(id => !connected || !activeSet.has(id));
   const cleanApks = Boolean(connected && d.downloadApks && d.downloadApks.count > 0);
+  const quickAppMode = pendingQuickAppsCount() > 0 ? "safe" : "";
   return {
     serial: appState.activeSerial || "",
     preset: "balanced",
@@ -1212,6 +1178,7 @@ function buildSmartFixPlan() {
     maintain: true,
     maintainDexopt: false,
     cleanApks,
+    quickAppMode,
     dpi: "",
     gms: "",
     dns: "",
@@ -1340,7 +1307,7 @@ function renderOverview() {
     },
     {
       view: "clean",
-      scroll: health.hasQuickApps ? "quickAppSection" : "",
+      scroll: health.hasQuickApps ? "quickapp" : "",
       icon: "shield-ban",
       title: t("auditQaTitle"),
       tone: health.pendingQa > 0 ? "warning" : "ok",
@@ -1418,23 +1385,182 @@ function renderOverview() {
   renderHeroStageFrame();
 }
 
-function renderPresets() {
-  const grid = document.getElementById("presetGrid");
-  grid.innerHTML = Object.entries(appState.catalog.presets).map(([id, p]) => {
-    const active = appState.activePreset === id;
-    return `
-      <div role="button" tabindex="0" class="choice-tile tone-focus" data-active="${active}" onclick="applyPreset('${id}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();applyPreset('${id}');}">
-        <span class="choice-left">
-          ${iconSvg(p.icon)}
-          <span class="choice-name">${escHtml(pick(p, "name", "nameEn"))}</span>
-          ${tipIcon(pick(p, "tip", "tipEn"))}
-        </span>
-        <span class="choice-right">
-          ${active ? '<span class="active-dot" aria-hidden="true"></span>' : ""}
-        </span>
-      </div>
-    `;
-  }).join("");
+// =========================================================================
+// VIEW 2: 垃圾清理 (One-Click Cleaner + On-Demand Progressive Disclosure)
+// =========================================================================
+function toggleCleanDrawer(kind) {
+  const opening = appState.cleanOpenDrawer !== kind;
+  appState.cleanOpenDrawer = opening ? kind : "";
+  renderCleanView();
+  if (opening) {
+    const map = { system: "cleanDrawerSystem", removable: "cleanDrawerRemovable", quickapp: "cleanDrawerQuickApp", storage: "cleanDrawerStorage" };
+    const el = document.getElementById(map[kind]);
+    if (el) setTimeout(() => el.scrollIntoView({ behavior: "smooth", block: "nearest" }), 40);
+  }
+}
+
+function toggleCleanCategory(kind, ev) {
+  if (ev) ev.stopPropagation();
+  const preset = appState.catalog.presets[appState.activePreset] || appState.catalog.presets.balanced;
+  if (kind === "system") {
+    const sysMods = appState.catalog.modules.filter(m => m.id !== "09");
+    const anyOn = sysMods.some(m => (appState.moduleActions[m.id] || "skip") !== "skip" && visiblePackagesFor(m).some(p => appState.pkgSelected[p.pkg]));
+    for (const mod of sysMods) {
+      const act = anyOn ? "skip" : ((preset && preset.modules[mod.id]) || "skip");
+      appState.moduleActions[mod.id] = act;
+      for (const p of visiblePackagesFor(mod)) {
+        appState.pkgSelected[p.pkg] = !anyOn && act !== "skip" && !lockedReasonFor(p.pkg) && p.defaultSelected;
+      }
+    }
+  } else if (kind === "removable") {
+    const mod = appState.catalog.modules.find(m => m.id === "09");
+    if (mod) {
+      const pkgs = visiblePackagesFor(mod);
+      const anyOn = pkgs.some(p => appState.pkgSelected[p.pkg]);
+      appState.moduleActions["09"] = anyOn ? "skip" : "uninstall";
+      for (const p of pkgs) appState.pkgSelected[p.pkg] = !anyOn && Boolean(p.recommended);
+    }
+  } else if (kind === "quickapp") {
+    appState.cleanQuickApp = !appState.cleanQuickApp;
+  } else if (kind === "storage") {
+    const turningOn = !(appState.maintain || appState.cleanApks);
+    appState.maintain = turningOn;
+    const apks = (appState.device && appState.device.connected && appState.device.downloadApks) ? appState.device.downloadApks.count : 0;
+    appState.cleanApks = turningOn && apks > 0;
+    if (!turningOn) appState.maintainDexopt = false;
+  }
+  renderCleanView();
+  renderModuleBars();
+}
+
+function renderCleanView() {
+  const d = appState.device;
+  const connected = appState.actualMode === "local" && d && d.connected;
+  const plan = buildScopedPlan("clean");
+
+  // 1. Tier Segmented Control (轻度净化 / 日常推荐 / 极客纯净)
+  const tierEl = document.getElementById("cleanTierSeg");
+  if (tierEl) {
+    tierEl.innerHTML = Object.entries(appState.catalog.presets).map(([id, p]) => {
+      const active = appState.activePreset === id;
+      return `<button type="button" class="tone-segmented-item" role="radio" aria-checked="${active}" data-state="${active ? "active" : "inactive"}" onclick="applyPreset('${id}')">${escHtml(pick(p, "name", "nameEn"))}</button>`;
+    }).join("");
+  }
+
+  // 2. Clean Hero Summary Headline
+  const totalCleanItems = plan.packageOps.length + (plan.quickAppMode ? pendingQuickAppsCount() : 0) + (plan.maintain ? 1 : 0) + (plan.cleanApks ? 1 : 0);
+  const hlEl = document.getElementById("cleanHeroHeadline");
+  if (hlEl) {
+    if (totalCleanItems === 0) {
+      hlEl.textContent = t("cleanHeroDone");
+    } else if (plan.estRamMb > 0) {
+      hlEl.textContent = t("cleanHeroFound", { n: totalCleanItems, ram: formatRamEst(plan.estRamMb) });
+    } else {
+      hlEl.textContent = t("cleanHeroSimple", { n: totalCleanItems });
+    }
+  }
+
+  // 3. Four Crisp Category Rows (Toggle Whole Category OR Expand Details)
+  const sysOps = plan.packageOps.filter(op => op.module !== "09");
+  const remOps = plan.packageOps.filter(op => op.module === "09");
+  const remMod = appState.catalog.modules.find(m => m.id === "09");
+  const remAvail = remMod ? visiblePackagesFor(remMod).length : 0;
+
+  const qas = (connected && Array.isArray(d.quickApps)) ? d.quickApps : [];
+  const qaPending = pendingQuickAppsCount();
+  const apks = (connected && d.downloadApks) ? d.downloadApks : { count: 0, sizeMb: 0 };
+
+  const sysOn = appState.catalog.modules.some(m => m.id !== "09" && (appState.moduleActions[m.id] || "skip") !== "skip" && visiblePackagesFor(m).some(p => appState.pkgSelected[p.pkg]));
+  const remOn = remOps.length > 0;
+  const qaOn = Boolean(appState.cleanQuickApp && qaPending > 0);
+  const storageOn = Boolean(appState.maintain || appState.cleanApks);
+
+  const cats = [
+    {
+      id: "system",
+      icon: "snowflake",
+      title: t("cleanCatSystem"),
+      stat: sysOps.length > 0 ? t("cleanCatSysStat", { n: sysOps.length, ram: formatRamEst(plan.estRamMb) }) : (sysOn ? t("auditCleanBadgeOk") : t("cleanCatOff")),
+      tone: sysOps.length > 0 ? "warning" : (sysOn ? "ok" : ""),
+      on: sysOn
+    }
+  ];
+
+  if (remAvail > 0) {
+    cats.push({
+      id: "removable",
+      icon: "trash",
+      title: t("cleanCatRemovable"),
+      stat: remOn ? t("cleanCatRemStat", { n: remOps.length }) : t("cleanCatRemAvail", { n: remAvail }),
+      tone: remOn ? "warning" : "",
+      on: remOn
+    });
+  }
+
+  if (qas.length > 0) {
+    cats.push({
+      id: "quickapp",
+      icon: "shield-ban",
+      title: t("cleanCatQuickApp"),
+      stat: qaPending > 0 ? t("auditQaBadgeIssue", { n: qaPending }) : t("auditQaBadgeOk"),
+      tone: qaPending > 0 ? "warning" : "ok",
+      on: qaOn
+    });
+  }
+
+  cats.push({
+    id: "storage",
+    icon: "broom",
+    title: t("cleanCatStorage"),
+    stat: storageOn
+      ? (apks.count > 0 ? `${t("cleanCatStorageStat")} · ${t("cleanCatStorageApks", { n: apks.count, mb: apks.sizeMb })}` : t("cleanCatStorageStat"))
+      : t("cleanCatOff"),
+    tone: "",
+    on: storageOn
+  });
+
+  const listEl = document.getElementById("cleanCategoryList");
+  if (listEl) {
+    listEl.innerHTML = cats.map(c => {
+      const open = appState.cleanOpenDrawer === c.id;
+      return `
+        <div class="cat-row" data-open="${open}">
+          <div class="cat-row-left">
+            ${iconSvg(c.icon)}
+            <span class="cat-row-title">${escHtml(c.title)}</span>
+          </div>
+          <div class="cat-row-right">
+            <span class="plain-status tone-tabular" data-tone="${c.tone}">${escHtml(c.stat)}</span>
+            <button type="button" class="tone-btn" data-variant="ghost" data-size="sm" onclick="toggleCleanDrawer('${c.id}')">
+              ${open ? t("collapse") : t("detailBtn")}
+              <svg class="svg-ico svg-ico-xs chevron-rot" viewBox="0 0 24 24" style="transform:rotate(${open ? 180 : 0}deg);"><polyline points="6 9 12 15 18 9"></polyline></svg>
+            </button>
+            <button type="button" class="tone-switch" role="switch" aria-checked="${c.on}"
+              data-checked="${c.on}" data-state="${c.on ? "checked" : "unchecked"}" data-tone="primary"
+              aria-label="${escAttr(c.title)}" onclick="toggleCleanCategory('${c.id}', event)">
+              <span class="tone-switch-thumb"></span>
+            </button>
+          </div>
+        </div>
+      `;
+    }).join("");
+  }
+
+  // 4. Collapsible Power-User Drawers (Hidden Unless Clicked)
+  const drawers = {
+    system: "cleanDrawerSystem",
+    removable: "cleanDrawerRemovable",
+    quickapp: "cleanDrawerQuickApp",
+    storage: "cleanDrawerStorage"
+  };
+  for (const [key, domId] of Object.entries(drawers)) {
+    const el = document.getElementById(domId);
+    if (el) el.classList.toggle("hidden", appState.cleanOpenDrawer !== key);
+  }
+  if (appState.cleanOpenDrawer === "system") renderModules();
+  if (appState.cleanOpenDrawer === "removable") renderRemovable();
+  if (appState.cleanOpenDrawer === "quickapp") renderQuickApps();
+  if (appState.cleanOpenDrawer === "storage") renderCleanup();
 }
 
 function renderModules() {
@@ -1564,14 +1690,15 @@ function renderRemovable() {
 }
 
 function renderQuickApps() {
-  const sec = document.getElementById("quickAppSection");
   const box = document.getElementById("quickAppList");
-  if (!sec || !box) return;
+  if (!box) return;
   const d = appState.device;
   const connected = appState.actualMode === "local" && d && d.connected;
   const qas = (connected && Array.isArray(d.quickApps)) ? d.quickApps : [];
-  sec.classList.toggle("hidden", qas.length === 0);
-  if (!qas.length) return;
+  if (!qas.length) {
+    box.innerHTML = `<div class="list-empty">${t("auditQaOk")}</div>`;
+    return;
+  }
   box.innerHTML = qas.map(qa => {
     const tone = (qa.suspended || qa.disabled) ? "ok" : (qa.runningMb > 0 ? "warning" : "");
     const stTxt = qa.suspended ? t("qaSuspended") : (qa.disabled ? t("qaDisabled") : (qa.runningMb > 0 ? `${qa.runningMb} MB` : t("qaActive")));
@@ -1623,68 +1750,197 @@ function renderCleanup() {
   `).join("");
 }
 
-function renderDpi() {
-  const grid = document.getElementById("dpiGrid");
-  const d = appState.device;
-  const phys = (d && d.connected && d.physicalDpi) ? d.physicalDpi : 420;
-  const cur = (d && d.connected && d.currentDpi) ? d.currentDpi : phys;
-  const cDpi = calcRelativeDpi(phys, "compact");
-  const lDpi = calcRelativeDpi(phys, "large");
-
-  let curMode = "default";
-  if (cur <= cDpi + 10 && cur < phys) curMode = "compact";
-  else if (cur >= lDpi - 10 && cur > phys) curMode = "large";
-  const activeMode = appState.dpi || curMode;
-
-  const curText = curMode === "compact" ? t("dpiCompact") : (curMode === "large" ? t("dpiLarge") : t("dpiDefault"));
-  document.getElementById("dpiCurrentBadge").textContent = t("dpiCurrent", { v: `${curText} (${cur})` });
-
-  const opts = [
-    { val: "compact", icon: "grid-dense", name: t("dpiCompact"), tip: t("dpiCompactTip", { d: cDpi }) },
-    { val: "default", icon: "grid-normal", name: t("dpiDefault"), tip: t("dpiDefaultTip", { d: phys }) },
-    { val: "large", icon: "grid-large", name: t("dpiLarge"), tip: t("dpiLargeTip", { d: lDpi }) }
-  ];
-
-  grid.innerHTML = opts.map(o => {
-    const active = activeMode === o.val;
-    const isChanged = appState.dpi === o.val && o.val !== curMode;
-    return `
-      <div role="button" tabindex="0" class="choice-tile tone-focus" data-active="${active}" onclick="selectDpi('${o.val}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();selectDpi('${o.val}');}">
-        <span class="choice-left">
-          ${iconSvg(o.icon)}
-          <span class="choice-name">${escHtml(o.name)}</span>
-          ${tipIcon(o.tip)}
-        </span>
-        <span class="choice-right">
-          ${o.val === curMode ? `<span class="plain-meta">${t("currentWord")}</span>` : ""}
-          ${isChanged ? '<span class="active-dot" aria-hidden="true"></span>' : ""}
-        </span>
-      </div>
-    `;
-  }).join("");
+// =========================================================================
+// VIEW 3: 提速与隐私 (One-Click Booster + Instant Preferences)
+// =========================================================================
+function buildEmptyPlan(overrides = {}) {
+  return {
+    serial: appState.activeSerial || "",
+    preset: "custom",
+    packageOps: [],
+    estRamMb: 0,
+    tweaks: [],
+    maintain: false,
+    maintainDexopt: false,
+    cleanApks: false,
+    quickAppMode: "",
+    dpi: "",
+    gms: "",
+    dns: "",
+    installApps: [],
+    toolAction: "",
+    ...overrides
+  };
 }
 
-function renderGms() {
-  const box = document.getElementById("gmsBox");
+function runImmediatePlan(plan) {
+  if (!plan.toolAction && countPlanItems(plan) === 0) {
+    showToast(t("noSelectToast"));
+    return;
+  }
+  const connected = appState.actualMode === "local" && appState.device && appState.device.connected;
+  if (!connected) {
+    if (appState.actualMode === "local") handleAiHandoff(plan);
+    else openExportModal("commands", plan);
+    return;
+  }
+  openExecConfirm(plan);
+}
+
+function handleBoostOneClick() {
+  const d = appState.device;
+  const connected = appState.actualMode === "local" && d && d.connected;
+  const activeSet = new Set((connected && d.activeTweaks) || []);
+  const allCore = BOOST_PACKS.flatMap(p => p.tweakIds);
+  const pending = allCore.filter(id => !activeSet.has(id));
+  const tweaksToRun = pending.length > 0 ? pending : allCore;
+  runImmediatePlan(buildEmptyPlan({ preset: "balanced", tweaks: tweaksToRun }));
+}
+
+function runBoostPack(packId) {
+  const pack = BOOST_PACKS.find(p => p.id === packId);
+  if (!pack) return;
+  const d = appState.device;
+  const connected = appState.actualMode === "local" && d && d.connected;
+  const activeSet = new Set((connected && d.activeTweaks) || []);
+  const pending = pack.tweakIds.filter(id => !activeSet.has(id));
+  runImmediatePlan(buildEmptyPlan({ tweaks: pending.length > 0 ? pending : pack.tweakIds }));
+}
+
+function quickApplyDpi(mode) {
+  runImmediatePlan(buildEmptyPlan({ dpi: mode }));
+}
+
+function quickApplyDns(val) {
+  runImmediatePlan(buildEmptyPlan({ dns: val }));
+}
+
+function quickApplyGms() {
   const connected = appState.actualMode === "local" && appState.device && appState.device.connected;
   const curOn = connected ? Boolean(appState.device.gmsEnabled) : false;
-  const effectiveOn = appState.gms ? appState.gms === "on" : curOn;
+  runImmediatePlan(buildEmptyPlan({ gms: curOn ? "off" : "on" }));
+}
 
-  box.innerHTML = `
-    <div class="switch-tile tone-focus" data-on="${effectiveOn}" onclick="toggleGms()">
-      <div class="switch-left">
-        ${iconSvg("globe")}
-        <span class="tile-title">${t("hGms")}${tipIcon(t("gmsTip"))}</span>
+function toggleBoostAdvanced() {
+  appState.boostAdvOpen = !appState.boostAdvOpen;
+  renderBoostView();
+  if (appState.boostAdvOpen) {
+    const el = document.getElementById("boostAdvDrawer");
+    if (el) setTimeout(() => el.scrollIntoView({ behavior: "smooth", block: "nearest" }), 40);
+  }
+}
+
+function renderBoostView() {
+  const d = appState.device;
+  const connected = appState.actualMode === "local" && d && d.connected;
+  const activeSet = new Set((connected && d.activeTweaks) || []);
+
+  // 1. Boost Hero Headline
+  const allCore = BOOST_PACKS.flatMap(p => p.tweakIds);
+  const pendingTotal = allCore.filter(id => !activeSet.has(id)).length;
+  const hlEl = document.getElementById("boostHeroHeadline");
+  if (hlEl) {
+    hlEl.textContent = pendingTotal > 0 ? t("boostHeroFound", { n: pendingTotal }) : t("boostHeroDone");
+  }
+
+  // 2. Three One-Click Booster Packs
+  const packEl = document.getElementById("boostPackList");
+  if (packEl) {
+    packEl.innerHTML = BOOST_PACKS.map(pack => {
+      const pending = pack.tweakIds.filter(id => !activeSet.has(id)).length;
+      const done = connected && pending === 0;
+      const stat = done ? t("boostEnabledBtn") : t("boostPendingCount", { n: pending });
+      return `
+        <div class="cat-row">
+          <div class="cat-row-left">
+            ${iconSvg(pack.icon)}
+            <span class="cat-row-title">${escHtml(t(pack.titleKey))}${tipIcon(t(pack.tipKey))}</span>
+          </div>
+          <div class="cat-row-right">
+            <span class="plain-status tone-tabular" data-tone="${done ? "ok" : "warning"}">${escHtml(stat)}</span>
+            <button type="button" class="tone-btn" data-variant="outline" data-size="sm" ${done ? "disabled" : ""} onclick="runBoostPack('${pack.id}')">
+              ${done ? t("boostEnabledBtn") : t("boostEnableBtn")}
+            </button>
+          </div>
+        </div>
+      `;
+    }).join("");
+  }
+
+  // 3. Instant Quick Preferences (DPI / DNS / GMS — 3 Clean Single Rows)
+  const phys = (connected && d.physicalDpi) ? d.physicalDpi : 420;
+  const curDpi = (connected && d.currentDpi) ? d.currentDpi : phys;
+  const cDpi = calcRelativeDpi(phys, "compact");
+  const lDpi = calcRelativeDpi(phys, "large");
+  let curDpiMode = "default";
+  if (curDpi <= cDpi + 10 && curDpi < phys) curDpiMode = "compact";
+  else if (curDpi >= lDpi - 10 && curDpi > phys) curDpiMode = "large";
+
+  const curSpec = connected ? (d.privateDnsSpecifier || "") : "";
+  const curDns = curSpec.includes("adguard") ? "dns.adguard-dns.com" : (curSpec.includes("alidns") ? "dns.alidns.com" : "auto");
+  const gmsOn = connected ? Boolean(d.gmsEnabled) : false;
+
+  const prefEl = document.getElementById("boostPrefList");
+  if (prefEl) {
+    const dpiOpts = [["compact", t("dpiCompact")], ["default", t("dpiDefault")], ["large", t("dpiLarge")]];
+    const dnsOpts = [["auto", t("dnsAuto")], ["dns.alidns.com", t("dnsAli")], ["dns.adguard-dns.com", t("dnsAdguard")]];
+    prefEl.innerHTML = `
+      <div class="cat-row">
+        <div class="cat-row-left">
+          ${iconSvg("grid-normal")}
+          <span class="cat-row-title">${escHtml(t("hDpi"))}${tipIcon(t("dpiDefaultTip", { d: phys }))}</span>
+        </div>
+        <div class="cat-row-right">
+          <div class="tone-segmented" role="radiogroup">
+            ${dpiOpts.map(([val, lbl]) => {
+              const active = curDpiMode === val;
+              return `<button type="button" class="tone-segmented-item" role="radio" aria-checked="${active}" data-state="${active ? "active" : "inactive"}" onclick="quickApplyDpi('${val}')">${escHtml(lbl)}</button>`;
+            }).join("")}
+          </div>
+        </div>
       </div>
-      <div class="choice-right">
-        <span class="plain-status" data-tone="${effectiveOn ? "ok" : ""}">${effectiveOn ? t("stateOn") : t("stateOff")}</span>
-        <button type="button" class="tone-switch" role="switch" aria-checked="${effectiveOn}"
-          data-checked="${effectiveOn}" data-state="${effectiveOn ? "checked" : "unchecked"}" data-tone="primary" aria-label="${escAttr(t("hGms"))}">
-          <span class="tone-switch-thumb"></span>
-        </button>
+
+      <div class="cat-row">
+        <div class="cat-row-left">
+          ${iconSvg("wifi")}
+          <span class="cat-row-title">${escHtml(t("hDns"))}${tipIcon(t("dnsAutoTip"))}</span>
+        </div>
+        <div class="cat-row-right">
+          <div class="tone-segmented" role="radiogroup">
+            ${dnsOpts.map(([val, lbl]) => {
+              const active = curDns === val;
+              return `<button type="button" class="tone-segmented-item" role="radio" aria-checked="${active}" data-state="${active ? "active" : "inactive"}" onclick="quickApplyDns('${val}')">${escHtml(lbl)}</button>`;
+            }).join("")}
+          </div>
+        </div>
       </div>
-    </div>
-  `;
+
+      <div class="cat-row">
+        <div class="cat-row-left">
+          ${iconSvg("globe")}
+          <span class="cat-row-title">${escHtml(t("hGms"))}${tipIcon(t("gmsTip"))}</span>
+        </div>
+        <div class="cat-row-right">
+          <span class="plain-status" data-tone="${gmsOn ? "ok" : ""}">${gmsOn ? t("stateOn") : t("stateOff")}</span>
+          <button type="button" class="tone-switch" role="switch" aria-checked="${gmsOn}"
+            data-checked="${gmsOn}" data-state="${gmsOn ? "checked" : "unchecked"}" data-tone="primary"
+            aria-label="${escAttr(t("hGms"))}" onclick="quickApplyGms()">
+            <span class="tone-switch-thumb"></span>
+          </button>
+        </div>
+      </div>
+    `;
+  }
+
+  // 4. Folded Advanced 11-Tweak Drawer
+  const advBtn = document.getElementById("boostAdvToggleBtn");
+  const advDrawer = document.getElementById("boostAdvDrawer");
+  const totalTw = (appState.catalog.tweaks || []).length;
+  if (advBtn) {
+    advBtn.innerHTML = `${appState.boostAdvOpen ? t("boostAdvCollapse") : t("boostAdvExpand", { n: totalTw })} <svg class="svg-ico svg-ico-xs chevron-rot" viewBox="0 0 24 24" style="transform:rotate(${appState.boostAdvOpen ? 180 : 0}deg);"><polyline points="6 9 12 15 18 9"></polyline></svg>`;
+  }
+  if (advDrawer) advDrawer.classList.toggle("hidden", !appState.boostAdvOpen);
+  if (appState.boostAdvOpen) renderTweaks();
 }
 
 function renderTweaks() {
@@ -1712,34 +1968,67 @@ function renderTweaks() {
   }).join("");
 }
 
-function renderDns() {
-  const grid = document.getElementById("dnsGrid");
-  const curSpec = (appState.device && appState.device.connected) ? (appState.device.privateDnsSpecifier || "") : "";
-  const curDns = curSpec.includes("adguard") ? "dns.adguard-dns.com" : (curSpec.includes("alidns") ? "dns.alidns.com" : "auto");
-  const activeDns = appState.dns || curDns;
+// =========================================================================
+// VIEW 4: 应用管理 (2-Tab One-Click App Manager)
+// =========================================================================
+function setAppsSubTab(tab) {
+  appState.appsSubTab = tab === "curated" ? "curated" : "installed";
+  renderAppsView();
+}
 
-  const opts = [
-    { val: "auto", icon: "wifi", name: t("dnsAuto"), tip: t("dnsAutoTip") },
-    { val: "dns.alidns.com", icon: "shield-check", name: t("dnsAli"), tip: t("dnsAliTip") },
-    { val: "dns.adguard-dns.com", icon: "shield-ban", name: t("dnsAdguard"), tip: t("dnsAdguardTip") }
-  ];
+function installSingleApp(appId) {
+  runImmediatePlan(buildEmptyPlan({ installApps: [appId] }));
+}
 
-  grid.innerHTML = opts.map(o => {
-    const active = activeDns === o.val;
-    const changed = appState.dns === o.val && o.val !== curDns;
-    return `
-      <div role="button" tabindex="0" class="choice-tile tone-focus" data-active="${active}" onclick="selectDns('${o.val}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();selectDns('${o.val}');}">
-        <span class="choice-left">
-          ${iconSvg(o.icon)}
-          <span class="choice-name">${escHtml(o.name)}</span>
-          ${tipIcon(o.tip)}
-        </span>
-        <span class="choice-right">
-          ${changed ? '<span class="active-dot" aria-hidden="true"></span>' : ""}
-        </span>
-      </div>
-    `;
-  }).join("");
+function installAllRecommendedApps() {
+  const installed = (appState.device && appState.device.connected) ? (appState.device.installedRecommended || []) : [];
+  const ids = (appState.catalog.recommendedApps || []).filter(a => a.recommended && !installed.includes(a.pkg)).map(a => a.id);
+  if (!ids.length) {
+    showToast(t("installAllRecDone"));
+    return;
+  }
+  runImmediatePlan(buildEmptyPlan({ installApps: ids }));
+}
+
+function renderAppsView() {
+  const d = appState.device;
+  const connected = appState.actualMode === "local" && d && d.connected;
+  const tpCount = connected ? (d.thirdPartyApps || []).length : 0;
+  const curatedList = appState.catalog.recommendedApps || [];
+  const installedRec = connected ? (d.installedRecommended || []) : [];
+  const pendingRec = curatedList.filter(a => a.recommended && !installedRec.includes(a.pkg));
+
+  const segEl = document.getElementById("appsTabSeg");
+  if (segEl) {
+    const tabs = [
+      ["installed", t("appsTabInstalled", { n: tpCount })],
+      ["curated", t("appsTabCurated", { n: curatedList.length })]
+    ];
+    segEl.innerHTML = tabs.map(([id, lbl]) => {
+      const active = appState.appsSubTab === id;
+      return `<button type="button" class="tone-segmented-item" role="tab" aria-selected="${active}" data-state="${active ? "active" : "inactive"}" onclick="setAppsSubTab('${id}')">${escHtml(lbl)}</button>`;
+    }).join("");
+  }
+
+  const isCurated = appState.appsSubTab === "curated";
+  const searchWrap = document.getElementById("tpSearchWrap");
+  const recBtn = document.getElementById("installAllRecBtn");
+  const panelInst = document.getElementById("appsPanelInstalled");
+  const panelCur = document.getElementById("appsPanelCurated");
+
+  if (searchWrap) searchWrap.classList.toggle("hidden", isCurated);
+  if (panelInst) panelInst.classList.toggle("hidden", isCurated);
+  if (panelCur) panelCur.classList.toggle("hidden", !isCurated);
+  if (recBtn) {
+    recBtn.classList.toggle("hidden", !isCurated);
+    recBtn.disabled = pendingRec.length === 0;
+    recBtn.innerHTML = pendingRec.length > 0
+      ? `${iconSvg("download", "svg-ico svg-ico-xs")} ${t("installAllRec", { n: pendingRec.length })}`
+      : t("installAllRecDone");
+  }
+
+  if (isCurated) renderApps();
+  else renderThirdPartyApps();
 }
 
 function renderApps() {
@@ -1747,16 +2036,15 @@ function renderApps() {
   const installed = (appState.device && appState.device.connected) ? (appState.device.installedRecommended || []) : [];
   grid.innerHTML = (appState.catalog.recommendedApps || []).map(app => {
     const isInstalled = installed.includes(app.pkg);
-    const on = !isInstalled && appState.installApps.has(app.id);
     return `
-      <div class="switch-tile tone-focus" data-on="${on}" data-installed="${isInstalled}" onclick="toggleInstallApp('${app.id}', ${isInstalled})">
-        <div class="switch-left">
+      <div class="tool-tile">
+        <div class="tool-left">
           ${iconSvg(app.icon)}
           <span class="tile-title">${escHtml(pick(app, "name", "nameEn"))}${tipIcon(pick(app, "tip", "tipEn"))}</span>
         </div>
         ${isInstalled
           ? `<span class="live-txt">${t("installed")}</span>`
-          : `<button type="button" class="tone-switch" role="switch" aria-checked="${on}" data-checked="${on}" data-state="${on ? "checked" : "unchecked"}" data-tone="primary" aria-label="${escAttr(pick(app, "name", "nameEn"))}"><span class="tone-switch-thumb"></span></button>`
+          : `<button type="button" class="tone-btn" data-variant="outline" data-size="sm" onclick="installSingleApp('${app.id}')">${t("installOne")}</button>`
         }
       </div>
     `;
@@ -1829,12 +2117,18 @@ function renderSnapshots() {
 }
 
 function renderTools() {
+  const d = appState.device;
+  const connected = appState.actualMode === "local" && d && d.connected;
+  const total = (appState.catalog.redline || []).length + (connected ? (d.dynamicGuards || []).length + (d.cellularGuards || []).length : 0);
+  const hlEl = document.getElementById("toolsHeroHeadline");
+  if (hlEl) hlEl.textContent = t("toolsHeroTitle", { n: total });
+
   const grid = document.getElementById("toolsGrid");
-  const wifiIp = (appState.device && appState.device.connected && appState.device.wifiIp) ? appState.device.wifiIp : "";
+  const wifiIp = (connected && d.wifiIp) ? d.wifiIp : "";
   const tools = [
     { id: "reapply", icon: "refresh", title: t("tReapply"), meta: "", tip: t("tReapplyTip"), btn: t("tReapplyBtn"), fn: `runToolDirect('reapply','${escAttr(t("tReapply"))}')` },
-    { id: "restore-all", icon: "rotate-ccw", title: t("tRestore"), meta: "", tip: t("tRestoreTip"), btn: t("tRestoreBtn"), fn: `confirmToolAction('restore-all','${escAttr(t("tRestore"))}')` },
     { id: "wireless", icon: "wifi", title: t("tWireless"), meta: wifiIp, tip: t("tWirelessTip"), btn: t("tWirelessBtn"), fn: `runToolDirect('wireless','${escAttr(t("tWireless"))}')` },
+    { id: "match", icon: "radar", title: t("matchAudit"), meta: "", tip: t("matchAuditDesc"), btn: t("matchAuditBtn"), fn: `openMatchAuditModal()` },
     { id: "guide", icon: "key", title: t("tGuide"), meta: "", tip: t("tGuideTip"), btn: t("tGuideBtn"), fn: `openGuideModal()` }
   ];
   grid.innerHTML = tools.map(it => `
@@ -1849,15 +2143,6 @@ function renderTools() {
       <button type="button" class="tone-btn" data-variant="outline" data-size="sm" onclick="${it.fn}">${escHtml(it.btn)}</button>
     </div>
   `).join("");
-
-  const d = appState.device;
-  const connected = appState.actualMode === "local" && d && d.connected;
-  const total = (appState.catalog.redline || []).length + (connected ? (d.dynamicGuards || []).length + (d.cellularGuards || []).length : 0);
-
-  document.getElementById("shieldBox").innerHTML = `
-    ${iconSvg("shield-check")}
-    <span>${escHtml(t("shieldSummary", { n: total }))}</span>
-  `;
 }
 
 // =========================================================================
@@ -1870,12 +2155,13 @@ function buildCurrentPlan() {
     const act = appState.moduleActions[mod.id] || "skip";
     if (act === "skip") continue;
     const avail = visiblePackagesFor(mod);
-    const chosen = avail.filter(p => appState.pkgSelected[p.pkg] && !lockedReasonFor(p.pkg));
+    const chosen = avail.filter(p => appState.pkgSelected[p.pkg] && !lockedReasonFor(p.pkg) && (mod.id === "09" || !isPkgAlreadyCleaned(p.pkg)));
     if (chosen.length > 0 && act !== "restore") {
       estRam += Math.round(mod.estRamMb * (chosen.length / Math.max(1, avail.length)));
     }
     for (const p of chosen) packageOps.push({ module: mod.id, pkg: p.pkg, action: act });
   }
+  const quickAppMode = (appState.cleanQuickApp && pendingQuickAppsCount() > 0) ? "safe" : "";
   return {
     serial: appState.activeSerial || "",
     preset: appState.activePreset,
@@ -1885,6 +2171,7 @@ function buildCurrentPlan() {
     maintain: appState.maintain,
     maintainDexopt: appState.maintainDexopt,
     cleanApks: appState.cleanApks,
+    quickAppMode,
     dpi: appState.dpi,
     gms: appState.gms,
     dns: appState.dns,
@@ -1895,7 +2182,7 @@ function buildCurrentPlan() {
 
 function countPlanItems(plan) {
   return plan.packageOps.length + plan.tweaks.length + plan.installApps.length
-    + (plan.maintain ? 1 : 0) + (plan.cleanApks ? 1 : 0)
+    + (plan.maintain ? 1 : 0) + (plan.cleanApks ? 1 : 0) + (plan.quickAppMode ? 1 : 0)
     + (plan.dpi ? 1 : 0) + (plan.gms ? 1 : 0) + (plan.dns ? 1 : 0);
 }
 
@@ -1919,6 +2206,7 @@ function buildScopedPlan(scope) {
       maintain: false,
       maintainDexopt: false,
       cleanApks: false,
+      quickAppMode: "",
       installApps: []
     };
   }
@@ -1931,6 +2219,7 @@ function buildScopedPlan(scope) {
       maintain: false,
       maintainDexopt: false,
       cleanApks: false,
+      quickAppMode: "",
       dpi: "",
       gms: "",
       dns: ""
@@ -1944,40 +2233,7 @@ function renderSummary() {
 }
 
 function renderModuleBars() {
-  const cleanPlan = buildScopedPlan("clean");
-  const boostPlan = buildScopedPlan("boost");
-  const appsPlan = buildScopedPlan("apps");
   const health = computeHealthScore();
-
-  // View 2: Clean Module Action Bar
-  const cleanSummaryEl = document.getElementById("cleanBarSummary");
-  if (cleanSummaryEl) {
-    const cleanParts = [];
-    if (cleanPlan.packageOps.length > 0) cleanParts.push(`<span class="dock-stat">${iconSvg("snowflake", "svg-ico svg-ico-xs")} <strong>${cleanPlan.packageOps.length}</strong> ${t("dockClean")}</span>`);
-    const maintCnt = (cleanPlan.maintain ? 1 : 0) + (cleanPlan.cleanApks ? 1 : 0);
-    if (maintCnt > 0) cleanParts.push(`<span class="dock-stat">${iconSvg("broom", "svg-ico svg-ico-xs")} <strong>${maintCnt}</strong> ${t("hCleanup")}</span>`);
-    if (cleanPlan.estRamMb > 0) cleanParts.push(`<span class="dock-stat">${t("dockSaveRam")} <strong>${cleanPlan.estRamMb} MB</strong></span>`);
-    cleanSummaryEl.innerHTML = cleanParts.length ? cleanParts.join("") : `<span>${t("cleanNothing")}</span>`;
-  }
-
-  // View 3: Boost Module Action Bar
-  const boostSummaryEl = document.getElementById("boostBarSummary");
-  if (boostSummaryEl) {
-    const boostParts = [];
-    if (boostPlan.tweaks.length > 0) boostParts.push(`<span class="dock-stat">${iconSvg("zap", "svg-ico svg-ico-xs")} <strong>${boostPlan.tweaks.length}</strong> ${t("hTweaks")}</span>`);
-    if (boostPlan.dpi) boostParts.push(`<span class="dock-stat"><strong>DPI</strong></span>`);
-    if (boostPlan.dns) boostParts.push(`<span class="dock-stat"><strong>DNS</strong></span>`);
-    if (boostPlan.gms) boostParts.push(`<span class="dock-stat"><strong>GMS</strong></span>`);
-    boostSummaryEl.innerHTML = boostParts.length ? boostParts.join("") : `<span>${t("boostNothing")}</span>`;
-  }
-
-  // View 4: Inline Install Selected Button
-  const installBtn = document.getElementById("installPickedAppsBtn");
-  if (installBtn) {
-    const cnt = appsPlan.installApps.length;
-    installBtn.classList.toggle("hidden", cnt === 0);
-    installBtn.innerHTML = `${iconSvg("download", "svg-ico svg-ico-xs")} ${t("installPickedApps", { n: cnt })}`;
-  }
 
   // Sidebar Plain Tabular Numerals (Zero colored pills, exact ToneNote calm rail)
   const setCount = (id, txt) => {
@@ -1987,10 +2243,7 @@ function renderModuleBars() {
   setCount("navBadgeOverview", String(health.score));
   setCount("navBadgeClean", health.pendingBloat > 0 ? String(health.pendingBloat) : "");
   setCount("navBadgeBoost", health.pendingTweaks > 0 ? String(health.pendingTweaks) : "");
-  const appsBadgeTxt = appsPlan.installApps.length > 0
-    ? `+${appsPlan.installApps.length}`
-    : (health.tpCount > 0 ? String(health.tpCount) : "");
-  setCount("navBadgeApps", appsBadgeTxt);
+  setCount("navBadgeApps", health.tpCount > 0 ? String(health.tpCount) : "");
   const snapsCnt = (appState.device && Array.isArray(appState.device.snapshots)) ? appState.device.snapshots.length : 0;
   setCount("navBadgeTools", snapsCnt > 0 ? String(snapsCnt) : "");
   updateTopbarMeta();
@@ -2137,6 +2390,7 @@ function openExecConfirm(plan) {
   } else {
     const sep = appState.lang === "en" ? ", " : "、";
     if (plan.packageOps.length) summaryLines.push(`• ${t("dockClean")}: ${plan.packageOps.length}`);
+    if (plan.quickAppMode) summaryLines.push(`• ${t("hQuickApp")} (${plan.quickAppMode === "all" ? t("qaAllBtn") : t("qaSafeBtn")})`);
     if (plan.tweaks.length) {
       const twNames = plan.tweaks.map(id => {
         const tw = (appState.catalog.tweaks || []).find(x => x.id === id);

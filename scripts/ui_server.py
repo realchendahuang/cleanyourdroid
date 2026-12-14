@@ -679,6 +679,9 @@ def validate_and_save_plan(payload: dict[str, Any], catalog: dict[str, Any], dev
     allowed_app_ids = {a["id"] for a in catalog.get("recommendedApps", [])}
     clean_install_apps = [a for a in payload.get("installApps", []) if a in allowed_app_ids]
 
+    raw_qa = str(payload.get("quickAppMode") or "").strip()
+    clean_qa = raw_qa if raw_qa in {"safe", "all"} else ""
+
     raw_tool = str(payload.get("toolAction") or "").strip()
     clean_tool = raw_tool if raw_tool in {"reapply", "restore-all", "wireless", "quickapp-off", "quickapp-off-all", "quickapp-on"} else ""
 
@@ -694,6 +697,7 @@ def validate_and_save_plan(payload: dict[str, Any], catalog: dict[str, Any], dev
         "maintain": maintain,
         "maintainDexopt": maintain_dexopt,
         "cleanApks": clean_apks,
+        "quickAppMode": clean_qa,
         "dpi": clean_dpi,
         "gms": clean_gms,
         "dns": clean_dns,
@@ -719,6 +723,7 @@ def validate_and_save_plan(payload: dict[str, Any], catalog: dict[str, Any], dev
             "maintain": maintain,
             "maintainDexopt": maintain_dexopt,
             "cleanApks": clean_apks,
+            "quickAppMode": clean_qa,
             "dpi": clean_dpi,
             "gms": clean_gms,
             "dns": clean_dns,

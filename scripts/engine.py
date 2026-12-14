@@ -1430,9 +1430,18 @@ def execute_plan_native(
     # Count total work units for smooth progress bar
     tweaks = list(plan.get("tweaks") or [])
     install_ids = list(plan.get("installApps") or [])
+    qa_mode = str(plan.get("quickAppMode") or "").strip()
+    qa_targets = [
+        qa for qa in (device.get("quickApps") or [])
+        if qa_mode in {"safe", "all"}
+        and not qa.get("suspended")
+        and not qa.get("disabled")
+        and (qa_mode == "all" or qa.get("safeDefault", True))
+    ]
     total_units = max(
         1,
         len(pkg_ops)
+        + len(qa_targets)
         + len(tweaks)
         + len(install_ids)
         + (1 if plan.get("dpi") else 0)
@@ -1547,6 +1556,19 @@ def execute_plan_native(
             )
             rc, _ = run_adb(["shell", cmd], serial=target_serial)
             emit(f"  [{'OK - RESTORED' if rc == 0 else 'FAIL'}] {pkg}", step_pct())
+
+    # 2b. Optional unified Quick App Shield suspension
+    for qa in qa_targets:
+        done_units += 1
+        pkg = qa["pkg"]
+        if dry_run:
+            emit(f"  [DRY-RUN] suspend Quick App {pkg}", step_pct())
+            continue
+        record_undo({"type": "unsuspend", "pkg": pkg})
+        rc, out = run_adb(["shell", f"pm suspend --user 0 {pkg} && am force-stop {pkg}"], serial=target_serial)
+        if rc != 0:
+            ok_all = False
+        emit(f"  [{'OK - QA SUSPENDED' if rc == 0 else 'WARN'}] {pkg} ({qa.get('name', '')})", step_pct())
 
     # 3. System Experience Tweaks
     def put_setting(ns: str, key: str, val: str) -> None:
