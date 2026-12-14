@@ -51,3 +51,18 @@
 @font-face{font-family:"Tone CJK Sans";font-style:normal;font-weight:150 700;font-display:swap;size-adjust:100%;ascent-override:97%;descent-override:24%;line-gap-override:0%;unicode-range:U+72E8,U+76C9,U+76E2,U+7718,U+7771,U+777B,U+779E,U+78B5,U+78E0,U+7910,U+7924,U+793F,U+7969,U+7997,U+79A8,U+79FA,U+7A21,U+7A5F,U+7A7D,U+7AAB,U+7AE4,U+7B0E,U+7B8B,U+7BE8,U+7C4B,U+7CEE,U+7D52-7D53,U+7D63,U+7DE4,U+7DF5,U+7E00,U+7E1A-7E1B,U+7E27,U+7E7F,U+7F99,U+7FAE,U+80B0,U+8278,U+82BC,U+8359,U+8395,U+8399,U+8422,U+8447,U+845F,U+84AA,U+84E7,U+8504,U+8602,U+873C,U+8751,U+87A0,U+87A6-87A7,U+87C5,U+87E2,U+87E7,U+894C,U+8958,U+897D,U+8A1E,U+8A40,U+8B04,U+8C3C,U+8C70,U+8C92,U+8CF7,U+8E04,U+8E92,U+8EA6,U+8EAD,U+8FCD,U+91FF,U+927D,U+92AB,U+92B2,U+930B,U+9327,U+935A,U+9371,U+939D,U+93F8,U+9429,U+946A,U+9470,U+95A2,U+96A3,U+96B2,U+971D,U+9777,U+979F,U+9826,U+98BB,U+991F,U+992B,U+993D,U+994C,U+9A0A,U+9A46,U+9A5B,U+9A94,U+9AA3,U+9ABF,U+9B33,U+9B52,U+9B7D,U+9B7F,U+9B85,U+9B87,U+9B8E,U+9B98,U+9BAA,U+9BAD,U+9BE8,U+9C3F-9C40,U+9C44,U+9C53,U+9C96,U+9D12,U+9D19,U+9D1E,U+9D63,U+9D6A,U+9DE6,U+9DFA,U+9F25,U+9F5C;src:url("./cjk/misans/cs.e851aa7736638ddf.49.woff2") format("woff2")}
 @font-face{font-family:"Tone CJK Sans";font-style:normal;font-weight:150 700;font-display:swap;size-adjust:100%;ascent-override:97%;descent-override:24%;line-gap-override:0%;unicode-range:U+3000,U+3003,U+3007,U+3012-3013,U+301D-301E,U+FE49-FE4F;src:url("./cjk/misans/lt.1c8ba56c4cd96839.5.woff2") format("woff2")}
 @font-face{font-family:"Tone CJK Punct Web";font-style:normal;font-weight:150 700;font-display:swap;size-adjust:100%;ascent-override:97%;descent-override:24%;line-gap-override:0%;unicode-range:U+2014,U+2018-2019,U+201C-201D,U+2026;src:url("./cjk/misans/cs.2f934f6a30be65c8.0.woff2") format("woff2")}
+
+@layer tone.tokens {
+  :root {
+    --tone-font-sans:
+      "Tone CJK Sans", "Tone Sans", "InterVariable", "Inter Variable", "Inter", "MiSans VF", "MiSans",
+      "HarmonyOS Sans", "HarmonyOS Sans SC", "OPPO Sans 4.0", "Tone CJK Local", "Tone CJK Fallback",
+      -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei UI",
+      sans-serif;
+    --tone-font-display:
+      "Tone CJK Sans", "Tone Display", "Instrument Sans Variable", "Instrument Sans", "Tone Sans",
+      "InterVariable", "Inter Variable", "Inter", "MiSans VF", "MiSans", "HarmonyOS Sans",
+      "HarmonyOS Sans SC", "OPPO Sans 4.0", "Tone CJK Local", "Tone CJK Fallback", -apple-system,
+      BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei UI", sans-serif;
+  }
+}

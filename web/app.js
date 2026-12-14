@@ -63,11 +63,11 @@ function pendingQuickAppsCount() {
 }
 
 const VIEW_META = {
-  overview: { navId: "navLabelOverview", h1Id: "h1Overview", icon: "radar", titleKey: "modOverview", subKey: "subOverview" },
-  clean: { navId: "navLabelClean", h1Id: "h1Clean", icon: "broom", titleKey: "modClean", subKey: "subClean" },
-  boost: { navId: "navLabelBoost", h1Id: "h1Boost", icon: "zap", titleKey: "modBoost", subKey: "subBoost" },
-  apps: { navId: "navLabelApps", h1Id: "h1Apps", icon: "package", titleKey: "modApps", subKey: "subApps" },
-  tools: { navId: "navLabelTools", h1Id: "h1Tools", icon: "shield-check", titleKey: "modTools", subKey: "subTools" }
+  overview: { navId: "navLabelOverview", h1Id: "h1Overview", icon: "radar", titleKey: "modOverview" },
+  clean: { navId: "navLabelClean", h1Id: "h1Clean", icon: "broom", titleKey: "modClean" },
+  boost: { navId: "navLabelBoost", h1Id: "h1Boost", icon: "zap", titleKey: "modBoost" },
+  apps: { navId: "navLabelApps", h1Id: "h1Apps", icon: "package", titleKey: "modApps" },
+  tools: { navId: "navLabelTools", h1Id: "h1Tools", icon: "shield-check", titleKey: "modTools" }
 };
 
 function t(key, vars = null) {
@@ -99,7 +99,7 @@ function escHtml(str) {
 
 function tipIcon(text) {
   if (!text) return "";
-  return `<span class="tip-trigger" tabindex="0" role="button" aria-label="Info" data-tip="${escAttr(text)}" onclick="event.stopPropagation()">${iconSvg("alert-circle", "svg-ico svg-ico-xs")}</span>`;
+  return `<span class="tip-trigger tone-focus" tabindex="0" role="button" aria-label="Info" data-tip="${escAttr(text)}" onclick="event.stopPropagation()">${iconSvg("alert-circle", "svg-ico svg-ico-xs")}</span>`;
 }
 
 function apiHeaders(extra = {}) {
@@ -443,7 +443,7 @@ function updateTopbarMeta() {
   }
 
   if (connected && !permUnlocked) {
-    statusEl.innerHTML = `<span>${escHtml(txt)}</span><button type="button" class="topbar-status-link" onclick="openGuideModal()">${escHtml(t("permLockedAction"))}</button>`;
+    statusEl.innerHTML = `<span>${escHtml(txt)}</span><button type="button" class="topbar-status-link tone-focus" onclick="openGuideModal()">${escHtml(t("permLockedAction"))}</button>`;
   } else {
     statusEl.textContent = txt;
   }
@@ -924,6 +924,10 @@ function renderChromeLabels() {
 
   document.getElementById("modalCopyBtn").textContent = t("copy");
   document.getElementById("modalCloseBtn").textContent = t("done");
+  document.querySelectorAll('[data-dialog-close="true"]').forEach(btn => {
+    btn.setAttribute("aria-label", t("closeModal"));
+    btn.setAttribute("title", t("closeModal"));
+  });
 }
 
 function renderPkgFilters() {
@@ -1363,17 +1367,17 @@ function renderOverview() {
     <div class="kpi-tile">
       <div class="kpi-lbl">${connected ? t("memAvail") : t("memDemo")}</div>
       <div class="kpi-val tone-tabular">${escHtml(memGb)}</div>
-      <div class="kpi-bar" aria-hidden="true"><div class="kpi-bar-fill" data-tone="ok" style="width:${memPct}%;"></div></div>
+      <div class="kpi-bar" aria-hidden="true"><span class="kpi-bar-fill" data-tone="ok" style="width:${memPct}%;"></span></div>
     </div>
     <div class="kpi-tile">
       <div class="kpi-lbl">${t("diskAvail")}</div>
       <div class="kpi-val tone-tabular">${escHtml(diskAvail)}</div>
-      <div class="kpi-bar" aria-hidden="true"><div class="kpi-bar-fill" style="width:${diskFreePct}%;"></div></div>
+      <div class="kpi-bar" aria-hidden="true"><span class="kpi-bar-fill" style="width:${diskFreePct}%;"></span></div>
     </div>
     <div class="kpi-tile">
       <div class="kpi-lbl">${escHtml(batLbl)}</div>
       <div class="kpi-val tone-tabular">${escHtml(batVal)}</div>
-      <div class="kpi-bar" aria-hidden="true"><div class="kpi-bar-fill" data-tone="${bat.charging ? "ok" : ""}" style="width:${batPct}%;"></div></div>
+      <div class="kpi-bar" aria-hidden="true"><span class="kpi-bar-fill" data-tone="${bat.charging ? "ok" : ""}" style="width:${batPct}%;"></span></div>
     </div>
     <div class="kpi-tile">
       <div class="kpi-lbl">${t("disabledBloat")}</div>
@@ -1533,7 +1537,7 @@ function renderCleanView() {
             <span class="plain-status tone-tabular" data-tone="${c.tone}">${escHtml(c.stat)}</span>
             <button type="button" class="tone-btn" data-variant="ghost" data-size="sm" onclick="toggleCleanDrawer('${c.id}')">
               ${open ? t("collapse") : t("detailBtn")}
-              <svg class="svg-ico svg-ico-xs chevron-rot" viewBox="0 0 24 24" style="transform:rotate(${open ? 180 : 0}deg);"><polyline points="6 9 12 15 18 9"></polyline></svg>
+              <svg class="svg-ico svg-ico-xs chevron-rot" data-open="${open}" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"></polyline></svg>
             </button>
             <button type="button" class="tone-switch" role="switch" aria-checked="${c.on}"
               data-checked="${c.on}" data-state="${c.on ? "checked" : "unchecked"}" data-tone="primary"
@@ -1613,7 +1617,7 @@ function renderModules() {
       else if (runMb > 0) statusHtml = `<span class="chip-ram tone-tabular">${runMb}M</span><span class="status-dot" data-kind="running"></span>`;
 
       return `
-        <button type="button" class="app-chip" data-selected="${selected}" ${locked ? "disabled" : ""}
+        <button type="button" class="app-chip tone-focus" data-selected="${selected}" ${locked ? "disabled" : ""}
           data-tip="${escAttr(locked ? lockReason : p.note)}"
           onclick="togglePackage('${mod.id}', '${p.pkg}')">
           <span class="chip-left">
@@ -1633,12 +1637,12 @@ function renderModules() {
       <article class="mod-tile" data-on="${isOn}" data-expanded="${isOpen}">
         <div class="mod-main">
           <div class="mod-row-top">
-            <div class="mod-identity" onclick="toggleDrawer('${mod.id}')">
-              ${iconSvg(mod.icon)}
-              <div class="mod-name-row">
+            <div class="mod-identity">
+              <button type="button" class="mod-identity-btn tone-focus" aria-expanded="${isOpen}" onclick="toggleDrawer('${mod.id}')">
+                ${iconSvg(mod.icon)}
                 <span class="mod-name">${escHtml(pick(mod, "title", "titleEn"))}</span>
-                ${tipIcon(pick(mod, "tip", "tipEn"))}
-              </div>
+              </button>
+              ${tipIcon(pick(mod, "tip", "tipEn"))}
             </div>
             <button type="button" class="tone-switch" role="switch" aria-checked="${isOn}"
               data-checked="${isOn}" data-state="${isOn ? "checked" : "unchecked"}" data-tone="primary"
@@ -1653,7 +1657,7 @@ function renderModules() {
             </span>
             <button type="button" class="tone-btn" data-variant="ghost" data-size="sm" onclick="toggleDrawer('${mod.id}')">
               ${isOpen ? t("collapse") : t("pickApps")}
-              <svg class="svg-ico svg-ico-xs chevron-rot" viewBox="0 0 24 24" style="transform:rotate(${isOpen ? 180 : 0}deg);"><polyline points="6 9 12 15 18 9"></polyline></svg>
+              <svg class="svg-ico svg-ico-xs chevron-rot" data-open="${isOpen}" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"></polyline></svg>
             </button>
           </div>
         </div>
@@ -1662,7 +1666,7 @@ function renderModules() {
     `;
   }).filter(Boolean).join("");
 
-  grid.innerHTML = cardsHtml || `<div class="list-empty" style="grid-column:1/-1;">${appState.lang === "en" ? "No matching apps" : "没有匹配的系统应用"}</div>`;
+  grid.innerHTML = cardsHtml || `<div class="list-empty list-empty-span">${appState.lang === "en" ? "No matching apps" : "没有匹配的系统应用"}</div>`;
 }
 
 function renderRemovable() {
@@ -1671,13 +1675,13 @@ function renderRemovable() {
   if (!mod) return;
   const pkgs = visiblePackagesFor(mod);
   if (!pkgs.length) {
-    grid.innerHTML = `<div class="list-empty" style="grid-column:1/-1;">${appState.lang === "en" ? "No removable vendor apps present on this ROM" : "当前设备未检测到对应用户分区预装软件"}</div>`;
+    grid.innerHTML = `<div class="list-empty list-empty-span">${appState.lang === "en" ? "No removable vendor apps present on this ROM" : "当前设备未检测到对应用户分区预装软件"}</div>`;
     return;
   }
   grid.innerHTML = pkgs.map(p => {
     const selected = Boolean(appState.pkgSelected[p.pkg]);
     return `
-      <button type="button" class="app-chip" data-selected="${selected}"
+      <button type="button" class="app-chip tone-focus" data-selected="${selected}"
         data-tip="${escAttr(p.note)}"
         onclick="togglePackage('09', '${p.pkg}')">
         <span class="chip-left">
@@ -1706,7 +1710,7 @@ function renderQuickApps() {
       <div class="list-row">
         <div class="list-row-left">
           ${iconSvg("shield-ban")}
-          <div style="min-width:0;">
+          <div class="row-text-col">
             <div class="list-row-title">
               <span>${escHtml(pick(qa, "name", "nameEn"))}</span>
               ${tipIcon(pick(qa, "note", "noteEn"))}
@@ -1734,10 +1738,10 @@ function renderCleanup() {
     { id: "dexopt", icon: "rocket", title: t("cDexopt"), meta: t("cDexoptMeta"), tip: t("cDexoptTip"), on: appState.maintainDexopt }
   ];
   grid.innerHTML = items.map(it => `
-    <div class="switch-tile tone-focus" data-on="${it.on}" onclick="toggleCleanup('${it.id}')">
+    <div class="switch-tile" data-on="${it.on}" onclick="toggleCleanup('${it.id}')">
       <div class="switch-left">
         ${iconSvg(it.icon)}
-        <div style="min-width:0;">
+        <div class="row-text-col">
           <div class="tile-title">${escHtml(it.title)}${tipIcon(it.tip)}</div>
           ${it.meta ? `<div class="tile-meta tone-tabular">${escHtml(it.meta)}</div>` : ""}
         </div>
@@ -1858,7 +1862,7 @@ function renderBoostView() {
           </div>
           <div class="cat-row-right">
             <span class="plain-status tone-tabular" data-tone="${done ? "ok" : "warning"}">${escHtml(stat)}</span>
-            <button type="button" class="tone-btn" data-variant="outline" data-size="sm" ${done ? "disabled" : ""} onclick="runBoostPack('${pack.id}')">
+            <button type="button" class="tone-btn" data-variant="secondary" data-size="sm" ${done ? "disabled" : ""} onclick="runBoostPack('${pack.id}')">
               ${done ? t("boostEnabledBtn") : t("boostEnableBtn")}
             </button>
           </div>
@@ -1891,7 +1895,7 @@ function renderBoostView() {
           <span class="cat-row-title">${escHtml(t("hDpi"))}${tipIcon(t("dpiDefaultTip", { d: phys }))}</span>
         </div>
         <div class="cat-row-right">
-          <div class="tone-segmented" role="radiogroup">
+          <div class="tone-segmented" role="radiogroup" aria-label="${escAttr(t("hDpi"))}">
             ${dpiOpts.map(([val, lbl]) => {
               const active = curDpiMode === val;
               return `<button type="button" class="tone-segmented-item" role="radio" aria-checked="${active}" data-state="${active ? "active" : "inactive"}" onclick="quickApplyDpi('${val}')">${escHtml(lbl)}</button>`;
@@ -1906,7 +1910,7 @@ function renderBoostView() {
           <span class="cat-row-title">${escHtml(t("hDns"))}${tipIcon(t("dnsAutoTip"))}</span>
         </div>
         <div class="cat-row-right">
-          <div class="tone-segmented" role="radiogroup">
+          <div class="tone-segmented" role="radiogroup" aria-label="${escAttr(t("hDns"))}">
             ${dnsOpts.map(([val, lbl]) => {
               const active = curDns === val;
               return `<button type="button" class="tone-segmented-item" role="radio" aria-checked="${active}" data-state="${active ? "active" : "inactive"}" onclick="quickApplyDns('${val}')">${escHtml(lbl)}</button>`;
@@ -1937,7 +1941,7 @@ function renderBoostView() {
   const advDrawer = document.getElementById("boostAdvDrawer");
   const totalTw = (appState.catalog.tweaks || []).length;
   if (advBtn) {
-    advBtn.innerHTML = `${appState.boostAdvOpen ? t("boostAdvCollapse") : t("boostAdvExpand", { n: totalTw })} <svg class="svg-ico svg-ico-xs chevron-rot" viewBox="0 0 24 24" style="transform:rotate(${appState.boostAdvOpen ? 180 : 0}deg);"><polyline points="6 9 12 15 18 9"></polyline></svg>`;
+    advBtn.innerHTML = `${appState.boostAdvOpen ? t("boostAdvCollapse") : t("boostAdvExpand", { n: totalTw })} <svg class="svg-ico svg-ico-xs chevron-rot" data-open="${appState.boostAdvOpen}" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"></polyline></svg>`;
   }
   if (advDrawer) advDrawer.classList.toggle("hidden", !appState.boostAdvOpen);
   if (appState.boostAdvOpen) renderTweaks();
@@ -1951,12 +1955,12 @@ function renderTweaks() {
     const on = appState.selectedTweaks.has(tw.id);
     const isLive = activeSet.has(tw.id);
     return `
-      <div class="switch-tile tone-focus" data-on="${on}" onclick="toggleTweak('${tw.id}')">
+      <div class="switch-tile" data-on="${on}" onclick="toggleTweak('${tw.id}')">
         <div class="switch-left">
           ${iconSvg(tw.icon)}
           <span class="tile-title">${escHtml(pick(tw, "title", "titleEn"))}${tipIcon(pick(tw, "tip", "tipEn"))}</span>
         </div>
-        <div class="choice-right">
+        <div class="switch-right">
           ${isLive ? `<span class="live-txt">${t("activeLive")}</span>` : ""}
           <button type="button" class="tone-switch" role="switch" aria-checked="${on}"
             data-checked="${on}" data-state="${on ? "checked" : "unchecked"}" data-tone="primary" aria-label="${escAttr(pick(tw, "title", "titleEn"))}">
@@ -2044,7 +2048,7 @@ function renderApps() {
         </div>
         ${isInstalled
           ? `<span class="live-txt">${t("installed")}</span>`
-          : `<button type="button" class="tone-btn" data-variant="outline" data-size="sm" onclick="installSingleApp('${app.id}')">${t("installOne")}</button>`
+          : `<button type="button" class="tone-btn" data-variant="secondary" data-size="sm" onclick="installSingleApp('${app.id}')">${t("installOne")}</button>`
         }
       </div>
     `;
@@ -2068,7 +2072,7 @@ function renderThirdPartyApps() {
   box.innerHTML = list.slice(0, 60).map(a => `
     <div class="list-row">
       <div class="list-row-left">
-        <div style="min-width:0;">
+        <div class="row-text-col">
           <div class="list-row-title">
             <span>${escHtml(a.name)}</span>
             ${a.runningMb > 0 ? `<span class="plain-meta tone-tabular">${a.runningMb} MB</span>` : ""}
@@ -2080,7 +2084,7 @@ function renderThirdPartyApps() {
       <div class="list-row-actions">
         <button type="button" class="tone-btn" data-variant="ghost" data-size="sm" onclick="runThirdPartyAction('${a.pkg}','force-stop','${escAttr(a.name)}')">${t("tpStop")}</button>
         <button type="button" class="tone-btn" data-variant="ghost" data-size="sm" onclick="runThirdPartyAction('${a.pkg}','clear-cache','${escAttr(a.name)}')">${t("tpCache")}</button>
-        <button type="button" class="tone-btn" data-variant="outline" data-size="sm" onclick="runThirdPartyAction('${a.pkg}','backup-apk','${escAttr(a.name)}')">${t("tpBackup")}</button>
+        <button type="button" class="tone-btn" data-variant="secondary" data-size="sm" onclick="runThirdPartyAction('${a.pkg}','backup-apk','${escAttr(a.name)}')">${t("tpBackup")}</button>
         <button type="button" class="tone-btn" data-variant="ghost" data-size="sm" ${a.protected ? "disabled" : ""} onclick="confirmThirdPartyUninstall('${a.pkg}','${escAttr(a.name)}')">${t("tpUninstall")}</button>
       </div>
     </div>
@@ -2098,7 +2102,7 @@ function renderSnapshots() {
     <div class="list-row">
       <div class="list-row-left">
         ${iconSvg(s.canRollback ? "rotate-ccw" : "clock")}
-        <div style="min-width:0;">
+        <div class="row-text-col">
           <div class="list-row-title">
             <span class="tone-tabular">${escHtml(s.createdAt)}</span>
             <span class="plain-meta">${s.canRollback ? t("snapCmds", { n: s.commands }) : `${t("snapBaseline")} · ${t("snapDis", { n: s.commands })}`}</span>
@@ -2108,7 +2112,7 @@ function renderSnapshots() {
       </div>
       <div class="list-row-actions">
         ${s.canRollback
-          ? `<button type="button" class="tone-btn" data-variant="outline" data-size="sm" onclick="confirmRollback('${escAttr(s.file)}')">${t("snapRollback")}</button>`
+          ? `<button type="button" class="tone-btn" data-variant="secondary" data-size="sm" onclick="confirmRollback('${escAttr(s.file)}')">${t("snapRollback")}</button>`
           : ""
         }
       </div>
@@ -2140,7 +2144,7 @@ function renderTools() {
           ${it.meta ? `<div class="tile-meta tone-mono">${escHtml(it.meta)}</div>` : ""}
         </div>
       </div>
-      <button type="button" class="tone-btn" data-variant="outline" data-size="sm" onclick="${it.fn}">${escHtml(it.btn)}</button>
+      <button type="button" class="tone-btn" data-variant="secondary" data-size="sm" onclick="${it.fn}">${escHtml(it.btn)}</button>
     </div>
   `).join("");
 }
@@ -2277,21 +2281,36 @@ function generateAiPrompt(plan) {
   return `Follow cleanyourdroid/SKILL.md to execute local-snapshots/approved-plan.json:\n${segs.join(" | ")}`;
 }
 
+const modalReturnFocus = new Map();
+
 function openModal(id) {
   const bd = document.getElementById(id);
   if (!bd) return;
+  if (bd.getAttribute("data-state") !== "open" && document.activeElement instanceof HTMLElement) {
+    modalReturnFocus.set(id, document.activeElement);
+  }
+  bd.removeAttribute("inert");
+  bd.setAttribute("aria-hidden", "false");
   bd.setAttribute("data-state", "open");
   const panel = bd.querySelector(".tone-dialog-content");
-  if (panel) panel.setAttribute("data-state", "open");
+  if (panel) {
+    panel.setAttribute("data-state", "open");
+    requestAnimationFrame(() => panel.focus({ preventScroll: true }));
+  }
 }
 
 function closeModal(id) {
   const bd = document.getElementById(id);
   if (!bd) return;
   bd.setAttribute("data-state", "closed");
+  bd.setAttribute("aria-hidden", "true");
+  bd.setAttribute("inert", "");
   const panel = bd.querySelector(".tone-dialog-content");
   if (panel) panel.setAttribute("data-state", "closed");
   if (id === "guideBackdrop") stopGuidePolling();
+  const prev = modalReturnFocus.get(id);
+  modalReturnFocus.delete(id);
+  if (prev && prev.isConnected) prev.focus({ preventScroll: true });
 }
 
 document.addEventListener("keydown", ev => {
@@ -2310,8 +2329,8 @@ function openExportModal(kind, customPlan = null) {
   const plan = customPlan || buildCurrentPlan();
   document.getElementById("modalTitle").textContent = kind === "commands" ? t("dockCmd") : t("dockAi");
   document.getElementById("modalDesc").textContent = kind === "commands"
-    ? (appState.lang === "en" ? "Cross-platform Python CLI (works on Windows, macOS, and Linux)." : "跨平台命令（Windows / macOS / Linux 通用，支持原子一键回滚）。")
-    : (appState.lang === "en" ? "Copy and paste to your AI coding assistant." : "复制发给你的 AI 助手直接执行。");
+    ? (appState.lang === "en" ? "Windows / macOS / Linux CLI with atomic rollback." : "Windows / macOS / Linux 通用命令，支持原子回滚。")
+    : (appState.lang === "en" ? "Copy to your AI assistant." : "复制给 AI 助手执行。");
   document.getElementById("modalCode").textContent = kind === "commands" ? generateShellCommands(plan) : generateAiPrompt(plan);
   openModal("modalBackdrop");
 }
@@ -2340,8 +2359,8 @@ async function handleAiHandoff(customPlan = null, customTitle = null) {
     if (!res.ok || !data.ok) throw new Error(data.error || "failed");
     document.getElementById("modalTitle").textContent = customTitle || (appState.lang === "en" ? "Plan Saved for AI" : "方案已提交给 AI");
     document.getElementById("modalDesc").textContent = appState.lang === "en"
-      ? "Saved to local-snapshots/approved-plan.json. Switch back to chat and let your AI agent run it."
-      : "已保存至 local-snapshots/approved-plan.json，切回对话让 AI 审校并执行即可。";
+      ? "Saved to local-snapshots/approved-plan.json."
+      : "已保存至 local-snapshots/approved-plan.json。";
     document.getElementById("modalCode").textContent = generateAiPrompt(plan);
     openModal("modalBackdrop");
   } catch (_) {
@@ -2418,22 +2437,43 @@ function openExecConfirm(plan) {
     }
   }
   logBox.textContent = summaryLines.join("\n");
+  const execCloseBtn = document.getElementById("execCloseBtn");
+  if (execCloseBtn) {
+    execCloseBtn.disabled = false;
+    execCloseBtn.classList.remove("hidden");
+  }
   document.getElementById("execFooter").innerHTML = `
-    <button type="button" class="tone-btn" data-variant="outline" data-size="sm" onclick="closeModal('execBackdrop')">${t("cancel")}</button>
+    <button type="button" class="tone-btn" data-variant="secondary" data-size="sm" onclick="closeModal('execBackdrop')">${t("cancel")}</button>
     <button type="button" class="tone-btn" data-variant="primary" data-size="sm" onclick="startLiveExecution()">${t("startRun")}</button>
   `;
   openModal("execBackdrop");
+}
+
+function setExecProgress(pct) {
+  const clamped = Math.max(0, Math.min(100, Math.round(pct)));
+  const fill = document.getElementById("execProgressFill");
+  const track = document.getElementById("execProgressTrack");
+  if (fill) fill.style.width = `${clamped}%`;
+  if (track) track.setAttribute("aria-valuenow", String(clamped));
+}
+
+function setExecClosable(closable) {
+  const btn = document.getElementById("execCloseBtn");
+  if (!btn) return;
+  btn.disabled = !closable;
+  btn.classList.toggle("hidden", !closable);
 }
 
 async function startLiveExecution(endpoint = "/api/execute", bodyPayload = null) {
   const payload = { ...(bodyPayload || pendingExecPlan), serial: appState.activeSerial || "" };
   if (!payload) return;
   execRunning = true;
+  setExecClosable(false);
   document.getElementById("execTitle").textContent = t("execRunningTitle");
   document.getElementById("execDesc").textContent = t("execRunningDesc");
   document.getElementById("execProgressWrap").classList.remove("hidden");
   document.getElementById("execScorecardWrap").classList.add("hidden");
-  document.getElementById("execProgressFill").style.width = "6%";
+  setExecProgress(6);
   const logBox = document.getElementById("execLogBox");
   logBox.classList.remove("hidden");
   logBox.textContent = "";
@@ -2451,6 +2491,7 @@ async function startLiveExecution(endpoint = "/api/execute", bodyPayload = null)
     streamJob(data.jobId);
   } catch (err) {
     execRunning = false;
+    setExecClosable(true);
     logBox.textContent = String(err.message || err);
     document.getElementById("execFooter").innerHTML = `<button type="button" class="tone-btn" data-variant="primary" data-size="sm" onclick="closeModal('execBackdrop')">${t("done")}</button>`;
   }
@@ -2458,17 +2499,18 @@ async function startLiveExecution(endpoint = "/api/execute", bodyPayload = null)
 
 function streamJob(jobId) {
   const logBox = document.getElementById("execLogBox");
-  const fill = document.getElementById("execProgressFill");
   const es = new EventSource(`/api/jobs/${jobId}/stream`);
   es.onmessage = ev => {
     const msg = JSON.parse(ev.data);
-    if (typeof msg.pct === "number") fill.style.width = `${msg.pct}%`;
+    if (typeof msg.pct === "number") setExecProgress(msg.pct);
     if (msg.type === "log" && msg.line) {
       logBox.textContent += (logBox.textContent ? "\n" : "") + msg.line;
       logBox.scrollTop = logBox.scrollHeight;
     } else if (msg.type === "done") {
       es.close();
       execRunning = false;
+      setExecClosable(true);
+      setExecProgress(100);
       renderScorecard(msg.report);
       loadState(true);
     }
@@ -2476,6 +2518,7 @@ function streamJob(jobId) {
   es.onerror = () => {
     es.close();
     execRunning = false;
+    setExecClosable(true);
     document.getElementById("execFooter").innerHTML = `<button type="button" class="tone-btn" data-variant="primary" data-size="sm" onclick="closeModal('execBackdrop')">${t("done")}</button>`;
   };
 }
@@ -2504,24 +2547,32 @@ function renderScorecard(r) {
         <span class="score-lbl">${t("scCrash")} · ${r.durationSec}s</span>
       </div>
     </div>
-    ${rb ? `<div class="tile-meta" style="margin-bottom:var(--tone-space-3);">${t("scRollback", { f: escHtml(rb) })}</div>` : ""}
+    ${rb ? `<div class="tile-meta scorecard-rollback">${t("scRollback", { f: escHtml(rb) })}</div>` : ""}
   `;
   document.getElementById("execFooter").innerHTML = `
-    <button type="button" class="tone-btn" data-variant="outline" data-size="sm" onclick="downloadScorecardPng()">${iconSvg("download", "svg-ico svg-ico-xs")} ${t("savePng")}</button>
+    <button type="button" class="tone-btn" data-variant="secondary" data-size="sm" onclick="downloadScorecardPng()">${iconSvg("download", "svg-ico svg-ico-xs")} ${t("savePng")}</button>
     <button type="button" class="tone-btn" data-variant="primary" data-size="sm" onclick="closeModal('execBackdrop')">${t("done")}</button>
   `;
+}
+
+function resolveToneColor(cs, token, fallback) {
+  const val = cs.getPropertyValue(token).trim();
+  return val || fallback;
 }
 
 function downloadScorecardPng() {
   const r = appState.lastReport;
   if (!r) return;
   const cs = getComputedStyle(document.documentElement);
-  const bg = cs.getPropertyValue("--tone-bg").trim() || "#f7f7f5";
-  const surface = cs.getPropertyValue("--tone-bg-surface").trim() || "#ffffff";
-  const ink = cs.getPropertyValue("--tone-ink").trim() || "#1a1a17";
-  const muted = cs.getPropertyValue("--tone-ink-muted").trim() || "#504f4a";
-  const dangerCol = cs.getPropertyValue("--tone-danger").trim() || "#ce2d32";
-  const okCol = cs.getPropertyValue("--tone-success").trim() || "#1a7e64";
+  const bodyCs = getComputedStyle(document.body);
+  const bg = resolveToneColor(cs, "--tone-bg", bodyCs.backgroundColor);
+  const surface = resolveToneColor(cs, "--tone-bg-surface", bg);
+  const ink = resolveToneColor(cs, "--tone-ink", bodyCs.color);
+  const muted = resolveToneColor(cs, "--tone-ink-muted", ink);
+  const dangerCol = resolveToneColor(cs, "--tone-danger-ink", resolveToneColor(cs, "--tone-danger", ink));
+  const okCol = resolveToneColor(cs, "--tone-success-ink", resolveToneColor(cs, "--tone-success", ink));
+  const displayFont = cs.getPropertyValue("--tone-font-display").trim() || bodyCs.fontFamily;
+  const sansFont = cs.getPropertyValue("--tone-font-sans").trim() || bodyCs.fontFamily;
 
   const c = document.createElement("canvas");
   c.width = 1080;
@@ -2531,11 +2582,11 @@ function downloadScorecardPng() {
   ctx.fillRect(0, 0, c.width, c.height);
 
   ctx.fillStyle = ink;
-  ctx.font = "600 44px -apple-system, BlinkMacSystemFont, sans-serif";
+  ctx.font = `600 44px ${displayFont}`;
   ctx.fillText(r.deviceModel || "CleanYourDroid", 64, 118);
 
   ctx.fillStyle = muted;
-  ctx.font = "500 22px -apple-system, BlinkMacSystemFont, sans-serif";
+  ctx.font = `500 22px ${sansFont}`;
   const osTxt = r.osDisplay || (r.osVersion ? `ColorOS ${r.osVersion}` : "Android");
   ctx.fillText(`CleanYourDroid · ${osTxt} · ${r.timestamp || ""}`, 64, 162);
 
@@ -2553,20 +2604,20 @@ function downloadScorecardPng() {
     ctx.roundRect(x, y, 300, 230, 20);
     ctx.fill();
     ctx.fillStyle = col;
-    ctx.font = "600 50px -apple-system, BlinkMacSystemFont, sans-serif";
+    ctx.font = `600 50px ${displayFont}`;
     ctx.fillText(val, x + 28, y + 96);
     ctx.fillStyle = ink;
-    ctx.font = "600 22px -apple-system, BlinkMacSystemFont, sans-serif";
+    ctx.font = `600 22px ${sansFont}`;
     ctx.fillText(lbl, x + 28, y + 148);
     ctx.fillStyle = muted;
-    ctx.font = "400 18px -apple-system, BlinkMacSystemFont, sans-serif";
+    ctx.font = `400 18px ${sansFont}`;
     ctx.fillText(sub, x + 28, y + 184);
   });
 
   ctx.fillStyle = ink;
   ctx.fillRect(64, 514, 36, 4);
   ctx.fillStyle = muted;
-  ctx.font = "500 18px -apple-system, BlinkMacSystemFont, sans-serif";
+  ctx.font = `500 18px ${sansFont}`;
   ctx.fillText("CleanYourDroid · 100% Reversible Cross-Platform Android Optimization", 114, 522);
 
   const a = document.createElement("a");
@@ -2581,7 +2632,7 @@ function openConfirm(title, desc, fn, destructive = false) {
   document.getElementById("confirmTitle").textContent = title;
   document.getElementById("confirmDesc").textContent = desc;
   document.getElementById("confirmFooter").innerHTML = `
-    <button type="button" class="tone-btn" data-variant="outline" data-size="sm" onclick="closeModal('confirmBackdrop')">${t("cancel")}</button>
+    <button type="button" class="tone-btn" data-variant="secondary" data-size="sm" onclick="closeModal('confirmBackdrop')">${t("cancel")}</button>
     <button type="button" class="tone-btn" data-variant="${destructive ? "destructive" : "primary"}" data-size="sm" onclick="runConfirmed()">${t("confirm")}</button>
   `;
   openModal("confirmBackdrop");
@@ -2816,8 +2867,8 @@ function renderGuideContent() {
       </ul>
       ${connected ? `
         <div class="guide-actions-row">
-          <button type="button" class="tone-btn" data-variant="outline" data-size="sm" onclick="openDeviceSettings('locale')">${t("guideS1Btn")}</button>
-          <button type="button" class="tone-btn" data-variant="outline" data-size="sm" onclick="openDeviceSettings('developer')">${t("guideS2Btn")}</button>
+          <button type="button" class="tone-btn" data-variant="secondary" data-size="sm" onclick="openDeviceSettings('locale')">${t("guideS1Btn")}</button>
+          <button type="button" class="tone-btn" data-variant="secondary" data-size="sm" onclick="openDeviceSettings('developer')">${t("guideS2Btn")}</button>
         </div>
       ` : ""}
       <div class="guide-img-grid">
@@ -2835,7 +2886,7 @@ function renderGuideContent() {
     <div class="guide-footer-bar">
       ${pollingHtml}
       <div class="guide-footer-actions">
-        <button type="button" class="tone-btn" data-variant="outline" data-size="sm" onclick="recheckGuideStatus()">${iconSvg("refresh", "svg-ico svg-ico-xs")} ${t("guideRecheck")}</button>
+        <button type="button" class="tone-btn" data-variant="secondary" data-size="sm" onclick="recheckGuideStatus()">${iconSvg("refresh", "svg-ico svg-ico-xs")} ${t("guideRecheck")}</button>
         <button type="button" class="tone-btn" data-variant="primary" data-size="sm" onclick="closeModal('guideBackdrop')">${allReady ? t("guideAllReady") : t("done")}</button>
       </div>
     </div>
@@ -2944,10 +2995,31 @@ async function runThirdPartyAction(pkg, action, name) {
   }
 }
 
+function bindImeSafeInput(id, onValue) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  let composing = false;
+  el.addEventListener("compositionstart", () => { composing = true; });
+  el.addEventListener("compositionend", ev => {
+    composing = false;
+    onValue(ev.target.value);
+  });
+  el.addEventListener("input", ev => {
+    if (composing || ev.isComposing) return;
+    onValue(ev.target.value);
+  });
+}
+
+function initSearchInputs() {
+  bindImeSafeInput("pkgSearchInput", setPkgQuery);
+  bindImeSafeInput("tpSearchInput", setTpQuery);
+}
+
 document.documentElement.lang = appState.lang === "en" ? "en" : "zh-CN";
 applyTheme(localStorage.getItem("opd-tone-theme") === "dark" ? "dark" : "light");
 initParallax();
 initApkDropzone();
+initSearchInputs();
 updateChassisClock();
 setInterval(updateChassisClock, 30000);
 loadState(false);
