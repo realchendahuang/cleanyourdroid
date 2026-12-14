@@ -106,18 +106,11 @@ html, body {
 
 .brand-title {
   font-family: var(--tone-font-display);
-  font-size: var(--tone-text-caption);
+  font-size: var(--tone-text-base);
   font-weight: var(--tone-weight-semibold);
   line-height: 1.2;
   color: var(--tone-ink);
   letter-spacing: var(--tone-tracking-heading, 0);
-}
-
-.brand-sub {
-  font-size: var(--tone-text-xs);
-  font-weight: var(--tone-weight-regular);
-  color: var(--tone-ink-muted);
-  line-height: 1.25;
 }
 
 /* Official ToneSidebarNav Surface & Motion Contract */
@@ -483,18 +476,6 @@ html, body {
   color: var(--tone-ink);
 }
 
-.score-subline {
-  margin: 0;
-  font-size: var(--tone-text-sm);
-  font-weight: var(--tone-weight-regular);
-  color: var(--tone-ink-muted);
-  line-height: 1.45;
-}
-
-.score-subline:empty {
-  display: none;
-}
-
 .hero-cta-row {
   display: flex;
   flex-wrap: wrap;
@@ -548,7 +529,7 @@ html, body {
   width: 100%;
   text-align: left;
   border-radius: var(--tone-radius-lg);
-  padding: var(--tone-space-4);
+  padding: var(--tone-space-3) var(--tone-space-4);
   display: flex;
   flex-direction: row;
   align-items: center;
@@ -582,25 +563,11 @@ html, body {
   min-width: 0;
 }
 
-.audit-card-info {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
-
 .audit-card-title {
   font-size: var(--tone-text-caption);
-  font-weight: var(--tone-weight-semibold);
+  font-weight: var(--tone-weight-medium);
   color: var(--tone-ink);
   line-height: 1.3;
-}
-
-.audit-card-desc {
-  font-size: var(--tone-text-sm);
-  font-weight: var(--tone-weight-regular);
-  color: var(--tone-ink-muted);
-  line-height: 1.35;
 }
 
 .audit-card-right {
@@ -1562,6 +1529,7 @@ html, body {
 .switch-top { display: flex; align-items: center; justify-content: space-between; gap: var(--tone-space-2); }
 .tile-title { display: flex; flex-wrap: wrap; align-items: center; gap: var(--tone-space-2); font-size: var(--tone-text-caption); font-weight: var(--tone-weight-medium); color: var(--tone-ink); }
 .tile-meta { font-size: var(--tone-text-xs); font-weight: var(--tone-weight-regular); color: var(--tone-ink-muted); margin-top: 2px; }
+.tile-meta:empty { display: none; }
 
 /* APK Dropzone (.tone-card) */
 .apk-dropzone {

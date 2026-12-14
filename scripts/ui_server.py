@@ -819,6 +819,16 @@ def make_handler(port: int, default_serial: str | None, wait_event: threading.Ev
     threading.Thread(target=lambda: get_state(refresh=True), daemon=True).start()
 
     class CompanionHandler(SimpleHTTPRequestHandler):
+        extensions_map = {
+            **SimpleHTTPRequestHandler.extensions_map,
+            ".woff2": "font/woff2",
+            ".svg": "image/svg+xml",
+            ".ico": "image/x-icon",
+            ".webmanifest": "application/manifest+json",
+            ".css": "text/css; charset=utf-8",
+            ".js": "application/javascript; charset=utf-8",
+        }
+
         def __init__(self, *args, **kwargs):
             super().__init__(*args, directory=str(WEB_DIR), **kwargs)
 

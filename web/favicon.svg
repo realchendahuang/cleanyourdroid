@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" fill="none" role="img" aria-label="CleanYourDroid">
+  <rect x="2" y="2" width="124" height="124" rx="28" fill="#1A1A17"/>
+  <path d="M44 24H59L90 55V94A10 10 0 0 1 80 104H44A10 10 0 0 1 34 94V34A10 10 0 0 1 44 24Z" fill="#FFFFFF"/>
+  <path d="M70 24H84A10 10 0 0 1 94 34V48A1.5 1.5 0 0 1 91.44 49.06L68.94 26.56A1.5 1.5 0 0 1 70 24Z" fill="#CC3A1D"/>
+</svg>

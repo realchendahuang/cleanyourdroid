@@ -875,9 +875,8 @@ function selectRecommendedApps() {
 // Render Chrome & Views
 // =========================================================================
 function renderChromeLabels() {
-  document.title = `${t("brand")} · ${t("brandSub")}`;
+  document.title = t("brand");
   document.getElementById("brandTitle").textContent = t("brand");
-  document.getElementById("brandSub").textContent = t("brandSub");
   document.getElementById("langBtn").textContent = appState.lang === "zh" ? "EN" : "中文";
   document.getElementById("refreshLabel").textContent = t("refresh");
 
@@ -1290,50 +1289,39 @@ function renderOverview() {
   const disabledCnt = connected ? (d.counts.disabled ?? 0) : 0;
   const shieldCnt = (appState.catalog.redline || []).length + (connected ? (d.dynamicGuards || []).length + (d.cellularGuards || []).length : 0);
 
-  // Score Ring & Verdict Copy
+  // Score Ring & Headline (Zero redundant subline)
   const ringEl = document.getElementById("healthScoreRing");
   const numEl = document.getElementById("healthScoreNum");
   const hlEl = document.getElementById("healthHeadline");
-  const subEl = document.getElementById("healthSubline");
   if (ringEl) ringEl.setAttribute("data-tone", health.gradeTone);
   if (numEl && !appState.scanning) numEl.textContent = String(health.score);
   if (!appState.scanning) animateRing("healthScoreRing", health.score, 58);
 
-  if (hlEl && subEl && !appState.scanning) {
+  if (hlEl && !appState.scanning) {
     if (health.isDemo) {
       hlEl.textContent = t("scoreDemoHeadline", { n: health.issueCount });
-      subEl.textContent = t("scoreDemoSub");
     } else if (health.issueCount === 0 && health.score >= 92) {
       hlEl.textContent = t("scoreOptimal");
-      subEl.textContent = t("scoreOptimalSub");
     } else {
       hlEl.textContent = health.score >= 78
         ? t("scoreGood", { n: health.issueCount })
         : t("scoreNeedsFix", { n: health.issueCount });
-      subEl.textContent = t("scoreLiveSub", { target: health.targetScore });
     }
   }
 
-  // Plain Metadata Strip inside Score Hero
+  // Plain Metadata Strip inside Score Hero (Pure facts, zero duplicate CTA links)
   const statusSegs = [];
   if (connected) {
     const model = d.props.market_name || `${d.props.brand || ""} ${d.props.model || ""}`.trim();
     statusSegs.push(`<span class="tone-plain-badge"><span class="tone-plain-dot" data-tone="success"></span>${escHtml(model)}</span>`);
     statusSegs.push(`<span>${escHtml(osVer)}</span>`);
-    if (permUnlocked) {
-      statusSegs.push(`<span class="tone-plain-badge" data-muted="true">${t("permUnlocked")}</span>`);
-    } else {
+    if (!permUnlocked) {
       statusSegs.push(`<button type="button" class="tone-plain-badge tone-plain-link" onclick="openGuideModal()"><span class="tone-plain-dot" data-tone="warning"></span>${t("permLockedAction")}</button>`);
     }
     if (d.hasCellular) statusSegs.push(`<span class="tone-plain-badge" data-muted="true">${t("cellularBadge")}</span>`);
   } else {
-    const connStatus = (d && d.connectionStatus) || "no-device";
     statusSegs.push(`<span class="tone-plain-badge" data-muted="true"><span class="tone-plain-dot" data-tone="neutral"></span>${t("heroDemo")}</span>`);
     statusSegs.push(`<span>${escHtml(osVer)}</span>`);
-    const promptKey = connStatus === "unauthorized"
-      ? "heroUnauthAction"
-      : (connStatus === "adb-missing" ? "heroAdbMissing" : "heroNeedSetup");
-    statusSegs.push(`<button type="button" class="tone-plain-badge tone-plain-link" onclick="openGuideModal()"><span class="tone-plain-dot" data-tone="warning"></span>${t(promptKey)}</button>`);
   }
   const statusRow = document.getElementById("heroStatusRow");
   if (statusRow) statusRow.innerHTML = statusSegs.join('<span class="meta-sep" aria-hidden="true">/</span>');
@@ -1368,20 +1356,13 @@ function renderOverview() {
     }
   }
 
-  // Inline Core Protection Shield Counter
-  const shieldBadge = document.getElementById("shieldInlineBadge");
-  if (shieldBadge) {
-    shieldBadge.innerHTML = `${iconSvg("shield-check", "svg-ico svg-ico-xs")} ${t("shieldChip", { n: shieldCnt })}`;
-  }
-
-  // 4 Interactive Checkup Breakdown Cards (Official .tone-card + Monochrome Icon + .tone-badge)
+  // 4 Interactive Checkup Breakdown Cards (Zero duplicate explanatory microcopy)
   const auditCards = [
     {
       view: "clean",
       scroll: "",
       icon: "broom",
       title: t("auditCleanTitle"),
-      desc: health.pendingBloat > 0 ? t("auditCleanIssue", { n: health.pendingBloat }) : t("auditCleanOk"),
       variant: health.pendingBloat > 0 ? "warning" : "success",
       badge: health.pendingBloat > 0 ? t("auditCleanBadgeIssue", { n: health.pendingBloat }) : t("auditCleanBadgeOk")
     },
@@ -1390,7 +1371,6 @@ function renderOverview() {
       scroll: "",
       icon: "zap",
       title: t("auditBoostTitle"),
-      desc: health.pendingTweaks > 0 ? t("auditBoostIssue", { n: health.pendingTweaks }) : t("auditBoostOk"),
       variant: health.pendingTweaks > 0 ? "warning" : "success",
       badge: health.pendingTweaks > 0 ? t("auditBoostBadgeIssue", { n: health.pendingTweaks }) : t("auditBoostBadgeOk")
     },
@@ -1399,7 +1379,6 @@ function renderOverview() {
       scroll: health.hasQuickApps ? "quickAppSection" : "",
       icon: "shield-ban",
       title: t("auditQaTitle"),
-      desc: health.pendingQa > 0 ? t("auditQaIssue", { n: health.pendingQa }) : t("auditQaOk"),
       variant: health.pendingQa > 0 ? "warning" : "success",
       badge: health.pendingQa > 0 ? t("auditQaBadgeIssue", { n: health.pendingQa }) : t("auditQaBadgeOk")
     },
@@ -1408,11 +1387,6 @@ function renderOverview() {
       scroll: "",
       icon: "package",
       title: t("auditAppsTitle"),
-      desc: health.isDemo
-        ? t("auditAppsDemo")
-        : (health.leftoverApks > 0
-          ? t("auditAppsApks", { n: health.leftoverApks, mb: health.apkSizeMb, tp: health.tpCount })
-          : t("auditAppsLive", { tp: health.tpCount })),
       variant: health.leftoverApks > 0 ? "warning" : "neutral",
       badge: health.leftoverApks > 0
         ? t("auditAppsBadgeApks", { n: health.leftoverApks })
@@ -1426,10 +1400,7 @@ function renderOverview() {
       <button type="button" class="tone-card audit-card tone-focus" onclick="switchView('${c.view}', '${c.scroll}')">
         <div class="audit-card-left">
           <div class="icon-box">${iconSvg(c.icon)}</div>
-          <div class="audit-card-info">
-            <div class="audit-card-title">${escHtml(c.title)}</div>
-            <div class="audit-card-desc tone-tabular">${escHtml(c.desc)}</div>
-          </div>
+          <span class="audit-card-title">${escHtml(c.title)}</span>
         </div>
         <div class="audit-card-right">
           <span class="tone-badge tone-tabular" data-variant="${c.variant}">
@@ -1877,7 +1848,6 @@ function renderApps() {
         <div class="tile-title">
           ${escHtml(pick(app, "name", "nameEn"))}
           ${recBadge(app.recommended)}
-          <span class="tile-cat">${escHtml(pick(app, "category", "categoryEn"))}</span>
           ${tipIcon(pick(app, "tip", "tipEn"))}
         </div>
       </div>
