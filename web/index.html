@@ -16,92 +16,91 @@
   <link rel="stylesheet" href="./fonts/tone-fonts.css?v=1" />
   <link rel="stylesheet" href="./fonts/tone-fonts-cjk-misans.css?v=1" />
   <link rel="stylesheet" href="./tone.css?v=4" />
-  <link rel="stylesheet" href="./app.css?v=6" />
+  <link rel="stylesheet" href="./app.css?v=8" />
 </head>
 <body>
   <div class="app-shell">
-    <!-- Left Sidebar: Tone UI v12.0 Persistent Workspace Rail -->
+    <!-- Left Sidebar: Exact ToneNote Flat Vertical Rail (Zero Pills, Zero Nested Cards) -->
     <aside class="app-sidebar tone-vt-persist-sidebar" aria-label="Primary Modules">
       <div class="sidebar-top">
         <button type="button" class="brand-group tone-focus" onclick="switchView('overview')">
           <span class="brand-mark tone-corner-squircle" aria-hidden="true">
-            <img class="brand-logo" src="./assets/logo.svg" alt="CleanYourDroid" width="28" height="28" />
+            <img class="brand-logo" src="./assets/logo.svg" alt="CleanYourDroid" width="26" height="26" />
           </span>
-          <span class="brand-text-col">
-            <span class="brand-title" id="brandTitle">CleanYourDroid</span>
-          </span>
+          <span class="brand-title" id="brandTitle">CleanYourDroid</span>
         </button>
       </div>
 
       <nav class="sidebar-nav tone-no-scrollbar" role="tablist" aria-orientation="vertical">
         <button id="nav-overview" type="button" class="side-nav-btn tone-focus" role="tab" aria-selected="true" data-active="true" onclick="switchView('overview')">
           <span class="side-nav-left" id="navLabelOverview"></span>
-          <span class="side-nav-badge tone-tabular" id="navBadgeOverview"></span>
+          <span class="side-nav-count tone-tabular" id="navBadgeOverview"></span>
         </button>
         <button id="nav-clean" type="button" class="side-nav-btn tone-focus" role="tab" aria-selected="false" data-active="false" onclick="switchView('clean')">
           <span class="side-nav-left" id="navLabelClean"></span>
-          <span class="side-nav-badge tone-tabular" id="navBadgeClean"></span>
+          <span class="side-nav-count tone-tabular" id="navBadgeClean"></span>
         </button>
         <button id="nav-boost" type="button" class="side-nav-btn tone-focus" role="tab" aria-selected="false" data-active="false" onclick="switchView('boost')">
           <span class="side-nav-left" id="navLabelBoost"></span>
-          <span class="side-nav-badge tone-tabular" id="navBadgeBoost"></span>
+          <span class="side-nav-count tone-tabular" id="navBadgeBoost"></span>
         </button>
         <button id="nav-apps" type="button" class="side-nav-btn tone-focus" role="tab" aria-selected="false" data-active="false" onclick="switchView('apps')">
           <span class="side-nav-left" id="navLabelApps"></span>
-          <span class="side-nav-badge tone-tabular" id="navBadgeApps"></span>
+          <span class="side-nav-count tone-tabular" id="navBadgeApps"></span>
         </button>
         <button id="nav-tools" type="button" class="side-nav-btn tone-focus" role="tab" aria-selected="false" data-active="false" onclick="switchView('tools')">
           <span class="side-nav-left" id="navLabelTools"></span>
-          <span class="side-nav-badge tone-tabular" id="navBadgeTools"></span>
+          <span class="side-nav-count tone-tabular" id="navBadgeTools"></span>
         </button>
       </nav>
 
-      <!-- Bottom Device Status Surface -->
-      <div class="sidebar-footer">
-        <div class="sidebar-device-card tone-card" id="sidebarDeviceCard">
-          <div class="sdc-head">
-            <span class="tone-plain-badge" id="modeBadge" data-muted="true">
-              <span id="modeDot" class="tone-plain-dot" data-tone="neutral"></span>
-              <span id="modeText">连接中</span>
-            </span>
-            <span class="sdc-bat tone-tabular" id="sidebarBat">--</span>
-          </div>
-          <div class="sdc-model" id="sidebarModel">OPPO Pad Mini</div>
-          <div class="sdc-os" id="sidebarOs">ColorOS V17.0.0</div>
-          <select id="deviceSelect" class="tone-input device-select hidden" aria-label="Target ADB Device" onchange="switchDeviceSerial(this.value)"></select>
-          <button id="setupGuideBtn" type="button" class="tone-btn sdc-guide-btn hidden" data-variant="outline" data-size="xs" onclick="openGuideModal()"></button>
+      <!-- Quiet Flat Device Footer (Hairline Divider Only, Zero Card Nesting) -->
+      <div class="sidebar-footer" id="sidebarDeviceCard">
+        <div class="sdc-row">
+          <span class="sdc-model-wrap">
+            <span id="modeDot" class="status-dot-sm" data-tone="neutral"></span>
+            <span class="sdc-model" id="sidebarModel">OPPO Pad Mini</span>
+          </span>
+          <span class="sdc-bat tone-tabular" id="sidebarBat"></span>
         </div>
+        <div class="sdc-os" id="sidebarOs">ColorOS V17.0.0</div>
+        <select id="deviceSelect" class="tone-input device-select hidden" aria-label="Target ADB Device" onchange="switchDeviceSerial(this.value)"></select>
+        <button id="setupGuideBtn" type="button" class="tone-btn sdc-guide-btn hidden" data-variant="outline" data-size="sm" onclick="openGuideModal()"></button>
       </div>
     </aside>
 
-    <!-- Right Main Workspace -->
+    <!-- Right Workspace Column -->
     <div class="app-main">
-      <!-- Sticky Pure-CSS Substrate Overlay Glass Header -->
+      <!-- ToneNote Minimalist Sticky Command Header -->
       <header class="app-topbar tone-glass-bar tone-vt-persist-header">
         <div class="topbar-left">
-          <h1 class="topbar-title" id="viewTitle">全面体检</h1>
-          <span class="tone-badge tone-tabular" id="topbarMetaBadge" data-variant="neutral"></span>
+          <span class="topbar-status" id="topbarStatus"></span>
         </div>
         <div class="topbar-actions">
-          <button id="topbarGuideBtn" type="button" class="tone-btn hidden" data-variant="outline" data-size="sm" onclick="openGuideModal()"></button>
-          <button id="refreshBtn" type="button" class="tone-btn hidden" data-variant="ghost" data-size="sm" onclick="runSmartScan()">
-            <svg class="svg-ico svg-ico-sm" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.64-6.36"></path><polyline points="21 3 21 9 15 9"></polyline></svg>
-            <span id="refreshLabel">重新体检</span>
+          <button id="topbarGuideBtn" type="button" class="tone-btn hidden" data-variant="ghost" data-size="sm" onclick="openGuideModal()"></button>
+          <button id="refreshBtn" type="button" class="tone-btn hidden" data-variant="ghost" data-size="icon-sm" onclick="runSmartScan()" aria-label="Rescan">
+            <svg class="svg-ico" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.64-6.36"></path><polyline points="21 3 21 9 15 9"></polyline></svg>
           </button>
-          <button id="langBtn" type="button" class="tone-btn" data-variant="ghost" data-size="sm" onclick="toggleLang()">EN</button>
-          <button type="button" class="tone-btn" data-variant="ghost" data-size="sm" onclick="toggleTheme()" aria-label="Theme">
-            <svg id="themeIcon" class="svg-ico svg-ico-sm" viewBox="0 0 24 24"></svg>
-            <span id="themeLabel">深色</span>
+          <div class="lang-switch" role="group" aria-label="Language">
+            <button id="langEnBtn" type="button" class="lang-opt tone-focus" data-active="false" onclick="setLang('en')">EN</button>
+            <span class="lang-slash" aria-hidden="true">/</span>
+            <button id="langZhBtn" type="button" class="lang-opt tone-focus" data-active="true" onclick="setLang('zh')">中文</button>
+          </div>
+          <button id="themeToggleBtn" type="button" class="tone-btn" data-variant="ghost" data-size="icon-sm" onclick="toggleTheme()" aria-label="Theme">
+            <svg id="themeIcon" class="svg-ico" viewBox="0 0 24 24"></svg>
           </button>
+          <button id="topbarAiBtn" type="button" class="tone-btn" data-variant="primary" data-size="sm" onclick="handleSmartAiAction()"></button>
         </div>
       </header>
 
-      <!-- Main Content Well (Radix Sand Warm-Alabaster Lifting Crisp White Cards) -->
+      <!-- Main Editorial Canvas -->
       <main class="app-canvas tone-vt-main tone-scrollbar" id="appCanvas">
 
-        <!-- VIEW 1: 全面体检 (Health Check & Smart Score Dashboard) -->
+        <!-- VIEW 1: 全面体检 -->
         <section id="view-overview" class="module-view tab-panel-anim">
-          <div class="score-hero-card tone-card">
+          <h1 class="page-h1" id="h1Overview">全面体检</h1>
+
+          <div class="score-hero">
             <div class="score-hero-left">
               <div class="score-ring-box">
                 <svg class="score-ring-svg" viewBox="0 0 140 140" aria-hidden="true">
@@ -115,17 +114,15 @@
               </div>
 
               <div class="score-hero-copy">
-                <div class="hero-meta-strip" id="heroStatusRow"></div>
                 <h2 class="score-headline" id="healthHeadline">正在体检</h2>
                 <div class="hero-cta-row">
                   <button id="smartFixBtn" type="button" class="tone-btn" data-variant="primary" data-size="md" onclick="handleSmartPrimaryAction()"></button>
                   <button id="smartScanBtn" type="button" class="tone-btn" data-variant="outline" data-size="md" onclick="handleSmartSecondaryAction()"></button>
-                  <button id="smartAiBtn" type="button" class="tone-btn" data-variant="ghost" data-size="md" onclick="handleSmartAiAction()"></button>
                 </div>
               </div>
             </div>
 
-            <!-- Compact Adaptive Pure Front-Facing CNC Hardware Chassis -->
+            <!-- Clean Compact Pure Front-Facing Hardware Silhouette -->
             <div class="score-hero-stage" id="heroStage">
               <div class="mockup-tilt" id="mockupTilt">
                 <div id="deviceChassis" class="device-chassis" data-form="tablet-land">
@@ -144,13 +141,11 @@
                             <span id="screenSbSignal" class="screen-sb-signal hidden" aria-hidden="true">
                               <svg class="svg-ico svg-ico-xs" viewBox="0 0 24 24"><path d="M4 18h2v2H4zm4-3h2v5H8zm4-4h2v9h-2zm4-5h2v14h-2z" fill="currentColor" stroke="none"></path></svg>
                             </span>
-                            <svg class="svg-ico svg-ico-xs" viewBox="0 0 24 24"><path d="M5 12.55a11 11 0 0 1 14.08 0"></path><path d="M8.53 16.11a6 6 0 0 1 6.95 0"></path><line x1="12" y1="20" x2="12.01" y2="20"></line></svg>
                             <span id="screenSbBat">100%</span>
                           </span>
                         </div>
                         <div class="screen-center-clock">
                           <div class="screen-clock-time tone-tabular" id="screenClockTime">20:30</div>
-                          <div class="screen-clock-sub" id="screenClockSub">OPPO Pad Mini · ColorOS V17.0.0</div>
                         </div>
                         <div class="screen-home-bar" aria-hidden="true"></div>
                       </div>
@@ -164,45 +159,40 @@
                 </div>
               </div>
               <div class="stage-mini-bar">
-                <button id="demoFormBtn" type="button" class="tone-btn hidden" data-variant="ghost" data-size="xs" onclick="cycleDemoFormFactor()"></button>
-                <button id="rotateChassisBtn" type="button" class="tone-btn" data-variant="ghost" data-size="xs" onclick="toggleChassisOrientation()"></button>
-                <button id="screenSyncBtn" type="button" class="tone-btn hidden" data-variant="ghost" data-size="xs" onclick="toggleScreenSync()"></button>
+                <button id="demoFormBtn" type="button" class="tone-btn hidden" data-variant="ghost" data-size="sm" onclick="cycleDemoFormFactor()"></button>
+                <button id="rotateChassisBtn" type="button" class="tone-btn" data-variant="ghost" data-size="sm" onclick="toggleChassisOrientation()"></button>
+                <button id="screenSyncBtn" type="button" class="tone-btn hidden" data-variant="ghost" data-size="sm" onclick="toggleScreenSync()"></button>
               </div>
             </div>
           </div>
 
-          <!-- 4 Interactive Health Checkup Dimensions -->
-          <div class="section-bar">
-            <h2 class="section-heading" id="hAuditItems">体检明细</h2>
-          </div>
+          <h2 class="section-heading" id="hAuditItems">体检明细</h2>
           <div class="audit-grid" id="auditGrid"></div>
 
-          <!-- 4 Live Hardware Telemetry Cards -->
-          <div class="section-bar">
-            <h2 class="section-heading" id="hHardwareMetrics">硬件状态</h2>
-            <div class="hero-spec-line tone-tabular" id="heroSpecPills"></div>
-          </div>
+          <h2 class="section-heading" id="hHardwareMetrics">硬件状态</h2>
           <div class="metrics-row" id="heroMetrics"></div>
         </section>
 
-        <!-- VIEW 2: 垃圾清理 (System Bloat, Preloads, Quick Apps & Space Trim) -->
+        <!-- VIEW 2: 垃圾清理 -->
         <section id="view-clean" class="module-view hidden">
-          <div class="section-bar first">
-            <h2 class="section-heading" id="hPresets"></h2>
+          <div class="page-head-row">
+            <h1 class="page-h1" id="h1Clean">垃圾清理</h1>
             <div class="section-tools">
               <input id="importJsonInput" type="file" accept=".json,application/json" class="hidden" onchange="handleImportProfile(this)" />
-              <button id="importProfileBtn" type="button" class="tone-btn" data-variant="ghost" data-size="xs" onclick="document.getElementById('importJsonInput').click()"></button>
-              <button id="exportProfileBtn" type="button" class="tone-btn" data-variant="ghost" data-size="xs" onclick="exportProfileJson()"></button>
-              <button id="clearCleanBtn" type="button" class="tone-btn" data-variant="ghost" data-size="xs" onclick="clearCleanSelection()"></button>
+              <button id="importProfileBtn" type="button" class="tone-btn" data-variant="ghost" data-size="sm" onclick="document.getElementById('importJsonInput').click()"></button>
+              <button id="exportProfileBtn" type="button" class="tone-btn" data-variant="ghost" data-size="sm" onclick="exportProfileJson()"></button>
+              <button id="clearCleanBtn" type="button" class="tone-btn" data-variant="ghost" data-size="sm" onclick="clearCleanSelection()"></button>
             </div>
           </div>
+
+          <h2 class="section-heading first" id="hPresets"></h2>
           <div class="grid-3" id="presetGrid"></div>
 
           <div class="section-bar">
-            <h2 class="section-heading" id="hModules"></h2>
+            <h2 class="section-heading inline" id="hModules"></h2>
             <div class="section-tools">
               <div class="inline-search">
-                <svg class="svg-ico svg-ico-xs" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                <svg class="svg-ico svg-ico-sm" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
                 <input id="pkgSearchInput" type="search" class="tone-input inline-search-input" oninput="setPkgQuery(this.value)" />
               </div>
               <div class="tone-segmented" id="pkgFilterPills" role="radiogroup"></div>
@@ -212,146 +202,125 @@
 
           <div id="removableSection">
             <div class="section-bar">
-              <h2 class="section-heading" id="hRemovable"></h2>
-              <div class="section-tools">
-                <span id="removableTipWrap"></span>
-                <button id="selectRecRemovableBtn" type="button" class="tone-btn" data-variant="ghost" data-size="xs" onclick="selectRecommendedRemovable()"></button>
-              </div>
+              <h2 class="section-heading inline" id="hRemovable"></h2>
+              <button id="selectRecRemovableBtn" type="button" class="tone-btn" data-variant="ghost" data-size="sm" onclick="selectRecommendedRemovable()"></button>
             </div>
-            <div class="tone-card standalone-chip-card">
+            <div class="flat-panel">
               <div class="chip-grid" id="removableChipGrid"></div>
             </div>
           </div>
 
           <div id="quickAppSection" class="hidden">
             <div class="section-bar">
-              <h2 class="section-heading" id="hQuickApp"></h2>
+              <h2 class="section-heading inline" id="hQuickApp"></h2>
               <div class="section-tools">
-                <span id="quickAppTipWrap"></span>
-                <button id="qaSafeBtn" type="button" class="tone-btn" data-variant="outline" data-size="xs" onclick="runToolDirect('quickapp-off')"></button>
-                <button id="qaAllBtn" type="button" class="tone-btn" data-variant="ghost" data-size="xs" onclick="runToolDirect('quickapp-off-all')"></button>
-                <button id="qaRestoreBtn" type="button" class="tone-btn" data-variant="ghost" data-size="xs" onclick="runToolDirect('quickapp-on')"></button>
+                <button id="qaSafeBtn" type="button" class="tone-btn" data-variant="outline" data-size="sm" onclick="runToolDirect('quickapp-off')"></button>
+                <button id="qaAllBtn" type="button" class="tone-btn" data-variant="ghost" data-size="sm" onclick="runToolDirect('quickapp-off-all')"></button>
+                <button id="qaRestoreBtn" type="button" class="tone-btn" data-variant="ghost" data-size="sm" onclick="runToolDirect('quickapp-on')"></button>
               </div>
             </div>
-            <div class="tone-card list-panel" id="quickAppList"></div>
+            <div class="flat-list" id="quickAppList"></div>
           </div>
 
-          <div class="section-bar">
-            <h2 class="section-heading" id="hCleanup"></h2>
-          </div>
+          <h2 class="section-heading" id="hCleanup"></h2>
           <div class="grid-3" id="cleanupGrid"></div>
 
-          <!-- Module-Scoped Floating Overlay Glass Action Bar -->
+          <!-- Module-Scoped Floating Glass Bar -->
           <div class="module-action-bar tone-glass-floating" id="cleanActionBar">
             <div class="dock-summary tone-tabular" id="cleanBarSummary"></div>
             <div class="dock-actions">
               <button id="cleanCmdBtn" type="button" class="tone-btn" data-variant="outline" data-size="sm" onclick="openExportModal('commands', buildScopedPlan('clean'))"></button>
-              <button id="cleanAiBtn" type="button" class="tone-btn" data-variant="outline" data-size="sm" onclick="handleAiHandoff(buildScopedPlan('clean'))"></button>
               <button id="cleanRunBtn" type="button" class="tone-btn" data-variant="primary" data-size="md" onclick="handleScopedRun('clean')"></button>
             </div>
           </div>
         </section>
 
-        <!-- VIEW 3: 提速与隐私 (Speed, Privacy, Display & Network Boost) -->
+        <!-- VIEW 3: 提速与隐私 -->
         <section id="view-boost" class="module-view hidden">
-          <div class="section-bar first">
-            <h2 class="section-heading" id="hTweaks"></h2>
+          <div class="page-head-row">
+            <h1 class="page-h1" id="h1Boost">提速与隐私</h1>
             <div class="section-tools">
-              <button id="selectRecTweaksBtn" type="button" class="tone-btn" data-variant="outline" data-size="xs" onclick="selectRecommendedTweaks()"></button>
-              <button id="clearBoostBtn" type="button" class="tone-btn" data-variant="ghost" data-size="xs" onclick="clearBoostSelection()"></button>
+              <button id="selectRecTweaksBtn" type="button" class="tone-btn" data-variant="outline" data-size="sm" onclick="selectRecommendedTweaks()"></button>
+              <button id="clearBoostBtn" type="button" class="tone-btn" data-variant="ghost" data-size="sm" onclick="clearBoostSelection()"></button>
             </div>
           </div>
+
+          <h2 class="section-heading first" id="hTweaks"></h2>
           <div class="grid-3" id="tweakGrid"></div>
 
           <div class="section-bar">
-            <h2 class="section-heading" id="hDpi"></h2>
-            <span id="dpiCurrentBadge" class="tone-plain-badge tone-tabular" data-muted="true"></span>
+            <h2 class="section-heading inline" id="hDpi"></h2>
+            <span id="dpiCurrentBadge" class="plain-meta tone-tabular"></span>
           </div>
           <div class="grid-3" id="dpiGrid"></div>
 
-          <div class="section-bar">
-            <h2 class="section-heading" id="hDns"></h2>
-          </div>
+          <h2 class="section-heading" id="hDns"></h2>
           <div class="grid-3" id="dnsGrid"></div>
 
-          <div class="section-bar">
-            <h2 class="section-heading" id="hGms"></h2>
-          </div>
+          <h2 class="section-heading" id="hGms"></h2>
           <div id="gmsBox"></div>
 
-          <!-- Module-Scoped Floating Overlay Glass Action Bar -->
+          <!-- Module-Scoped Floating Glass Bar -->
           <div class="module-action-bar tone-glass-floating" id="boostActionBar">
             <div class="dock-summary tone-tabular" id="boostBarSummary"></div>
             <div class="dock-actions">
               <button id="boostCmdBtn" type="button" class="tone-btn" data-variant="outline" data-size="sm" onclick="openExportModal('commands', buildScopedPlan('boost'))"></button>
-              <button id="boostAiBtn" type="button" class="tone-btn" data-variant="outline" data-size="sm" onclick="handleAiHandoff(buildScopedPlan('boost'))"></button>
               <button id="boostRunBtn" type="button" class="tone-btn" data-variant="primary" data-size="md" onclick="handleScopedRun('boost')"></button>
             </div>
           </div>
         </section>
 
-        <!-- VIEW 4: 应用管理 (APK Sideload, Third-Party Manager & Curated Store) -->
+        <!-- VIEW 4: 应用管理 -->
         <section id="view-apps" class="module-view hidden">
-          <div class="section-bar first">
-            <h2 class="section-heading" id="hApkDrop"></h2>
-          </div>
-          <div id="apkDropzone" class="tone-card apk-dropzone tone-focus" tabindex="0" role="button" data-drag="false" onclick="document.getElementById('apkFileInput').click()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();document.getElementById('apkFileInput').click();}">
+          <h1 class="page-h1" id="h1Apps">应用管理</h1>
+
+          <div id="apkDropzone" class="apk-dropzone tone-focus" tabindex="0" role="button" data-drag="false" onclick="document.getElementById('apkFileInput').click()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();document.getElementById('apkFileInput').click();}">
             <input id="apkFileInput" type="file" accept=".apk" class="hidden" onchange="handleApkFiles(this.files)" />
             <div class="apk-drop-left">
-              <div class="icon-box">
-                <svg class="svg-ico" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
-              </div>
-              <div>
-                <div class="tile-title" id="apkDropTitle"></div>
-                <div class="tile-meta" id="apkDropStatus"></div>
-              </div>
+              <svg class="svg-ico" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
+              <span class="tile-title" id="apkDropTitle"></span>
+              <span class="plain-meta" id="apkDropStatus"></span>
             </div>
             <button id="apkChooseBtn" type="button" class="tone-btn" data-variant="outline" data-size="sm" onclick="event.stopPropagation();document.getElementById('apkFileInput').click()"></button>
           </div>
 
           <div class="section-bar">
-            <h2 class="section-heading" id="hThirdParty"></h2>
-            <div class="section-tools">
-              <div class="inline-search">
-                <svg class="svg-ico svg-ico-xs" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
-                <input id="tpSearchInput" type="search" class="tone-input inline-search-input" oninput="setTpQuery(this.value)" />
-              </div>
+            <h2 class="section-heading inline" id="hThirdParty"></h2>
+            <div class="inline-search">
+              <svg class="svg-ico svg-ico-sm" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+              <input id="tpSearchInput" type="search" class="tone-input inline-search-input" oninput="setTpQuery(this.value)" />
             </div>
           </div>
-          <div class="tone-card list-panel" id="thirdPartyList"></div>
+          <div class="flat-list" id="thirdPartyList"></div>
 
           <div class="section-bar">
-            <h2 class="section-heading" id="hCuratedApps"></h2>
+            <h2 class="section-heading inline" id="hCuratedApps"></h2>
             <div class="section-tools">
-              <span id="appsTipWrap"></span>
-              <button id="selectRecAppsBtn" type="button" class="tone-btn" data-variant="ghost" data-size="xs" onclick="selectRecommendedApps()"></button>
-              <button id="installPickedAppsBtn" type="button" class="tone-btn hidden" data-variant="primary" data-size="xs" onclick="handleScopedRun('apps')"></button>
+              <button id="selectRecAppsBtn" type="button" class="tone-btn" data-variant="ghost" data-size="sm" onclick="selectRecommendedApps()"></button>
+              <button id="installPickedAppsBtn" type="button" class="tone-btn hidden" data-variant="primary" data-size="sm" onclick="handleScopedRun('apps')"></button>
             </div>
           </div>
           <div class="grid-3" id="appsGrid"></div>
         </section>
 
-        <!-- VIEW 5: 工具与恢复 (Toolbox, Snapshots & Safety Redline Shield) -->
+        <!-- VIEW 5: 工具与恢复 -->
         <section id="view-tools" class="module-view hidden">
-          <div class="section-bar first">
-            <h2 class="section-heading" id="hMaintTools"></h2>
-          </div>
+          <h1 class="page-h1" id="h1Tools">工具与恢复</h1>
+
+          <h2 class="section-heading first" id="hMaintTools"></h2>
           <div class="grid-2" id="toolsGrid"></div>
 
           <div class="section-bar">
-            <h2 class="section-heading" id="hSnapshots"></h2>
+            <h2 class="section-heading inline" id="hSnapshots"></h2>
             <div class="section-tools">
-              <button id="matchAuditBtn" type="button" class="tone-btn" data-variant="ghost" data-size="xs" onclick="openMatchAuditModal()"></button>
-              <button id="exportReportBtn" type="button" class="tone-btn" data-variant="ghost" data-size="xs" onclick="openDeviceReportModal()"></button>
-              <button id="newSnapBtn" type="button" class="tone-btn" data-variant="outline" data-size="xs" onclick="createManualSnapshot()"></button>
+              <button id="matchAuditBtn" type="button" class="tone-btn" data-variant="ghost" data-size="sm" onclick="openMatchAuditModal()"></button>
+              <button id="exportReportBtn" type="button" class="tone-btn" data-variant="ghost" data-size="sm" onclick="openDeviceReportModal()"></button>
+              <button id="newSnapBtn" type="button" class="tone-btn" data-variant="outline" data-size="sm" onclick="createManualSnapshot()"></button>
             </div>
           </div>
-          <div class="tone-card list-panel" id="snapshotTimeline"></div>
+          <div class="flat-list" id="snapshotTimeline"></div>
 
-          <div class="section-bar">
-            <h2 class="section-heading" id="hShield"></h2>
-          </div>
-          <div class="tone-card shield-box" id="shieldBox"></div>
+          <div class="shield-line" id="shieldBox"></div>
         </section>
       </main>
     </div>
@@ -414,7 +383,7 @@
   <div class="app-toast tone-glass-floating" id="toast" data-visible="false" role="status" aria-live="polite"></div>
   <div class="tip-popover tone-tooltip-content" id="tipPopover" data-visible="false" role="tooltip"></div>
 
-  <script src="./i18n.js?v=4"></script>
-  <script src="./app.js?v=4"></script>
+  <script src="./i18n.js?v=6"></script>
+  <script src="./app.js?v=6"></script>
 </body>
 </html>
