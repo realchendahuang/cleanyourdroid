@@ -1,0 +1,14 @@
+# [L1+ 推荐] ColorOS 17 防冻结白名单推广与上报组件（5 个）
+# 推荐动作：limit（appops 禁止后台 + standby-bucket restricted + force-stop）
+# 可选增强：对 com.nearme.instant.platform 可额外执行 suspend 防止被外部 App 拉起
+#
+# 实机验证结论（OPD2515 / ColorOS V17.0.0）：
+# - 这 5 个包执行 pm disable-user --user 0 会被系统静默弹回 new state: default；
+# - 执行 pm uninstall --user 0 会被 ColorOS 17 拒绝（only root can delete system app）；
+# - 使用 limit 模式（appops ignore + restricted bucket + force-stop）实测全部彻底退出内存，零崩溃。
+
+com.oplus.cosa                  # 应用增强服务（定时连 OPPO 服务器上报，常驻 ~121MB）
+com.oplus.gleanerservice        # 智慧数据感知（ColorOS 17 新增，19MB）
+com.nearme.instant.platform     # 快应用中心（83MB，推广跳转重灾区）
+com.nearme.instant.card         # 智慧服务框架 / 快应用卡片（22MB，常驻 ~98MB）
+com.heytap.openid               # OpenID 广告与设备追踪标识（常驻 ~102MB；限后台不影响欢太云盘）

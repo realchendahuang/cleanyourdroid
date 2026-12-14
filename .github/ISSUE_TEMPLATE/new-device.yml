@@ -1,0 +1,45 @@
+name: Verified Device Report / 新机型实测报告
+description: Submit an anonymized compatibility report for your Android phone or tablet (OPPO, OnePlus, realme, Xiaomi, Samsung, vivo, Honor, Pixel, etc.).
+title: "[Device] <Brand Model> (<OS Version>)"
+labels: ["device-report"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Run `python3 scripts/ui_server.py --export-device-report` (or click **Export Device Report** in the Recovery tab) and paste the anonymized Markdown below.
+        **Privacy guarantee**: Never paste ADB serial numbers, IP addresses, or personal third-party app lists.
+  - type: input
+    id: device_model
+    attributes:
+      label: Brand & Model / 品牌与机型
+      placeholder: e.g. OnePlus 13 / Xiaomi 15 Pro / Samsung Galaxy S25 / Pixel 9
+    validations:
+      required: true
+  - type: dropdown
+    id: vendor_family
+    attributes:
+      label: OS / Vendor Family / 系统家族
+      options:
+        - OPPO / OnePlus / realme (ColorOS / OxygenOS / realme UI)
+        - Xiaomi / Redmi / POCO (HyperOS / MIUI)
+        - Samsung (One UI)
+        - vivo / iQOO (OriginOS / Funtouch OS)
+        - Honor / Huawei (MagicOS / HarmonyOS)
+        - Google Pixel / Nothing / Motorola / Sony / AOSP
+        - Other Android
+    validations:
+      required: true
+  - type: textarea
+    id: report
+    attributes:
+      label: Anonymized Report Output / 脱敏机型报告
+      description: Output of `python3 scripts/ui_server.py --export-device-report`
+      placeholder: Paste the generated Markdown here...
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: Real-Device Notes / 实测备注（可选）
+      description: Any packages that bounced freeze, special permission toggles, or RAM delta observed?
+      placeholder: e.g. Works smoothly with balanced preset, freed ~650 MB RAM, 0 crashes after reboot.

@@ -1,0 +1,32 @@
+# 14 · 三星 Galaxy（One UI 6/7/8）Bixby、AR 表情与三星全家桶（L2 按需清理）
+# 不使用 Bixby、AR 专区、三星云或自带浏览器时可按需勾选，100% 可一键还原。
+com.samsung.android.bixby.agent           # Bixby 语音助手主程序
+com.samsung.android.bixby.wakeup          # Bixby 语音唤醒
+com.samsung.android.bixby.service         # Bixby 后台服务
+com.samsung.android.bixby.ondevice.enus   # Bixby 离线英语模型
+com.samsung.android.bixby.ondevice.zhcn   # Bixby 离线中文模型
+com.samsung.android.bixbyvision.framework # Bixby 视觉框架
+com.samsung.android.visionintelligence    # Bixby 视觉识物
+com.samsung.android.app.settings.bixby    # Bixby 设置入口
+com.samsung.systemui.bixby2               # 锁屏 / 系统界面 Bixby 插件
+com.samsung.android.bixby.plmsync         # Bixby 同步后台
+com.samsung.android.arzone                # AR 专区
+com.samsung.android.aremoji               # AR 表情
+com.samsung.android.aremojieditor         # AR 表情编辑器
+com.samsung.android.ardrawing             # AR 涂鸦
+com.samsung.android.livestickers          # 装饰贴纸
+com.samsung.android.stickercenter         # 贴纸中心
+com.sec.android.app.sbrowser              # 三星自带浏览器（请先装第三方浏览器）
+com.sec.android.app.samsungapps           # Galaxy Store 三星商店（按需）
+com.samsung.android.scloud                # 三星云（使用云同步请取消勾选）
+com.samsung.android.spay                  # Samsung Wallet / Pay（用三星支付请取消勾选）
+com.samsung.android.spayfw                # Samsung Pay 支付框架
+com.samsung.android.tvplus                # Samsung TV Plus 免费电视流
+com.samsung.android.voc                   # Samsung Members 社区
+com.samsung.android.app.notes             # 三星笔记（使用 S Pen 笔记请取消勾选）
+com.samsung.android.app.reminder          # 三星提醒
+com.samsung.android.oneconnect            # SmartThings 智能家居
+com.samsung.android.mdx                   # 连接至 Windows 集成
+com.sec.android.app.kidshome              # 三星儿童模式主页
+com.samsung.android.app.clipboardedge     # 剪贴板侧屏面板
+com.samsung.android.app.routines          # 模式与日常程序（按需）

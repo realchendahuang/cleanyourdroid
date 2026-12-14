@@ -1,0 +1,12 @@
+# [L2 按需] 零碎辅助小功能（7 个）
+# 推荐动作：freeze
+# 说明：按个人习惯按需增删，不影响平板核心体验。
+
+com.coloros.childrenspace       # 儿童模式（32MB）
+com.coloros.digitalwellbeing    # 数字健康 / 应用使用时间统计
+com.coloros.floatassistant      # 悬浮球
+com.coloros.codebook            # 系统密码本（用 1Password / Bitwarden 可冻）
+com.coloros.smartlock           # 穿戴设备智能解锁（实测常驻 ~89MB）
+com.coloros.accessibilityassistant # AI 无障碍实时字幕
+com.google.ar.core              # Google Play Services for AR
+com.microsoftsdk.crossdeviceservicebroker # 微软 Link to Windows 跨设备服务

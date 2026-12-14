@@ -1,0 +1,4013 @@
+{
+  "generatedAt": "2026-12-14T20:36:57",
+  "baselineFirmware": {
+    "market_name": "OPPO Pad Mini",
+    "model": "OPD2515",
+    "device": "OP6548L1",
+    "brand": "OPPO",
+    "android_release": "17",
+    "sdk": "37",
+    "coloros": "V17.0.0",
+    "build_display": "OPD2515_17.0.1.201(CN01)",
+    "hardware": "qcom",
+    "soc_model": "SM8845P",
+    "wm_size": "Physical size: 1680x2520",
+    "wm_density": "Physical density: 420"
+  },
+  "modules": [
+    {
+      "id": "01",
+      "icon": "radar",
+      "file": "profiles/01-l1-safe-freeze.txt",
+      "tier": "L1",
+      "vendorScope": "oplus",
+      "recommended": true,
+      "title": "遥测与日志",
+      "titleEn": "Telemetry & Logs",
+      "tip": "包含系统统计、行为收集、众测日志、升级指南及纯 Wi-Fi 平板无用的通话/彩铃/北斗残留（手机端会自动锁死通话与运营商组件）。全部安全冻结，零功能影响。",
+      "tipEn": "System analytics, behavior telemetry, beta feedback logs, upgrade guide, and Wi-Fi-only tablet telephony leftovers (auto-locked on phones). 100% safe to freeze.",
+      "defaultAction": "freeze",
+      "allowedActions": [
+        "freeze",
+        "auto",
+        "limit",
+        "restore",
+        "skip"
+      ],
+      "estRamMb": 360,
+      "packages": [
+        {
+          "pkg": "com.oplus.statistics.rom",
+          "label": "用户体验统计",
+          "labelEn": "UX Telemetry",
+          "note": "数据基础服务（用户体验计划遥测，常驻 ~114MB）",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.oplus.metis",
+          "label": "行为习惯收集",
+          "labelEn": "Behavior Analytics",
+          "note": "智慧决策服务（用户行为收集，39MB，常驻 ~145MB）",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.oplus.logtrial",
+          "label": "OS 众测",
+          "labelEn": "OS Beta Feedback",
+          "note": "OS 众测（内测反馈包，36MB）",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.oplus.onetrace",
+          "label": "OneTrace 日志",
+          "labelEn": "OneTrace Logger",
+          "note": "OneTrace 反馈抓日志工具",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.oplus.obrain",
+          "label": "OBrain 日志",
+          "labelEn": "OBrain Logger",
+          "note": "OBrain 国行日志收集组件",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.oplus.powermonitor",
+          "label": "耗电日志上报",
+          "labelEn": "Power Log Reporter",
+          "note": "耗电监控日志上报（常驻 ~99MB）",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.oplus.qualityprotect",
+          "label": "质量监控日志",
+          "labelEn": "Quality Protect",
+          "note": "QualityProtect 系统使用质量日志",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.oplus.lfeh",
+          "label": "LFEH 日志",
+          "labelEn": "LFEH Diagnostics",
+          "note": "OplusLFEHer 日志辅助",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.android.traceur",
+          "label": "系统跟踪调试",
+          "labelEn": "System Tracing",
+          "note": "AOSP 系统跟踪（开发者调试工具）",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.android.egg",
+          "label": "系统彩蛋",
+          "labelEn": "Android Easter Egg",
+          "note": "Android 版本彩蛋",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.oplus.upgradeguide",
+          "label": "升级指南",
+          "labelEn": "Upgrade Guide",
+          "note": "升级指南（升级后介绍新特性，38MB）",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.coloros.operationManual",
+          "label": "帮助与反馈",
+          "labelEn": "Help & Manual",
+          "note": "帮助与反馈（26MB）",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.coloros.bootreg",
+          "label": "开机向导",
+          "labelEn": "Setup Wizard",
+          "note": "开机注册向导（首次激活后不再需要，多项目实测安全）",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.oppo.instant.local.service",
+          "label": "快应用派发",
+          "labelEn": "Quick App Dispatch",
+          "note": "快应用本地派发（DeliverServer）",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.ted.number",
+          "label": "陌生号码识别",
+          "labelEn": "Caller ID Lookup",
+          "note": "智能识别陌生号码（24MB）",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.oppo.ctautoregist",
+          "label": "电信自注册",
+          "labelEn": "Carrier Auto-Reg",
+          "note": "中国电信自注册（CTAutoRegist）",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.oplus.beidouservice",
+          "label": "北斗卫星消息",
+          "labelEn": "Beidou Messaging",
+          "note": "泛北斗消息服务",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.oplus.voice.crs",
+          "label": "视频彩铃",
+          "labelEn": "Video Ringback",
+          "note": "视频彩铃开关（CrsVcrbtSwitch）",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.coloros.remoteguardservice",
+          "label": "远程守护",
+          "labelEn": "Remote Guard",
+          "note": "远程守护服务",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        }
+      ]
+    },
+    {
+      "id": "02",
+      "icon": "shield-ban",
+      "file": "profiles/02-l1-protected-limit.txt",
+      "tier": "L1+",
+      "vendorScope": "oplus",
+      "recommended": true,
+      "title": "快应用与上报",
+      "titleEn": "Quick Apps & Reporting",
+      "tip": "包含快应用中心、快应用卡片、应用增强上报、智慧数据感知与广告 ID。系统限制直接冻结，将自动采用后台禁权压制，零崩溃。",
+      "tipEn": "Quick App engine/cards, app telemetry booster, data awareness, and ad tracking ID. Freeze-protected by ColorOS — safely restricted via appops + standby bucket.",
+      "defaultAction": "limit",
+      "allowedActions": [
+        "limit",
+        "suspend",
+        "auto",
+        "restore",
+        "skip"
+      ],
+      "estRamMb": 320,
+      "packages": [
+        {
+          "pkg": "com.oplus.cosa",
+          "label": "应用增强上报",
+          "labelEn": "App Booster Telemetry",
+          "note": "应用增强服务（定时连 OPPO 服务器上报，常驻 ~121MB）",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.oplus.gleanerservice",
+          "label": "智慧数据感知",
+          "labelEn": "Gleaner Service",
+          "note": "智慧数据感知（ColorOS 17 新增，19MB）",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.nearme.instant.platform",
+          "label": "快应用中心",
+          "labelEn": "Quick App Center",
+          "note": "快应用中心（83MB，推广跳转重灾区）",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.nearme.instant.card",
+          "label": "快应用卡片",
+          "labelEn": "Quick App Cards",
+          "note": "智慧服务框架 / 快应用卡片（22MB，常驻 ~98MB）",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.heytap.openid",
+          "label": "广告追踪 ID",
+          "labelEn": "Ad Tracking ID",
+          "note": "OpenID 广告与设备追踪标识（常驻 ~102MB；限后台不影响欢太云盘）",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        }
+      ]
+    },
+    {
+      "id": "03",
+      "icon": "globe",
+      "file": "profiles/03-l2-feeds-and-browser.txt",
+      "tier": "L2",
+      "vendorScope": "oplus",
+      "recommended": true,
+      "title": "负一屏与浏览器",
+      "titleEn": "Feeds & Stock Browser",
+      "tip": "包含负一屏、自带浏览器、桌面下拉搜索与融合搜索，是后台最吃内存（约 568MB）与广告资讯重灾区。停用前请确认已安装 Edge / Chrome 等浏览器。",
+      "tipEn": "Breeno Feed shelf, stock browser, global pull-down search, and fusion search (~568 MB RAM). Make sure you have another browser installed first.",
+      "defaultAction": "auto",
+      "allowedActions": [
+        "auto",
+        "freeze",
+        "limit",
+        "mute",
+        "restore",
+        "skip"
+      ],
+      "estRamMb": 568,
+      "packages": [
+        {
+          "pkg": "com.coloros.assistantscreen",
+          "label": "负一屏",
+          "labelEn": "Breeno Feed",
+          "note": "负一屏 / 速览（64MB，实测双进程常驻 ~271MB）",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.heytap.browser",
+          "label": "自带浏览器",
+          "labelEn": "Stock Browser",
+          "note": "自带浏览器（213MB APK，广告与推送较多）",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.heytap.quicksearchbox",
+          "label": "桌面下拉搜索",
+          "labelEn": "Global Search",
+          "note": "桌面下拉全局搜索（105MB，实测常驻 ~134MB）",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.oplus.dmp",
+          "label": "融合搜索引擎",
+          "labelEn": "Fusion Search",
+          "note": "融合搜索数据引擎（43MB，实测常驻 ~163MB，与全局搜索配套）",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        }
+      ]
+    },
+    {
+      "id": "04",
+      "icon": "shopping-bag",
+      "file": "profiles/04-l2-app-market.txt",
+      "tier": "L2",
+      "vendorScope": "oplus",
+      "recommended": false,
+      "title": "自带应用商店",
+      "titleEn": "HeyTap App Market",
+      "tip": "欢太软件商店常驻约 191MB。日常用其他渠道装软件时可停用；需要更新系统自带应用时，随时可一键恢复。",
+      "tipEn": "HeyTap App Market (~191 MB resident). Safe to disable if you use Play Store or sideloading; restore anytime to update stock vendor apps.",
+      "defaultAction": "auto",
+      "allowedActions": [
+        "auto",
+        "freeze",
+        "limit",
+        "mute",
+        "restore",
+        "skip"
+      ],
+      "estRamMb": 191,
+      "packages": [
+        {
+          "pkg": "com.heytap.market",
+          "label": "欢太商店",
+          "labelEn": "App Market",
+          "note": "欢太软件商店（89MB，实测常驻 ~191MB）",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        }
+      ]
+    },
+    {
+      "id": "05",
+      "icon": "cpu",
+      "file": "profiles/05-l2-breeno-ai.txt",
+      "tier": "L2",
+      "vendorScope": "oplus",
+      "recommended": false,
+      "title": "小布与系统 AI",
+      "titleEn": "Breeno & System AI",
+      "tip": "包含小布助手、语音唤醒、识屏、建议、小布记忆、AI 妙绘/写作与深度思考。默认保留 AI 底层底座，不影响相册 AI 消除与本地识图。",
+      "tipEn": "Breeno Assistant, voice wake-up, screen touch, suggestions, AI Paint/Writer, and DeepThinker. Keeps core AIUnit intact so Gallery AI Eraser keeps working.",
+      "defaultAction": "auto",
+      "allowedActions": [
+        "auto",
+        "freeze",
+        "limit",
+        "restore",
+        "skip"
+      ],
+      "estRamMb": 336,
+      "packages": [
+        {
+          "pkg": "com.heytap.speechassist",
+          "label": "小布助手",
+          "labelEn": "Breeno Assistant",
+          "note": "小布助手（119MB）",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.oplus.ovoicemanager",
+          "label": "语音核心",
+          "labelEn": "Voice Core",
+          "note": "语音核心服务",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.oplus.ovoicemanager.wakeup",
+          "label": "语音唤醒",
+          "labelEn": "Voice Wake-up",
+          "note": "语音唤醒后台常驻（实测常驻 ~108MB）",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.coloros.colordirectservice",
+          "label": "小布识屏",
+          "labelEn": "Breeno Touch",
+          "note": "小布识屏（54MB）",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.coloros.sceneservice",
+          "label": "小布建议",
+          "labelEn": "Breeno Advice",
+          "note": "数据服务平台 / 小布建议（55MB）",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.oplus.aimemory",
+          "label": "小布记忆",
+          "labelEn": "AI Memory",
+          "note": "小布记忆 Mind Space（77MB）",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.oplus.aipaint",
+          "label": "AI 妙绘",
+          "labelEn": "AI Paint",
+          "note": "AI 妙绘（38MB，实测常驻 ~110MB）",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.oplus.aiwriter",
+          "label": "AI 写作",
+          "labelEn": "AI Writer",
+          "note": "AI 写作（15MB）",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.oplus.aiwidgets",
+          "label": "智慧控件",
+          "labelEn": "AI Widgets",
+          "note": "智慧控件（4MB）",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.oplus.deepthinker",
+          "label": "深度思考引擎",
+          "labelEn": "DeepThinker",
+          "note": "深度思考 / AI 习惯学习引擎（实测常驻 ~118MB）",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.oplus.aiunit",
+          "label": "AI 底座（慎关）",
+          "labelEn": "AI Unit Core (Caution)",
+          "note": "AI 服务底座（113MB，常驻 ~123MB）",
+          "defaultSelected": false,
+          "caution": true,
+          "recommended": false
+        }
+      ]
+    },
+    {
+      "id": "06",
+      "icon": "gamepad",
+      "file": "profiles/06-l2-games-and-media.txt",
+      "tier": "L2",
+      "vendorScope": "oplus",
+      "recommended": false,
+      "title": "游戏与影音",
+      "titleEn": "Games & Stock Media",
+      "tip": "包含游戏中心、自带视频播放器与 K 歌耳返。重度手游玩家若习惯使用游戏侧边栏与性能面板，建议展开取消勾选「游戏中心」。",
+      "tipEn": "Game Center, stock Video player, and Karaoke ear-return. Gamers who rely on the performance sidebar can uncheck Game Center inside.",
+      "defaultAction": "auto",
+      "allowedActions": [
+        "auto",
+        "freeze",
+        "limit",
+        "mute",
+        "restore",
+        "skip"
+      ],
+      "estRamMb": 90,
+      "packages": [
+        {
+          "pkg": "com.oplus.games",
+          "label": "游戏中心",
+          "labelEn": "Game Space",
+          "note": "游戏中心 / 游戏助手（161MB）",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.coloros.video",
+          "label": "自带视频",
+          "labelEn": "Stock Video",
+          "note": "自带媒体播放器（24MB，用 VLC / MX / VidHub 替代即可）",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.coloros.karaoke",
+          "label": "K 歌耳返",
+          "labelEn": "Karaoke Audio",
+          "note": "K 歌耳返监听",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        }
+      ]
+    },
+    {
+      "id": "07",
+      "icon": "link",
+      "file": "profiles/07-l2-oppo-ecosystem.txt",
+      "tier": "L2",
+      "vendorScope": "oplus",
+      "recommended": false,
+      "title": "Oplus 生态互联",
+      "titleEn": "Oplus Cross-Device",
+      "tip": "包含跨屏互联、设备快连、远控电脑、随身工作台与云服务（后台合计超 400MB）。若你使用 OPPO / 一加多设备协同，请保持关闭不勾选。",
+      "tipEn": "Multi-Screen Connect, Quick Connect, Remote PC, OWork, and Cloud (~416 MB). Keep unchecked if you actively use OPPO/OnePlus cross-device sync.",
+      "defaultAction": "auto",
+      "allowedActions": [
+        "auto",
+        "freeze",
+        "limit",
+        "restore",
+        "skip"
+      ],
+      "estRamMb": 416,
+      "packages": [
+        {
+          "pkg": "com.heytap.cloud",
+          "label": "Oplus 云服务",
+          "labelEn": "Oplus Cloud",
+          "note": "OPPO 云服务（32MB）",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.coloros.findmyphone",
+          "label": "查找设备",
+          "labelEn": "Find My Device",
+          "note": "查找设备（冻结前建议先在系统设置中关闭“查找设备”）",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.oplus.vip",
+          "label": "我的 OPPO",
+          "labelEn": "My OPPO",
+          "note": "我的 OPPO 会员中心",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.oplus.remotecontrol",
+          "label": "远控电脑",
+          "labelEn": "Remote PC",
+          "note": "远程控制电脑（40MB）",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.oplus.owork",
+          "label": "网页访问本机",
+          "labelEn": "OWork",
+          "note": "网页端访问本机 / 随身工作台（17MB）",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.oplus.padconnect",
+          "label": "跨屏互联",
+          "labelEn": "Multi-Screen Connect",
+          "note": "跨屏互联（实测常驻 ~144MB）",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.heytap.accessory",
+          "label": "设备快连",
+          "labelEn": "Quick Connect",
+          "note": "设备快连框架（实测双进程常驻 ~272MB）",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.oplus.devicehub",
+          "label": "三方设备管理",
+          "labelEn": "Device Hub",
+          "note": "三方设备管理（35MB）",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.oplus.linker",
+          "label": "跨端协同",
+          "labelEn": "Oplus Linker",
+          "note": "跨端协同服务（OPSynergy）",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        }
+      ]
+    },
+    {
+      "id": "08",
+      "icon": "puzzle",
+      "file": "profiles/08-l2-misc-tools.txt",
+      "tier": "L2",
+      "vendorScope": "oplus",
+      "recommended": true,
+      "title": "辅助小工具",
+      "titleEn": "Misc Utilities",
+      "tip": "包含儿童模式、数字健康、悬浮球、系统密码本、手表解锁、无障碍字幕、Google AR 与连 Windows，按需清理无副作用。",
+      "tipEn": "Kids Space, Digital Wellbeing, Assistive Ball, Codebook, Watch Unlock, Live Caption, Google AR, and Link to Windows.",
+      "defaultAction": "auto",
+      "allowedActions": [
+        "auto",
+        "freeze",
+        "limit",
+        "restore",
+        "skip"
+      ],
+      "estRamMb": 95,
+      "packages": [
+        {
+          "pkg": "com.coloros.childrenspace",
+          "label": "儿童模式",
+          "labelEn": "Kids Space",
+          "note": "儿童模式（32MB）",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.coloros.digitalwellbeing",
+          "label": "数字健康",
+          "labelEn": "Digital Wellbeing",
+          "note": "数字健康 / 应用使用时间统计",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.coloros.floatassistant",
+          "label": "悬浮球",
+          "labelEn": "Assistive Ball",
+          "note": "悬浮球",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.coloros.codebook",
+          "label": "系统密码本",
+          "labelEn": "Codebook",
+          "note": "系统密码本（用 1Password / Bitwarden 可冻）",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.coloros.smartlock",
+          "label": "手表解锁",
+          "labelEn": "Watch Unlock",
+          "note": "穿戴设备智能解锁（实测常驻 ~89MB）",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.coloros.accessibilityassistant",
+          "label": "无障碍字幕",
+          "labelEn": "Live Captions",
+          "note": "AI 无障碍实时字幕",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.google.ar.core",
+          "label": "Google AR",
+          "labelEn": "Google AR",
+          "note": "Google Play Services for AR",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.microsoftsdk.crossdeviceservicebroker",
+          "label": "连 Windows",
+          "labelEn": "Link to Windows",
+          "note": "微软 Link to Windows 跨设备服务",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        }
+      ]
+    },
+    {
+      "id": "09",
+      "icon": "trash",
+      "file": "profiles/09-l2-removable-vendor-apps.txt",
+      "tier": "L2-User",
+      "vendorScope": "oplus",
+      "recommended": false,
+      "title": "可卸载预装",
+      "titleEn": "Removable Preinstalled",
+      "tip": "这 15 个自带工具位于用户分区，勾选后会直接卸载释放空间；日后如需找回，可在系统设置的「系统应用恢复」中重新安装。",
+      "tipEn": "15 user-partition stock apps that can be cleanly uninstalled to reclaim storage, and restored anytime via System Settings -> Recover system apps.",
+      "defaultAction": "uninstall",
+      "allowedActions": [
+        "uninstall",
+        "freeze",
+        "skip"
+      ],
+      "estRamMb": 60,
+      "packages": [
+        {
+          "pkg": "com.oplus.tips",
+          "label": "使用技巧",
+          "labelEn": "Tips",
+          "note": "使用技巧（8MB）",
+          "defaultSelected": false,
+          "caution": false,
+          "recommended": true
+        },
+        {
+          "pkg": "com.heytap.health",
+          "label": "欢太健康",
+          "labelEn": "HeyTap Health",
+          "note": "欢太健康",
+          "defaultSelected": false,
+          "caution": false,
+          "recommended": true
+        },
+        {
+          "pkg": "com.oplus.melody",
+          "label": "无线耳机",
+          "labelEn": "Wireless Earphones",
+          "note": "无线耳机（不用 OPPO/一加耳机可删）",
+          "defaultSelected": false,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.oplus.wpslauncher",
+          "label": "WPS 启动器",
+          "labelEn": "WPS Launcher",
+          "note": "PC 级 WPS 启动器",
+          "defaultSelected": false,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.oplus.phonemanagerlite",
+          "label": "管家轻组件",
+          "labelEn": "Phone Manager Lite",
+          "note": "管家轻量化组件",
+          "defaultSelected": false,
+          "caution": false,
+          "recommended": true
+        },
+        {
+          "pkg": "com.heytap.themestore",
+          "label": "主题商店",
+          "labelEn": "Theme Store",
+          "note": "主题商店（用户分区版）",
+          "defaultSelected": false,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "andes.oplus.documentsreader",
+          "label": "文档查看",
+          "labelEn": "Docs Viewer",
+          "note": "文档查看器",
+          "defaultSelected": false,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.coloros.alarmclock",
+          "label": "时钟",
+          "labelEn": "Clock",
+          "note": "时钟",
+          "defaultSelected": false,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.coloros.calculator",
+          "label": "计算器",
+          "labelEn": "Calculator",
+          "note": "计算器",
+          "defaultSelected": false,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.coloros.calendar",
+          "label": "日历",
+          "labelEn": "Calendar",
+          "note": "日历",
+          "defaultSelected": false,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.coloros.filemanager",
+          "label": "文件管理",
+          "labelEn": "File Manager",
+          "note": "文件管理",
+          "defaultSelected": false,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.coloros.note",
+          "label": "便签",
+          "labelEn": "Notes",
+          "note": "便签",
+          "defaultSelected": false,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.coloros.ocrscanner",
+          "label": "扫一扫",
+          "labelEn": "Scanner",
+          "note": "扫描/卡包",
+          "defaultSelected": false,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.coloros.soundrecorder",
+          "label": "录音",
+          "labelEn": "Recorder",
+          "note": "录音",
+          "defaultSelected": false,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.coloros.weather2",
+          "label": "天气",
+          "labelEn": "Weather",
+          "note": "天气",
+          "defaultSelected": false,
+          "caution": false,
+          "recommended": false
+        }
+      ]
+    },
+    {
+      "id": "10",
+      "icon": "globe",
+      "file": "profiles/10-android-universal-bloat.txt",
+      "tier": "Android",
+      "vendorScope": "universal",
+      "recommended": true,
+      "title": "Android 通用预装与推广",
+      "titleEn": "Universal Android Bloat",
+      "tip": "跨品牌通用的 Meta 后台安装器、运营商 AppSelector 推广组件、合作伙伴存根与非核心谷歌预装；仅当当前设备实际安装时展示。",
+      "tipEn": "Cross-brand Meta background installers, carrier AppSelector promos, partner stubs, and optional Google preloads. Shown only when present on your device.",
+      "defaultAction": "auto",
+      "allowedActions": [
+        "auto",
+        "freeze",
+        "limit",
+        "restore",
+        "skip"
+      ],
+      "estRamMb": 220,
+      "packages": [
+        {
+          "pkg": "com.google.android.feedback",
+          "label": "Google 意见反馈与错误上报",
+          "labelEn": "Feedback",
+          "note": "Google 意见反馈与错误上报",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.google.android.apps.wellbeing",
+          "label": "Google 数字健康",
+          "labelEn": "Wellbeing",
+          "note": "Google 数字健康",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.google.android.partnersetup",
+          "label": "Google 合作伙伴初始化",
+          "labelEn": "Partnersetup",
+          "note": "Google 合作伙伴初始化",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.google.android.printservice.recommendation",
+          "label": "打印服务推荐",
+          "labelEn": "Recommendation",
+          "note": "打印服务推荐",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.google.android.videos",
+          "label": "Google TV",
+          "labelEn": "Videos",
+          "note": "Google TV / 影视预装",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.google.android.apps.youtube.music",
+          "label": "YouTube Music 预装",
+          "labelEn": "Music",
+          "note": "YouTube Music 预装",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.google.android.apps.tachyon",
+          "label": "Google Meet 预装",
+          "labelEn": "Tachyon",
+          "note": "Google Meet 预装",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.google.android.apps.subscriptions.red",
+          "label": "Google One 预装",
+          "labelEn": "Red",
+          "note": "Google One 预装",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.google.android.apps.magazines",
+          "label": "Google 新闻预装",
+          "labelEn": "Magazines",
+          "note": "Google 新闻预装",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.google.android.apps.books",
+          "label": "Google 图书预装",
+          "labelEn": "Books",
+          "note": "Google 图书预装",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.google.android.apps.podcasts",
+          "label": "Google 播客预装",
+          "labelEn": "Podcasts",
+          "note": "Google 播客预装",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.google.android.play.games",
+          "label": "Google Play 游戏预装",
+          "labelEn": "Games",
+          "note": "Google Play 游戏预装",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.google.android.apps.bard",
+          "label": "Gemini 独立预装入口",
+          "labelEn": "Bard",
+          "note": "Gemini 独立预装入口（按需）",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.google.android.apps.googleassistant",
+          "label": "Google 助理独立入口",
+          "labelEn": "Googleassistant",
+          "note": "Google 助理独立入口（按需）",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.google.android.apps.turbo",
+          "label": "设备健康服务后台统计",
+          "labelEn": "Turbo",
+          "note": "设备健康服务后台统计",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.google.android.gms.feedback",
+          "label": "GMS 反馈上报模块",
+          "labelEn": "Feedback",
+          "note": "GMS 反馈上报模块",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.google.android.projection.gearhead",
+          "label": "Android Auto 车载投屏",
+          "labelEn": "Gearhead",
+          "note": "Android Auto 车载投屏（不用车机可停）",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.google.android.apps.healthdata",
+          "label": "Health Connect 健康数据预装",
+          "labelEn": "Healthdata",
+          "note": "Health Connect 健康数据预装",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.google.android.apps.restore",
+          "label": "开机旧机数据迁移向导",
+          "labelEn": "Restore",
+          "note": "开机旧机数据迁移向导",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.facebook.system",
+          "label": "Meta 系统静默安装器后台",
+          "labelEn": "System",
+          "note": "Meta 系统静默安装器后台",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.facebook.appmanager",
+          "label": "Meta App Manager 后台更新",
+          "labelEn": "Appmanager",
+          "note": "Meta App Manager 后台更新",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.facebook.services",
+          "label": "Meta Services 常驻后台",
+          "labelEn": "Services",
+          "note": "Meta Services 常驻后台",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.facebook.katana",
+          "label": "Facebook 预装存根",
+          "labelEn": "Katana",
+          "note": "Facebook 预装存根",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.instagram.android",
+          "label": "Instagram 预装存根",
+          "labelEn": "Android",
+          "note": "Instagram 预装存根",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.microsoft.appmanager",
+          "label": "连接至 Windows 伴侣后台",
+          "labelEn": "Appmanager",
+          "note": "连接至 Windows 伴侣后台",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.microsoft.skydrive",
+          "label": "OneDrive 预装存根",
+          "labelEn": "Skydrive",
+          "note": "OneDrive 预装存根",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.linkedin.android",
+          "label": "LinkedIn 预装存根",
+          "labelEn": "Android",
+          "note": "LinkedIn 预装存根",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.amazon.appmanager",
+          "label": "Amazon 静默推广后台",
+          "labelEn": "Appmanager",
+          "note": "Amazon 静默推广后台",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.amazon.mShop.android.shopping",
+          "label": "Amazon 购物预装",
+          "labelEn": "Shopping",
+          "note": "Amazon 购物预装",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.netflix.partner.activation",
+          "label": "Netflix 合作伙伴预装激活",
+          "labelEn": "Activation",
+          "note": "Netflix 合作伙伴预装激活",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.spotify.music",
+          "label": "Spotify 预装存根",
+          "labelEn": "Music",
+          "note": "Spotify 预装存根",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.aura.oobe.vodafone",
+          "label": "运营商预装推广引导",
+          "labelEn": "Vodafone",
+          "note": "运营商预装推广引导",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.ironsrc.aura.tmo",
+          "label": "ironSource",
+          "labelEn": "Tmo",
+          "note": "ironSource / AppSelector 推广组件",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.dti.folderlauncher",
+          "label": "厂商推广文件夹推荐",
+          "labelEn": "Folderlauncher",
+          "note": "厂商推广文件夹推荐",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.booking",
+          "label": "Booking 预装推广",
+          "labelEn": "Booking",
+          "note": "Booking 预装推广",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.zhiliaoapp.musically",
+          "label": "TikTok 国际版预装存根",
+          "labelEn": "Musically",
+          "note": "TikTok 国际版预装存根",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        }
+      ]
+    },
+    {
+      "id": "11",
+      "icon": "radar",
+      "file": "profiles/11-xiaomi-ads-telemetry.txt",
+      "tier": "HyperOS L1",
+      "vendorScope": "xiaomi",
+      "recommended": true,
+      "title": "小米广告、遥测与快应用",
+      "titleEn": "Xiaomi Ads & Quick Apps",
+      "tip": "覆盖 HyperOS / MIUI 国行与国际版 MSA 广告、系统广告方案、统计日志与小米快应用；严格锁死安全中心、桌面、小米云/账号与 Soter 鉴权（防卡米）。",
+      "tipEn": "HyperOS / MIUI CN & Global ads, MSA, telemetry, and Quick Apps. Strictly locks Security Center, Launcher, Mi Cloud/Account, and Soter biometrics.",
+      "defaultAction": "auto",
+      "allowedActions": [
+        "auto",
+        "freeze",
+        "limit",
+        "restore",
+        "skip"
+      ],
+      "estRamMb": 320,
+      "packages": [
+        {
+          "pkg": "com.miui.msa.global",
+          "label": "MIUI 系统广告核心",
+          "labelEn": "Global",
+          "note": "MIUI 系统广告核心（国际版 MSA）",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.miui.systemAdSolution",
+          "label": "MIUI 系统广告方案",
+          "labelEn": "Systemadsolution",
+          "note": "MIUI 系统广告方案（国行广告核心）",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.miui.analytics",
+          "label": "小米行为分析与广告统计",
+          "labelEn": "Analytics",
+          "note": "小米行为分析与广告统计",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.miui.daemon",
+          "label": "MIUI 后台日志守护",
+          "labelEn": "Daemon",
+          "note": "MIUI 后台日志守护",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.miui.bugreport",
+          "label": "用户反馈与错误日志上报",
+          "labelEn": "Bugreport",
+          "note": "用户反馈与错误日志上报",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.miui.miservice",
+          "label": "服务与反馈",
+          "labelEn": "Miservice",
+          "note": "服务与反馈",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.miui.hybrid",
+          "label": "小米快应用服务框架",
+          "labelEn": "Hybrid",
+          "note": "小米快应用服务框架",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.miui.hybrid.accessory",
+          "label": "小米快应用辅助组件",
+          "labelEn": "Accessory",
+          "note": "小米快应用辅助组件",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.miui.yellowpage",
+          "label": "小米黄页",
+          "labelEn": "Yellowpage",
+          "note": "小米黄页（通话推广）",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.xiaomi.ab",
+          "label": "小米 A",
+          "labelEn": "Ab",
+          "note": "小米 A/B 实验遥测",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.xiaomi.glgm",
+          "label": "游戏服务推广组件",
+          "labelEn": "Glgm",
+          "note": "游戏服务推广组件",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.xiaomi.discover",
+          "label": "系统应用更新推广",
+          "labelEn": "Discover",
+          "note": "系统应用更新推广",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.xiaomi.payment",
+          "label": "米币支付",
+          "labelEn": "Payment",
+          "note": "米币支付（不用内购可停）",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.xiaomi.mipicks",
+          "label": "GetApps 国际应用商店",
+          "labelEn": "Mipicks",
+          "note": "GetApps 国际应用商店",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.xiaomi.vipaccount",
+          "label": "小米社区",
+          "labelEn": "Vipaccount",
+          "note": "小米社区 / VIP 服务",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.xiaomi.mirecycle",
+          "label": "小米换新回收服务",
+          "labelEn": "Mirecycle",
+          "note": "小米换新回收服务",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.xiaomi.market.feedback",
+          "label": "应用商店反馈上报",
+          "labelEn": "Feedback",
+          "note": "应用商店反馈上报",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.miui.phrase",
+          "label": "常用语推广",
+          "labelEn": "Phrase",
+          "note": "常用语推广",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.miui.touchassistant",
+          "label": "悬浮球",
+          "labelEn": "Touchassistant",
+          "note": "悬浮球",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.miui.userguide",
+          "label": "玩机手册",
+          "labelEn": "Userguide",
+          "note": "玩机手册 / 用户指南",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.miui.thirdappassistant",
+          "label": "第三方应用推广助手",
+          "labelEn": "Thirdappassistant",
+          "note": "第三方应用推广助手",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.miui.greenguard",
+          "label": "家庭守护",
+          "labelEn": "Greenguard",
+          "note": "家庭守护（不用家长控制可停）",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.miui.translation.kingsoft",
+          "label": "金山词霸内置插件",
+          "labelEn": "Kingsoft",
+          "note": "金山词霸内置插件",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.miui.translation.xmcloud",
+          "label": "小米云翻译插件",
+          "labelEn": "Xmcloud",
+          "note": "小米云翻译插件",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.miui.translation.youdao",
+          "label": "有道翻译内置插件",
+          "labelEn": "Youdao",
+          "note": "有道翻译内置插件",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.miui.translationservice",
+          "label": "翻译后台插件",
+          "labelEn": "Translationservice",
+          "note": "翻译后台插件",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.xiaomi.joyose",
+          "label": "Joyose 云控统计",
+          "labelEn": "Joyose",
+          "note": "Joyose 云控统计（重度手游控温玩家可取消勾选）",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        }
+      ]
+    },
+    {
+      "id": "12",
+      "icon": "puzzle",
+      "file": "profiles/12-xiaomi-bloat-feeds.txt",
+      "tier": "HyperOS L2",
+      "vendorScope": "xiaomi",
+      "recommended": false,
+      "title": "小米资讯流与冗余自带",
+      "titleEn": "Xiaomi Feeds & Stock Apps",
+      "tip": "涵盖负一屏、桌面内容中心、自带浏览器、小爱同学、小米视频/音乐/商店与游戏中心，按需停用且 100% 可还原。",
+      "tipEn": "Optional App Vault, Content Center feed, Mi Browser, XiaoAi, Mi Video/Music/Shop, and Game Center. 100% reversible.",
+      "defaultAction": "auto",
+      "allowedActions": [
+        "auto",
+        "freeze",
+        "limit",
+        "restore",
+        "skip"
+      ],
+      "estRamMb": 360,
+      "packages": [
+        {
+          "pkg": "com.miui.personalassistant",
+          "label": "小米智能助理",
+          "labelEn": "Personalassistant",
+          "note": "小米智能助理（国行负一屏）",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.mi.globalminusscreen",
+          "label": "App Vault",
+          "labelEn": "Globalminusscreen",
+          "note": "App Vault（国际版负一屏）",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.miui.newhome",
+          "label": "桌面内容中心",
+          "labelEn": "Newhome",
+          "note": "桌面内容中心（上滑资讯流）",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.android.browser",
+          "label": "小米国行自带浏览器",
+          "labelEn": "Browser",
+          "note": "小米国行自带浏览器",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.mi.globalbrowser",
+          "label": "小米国际版浏览器",
+          "labelEn": "Globalbrowser",
+          "note": "小米国际版浏览器",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.miui.video",
+          "label": "小米视频",
+          "labelEn": "Video",
+          "note": "小米视频（国行）",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.miui.videoplayer",
+          "label": "小米视频",
+          "labelEn": "Videoplayer",
+          "note": "小米视频（国际版）",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.miui.player",
+          "label": "小米音乐",
+          "labelEn": "Player",
+          "note": "小米音乐",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.miui.voiceassist",
+          "label": "小爱同学语音助手",
+          "labelEn": "Voiceassist",
+          "note": "小爱同学语音助手",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.miui.voicetrigger",
+          "label": "小爱语音唤醒",
+          "labelEn": "Voicetrigger",
+          "note": "小爱语音唤醒",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.xiaomi.aiasst.vision",
+          "label": "小爱视觉识屏",
+          "labelEn": "Vision",
+          "note": "小爱视觉识屏",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.xiaomi.aiasst.service",
+          "label": "小爱通话",
+          "labelEn": "Service",
+          "note": "小爱通话 / AI 助理后台",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.xiaomi.gamecenter",
+          "label": "小米游戏中心",
+          "labelEn": "Gamecenter",
+          "note": "小米游戏中心",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.xiaomi.gamecenter.sdk.service",
+          "label": "小米游戏中心 SDK 后台",
+          "labelEn": "Service",
+          "note": "小米游戏中心 SDK 后台",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.xiaomi.shop",
+          "label": "小米商城",
+          "labelEn": "Shop",
+          "note": "小米商城",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.miui.nextpay",
+          "label": "小米钱包支付组件",
+          "labelEn": "Nextpay",
+          "note": "小米钱包支付组件",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.mipay.wallet",
+          "label": "小米钱包",
+          "labelEn": "Wallet",
+          "note": "小米钱包（用 NFC 门禁/交通卡请取消勾选）",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.xiaomi.midrop",
+          "label": "小米快传",
+          "labelEn": "Midrop",
+          "note": "小米快传 / ShareMe",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.xiaomi.scanner",
+          "label": "自带扫一扫",
+          "labelEn": "Scanner",
+          "note": "自带扫一扫",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.miui.compass",
+          "label": "指南针",
+          "labelEn": "Compass",
+          "note": "指南针",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.miui.fm",
+          "label": "收音机",
+          "labelEn": "Fm",
+          "note": "收音机",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.miui.virtualsim",
+          "label": "全球上网虚拟卡",
+          "labelEn": "Virtualsim",
+          "note": "全球上网虚拟卡",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.miui.huanji",
+          "label": "小米换机",
+          "labelEn": "Huanji",
+          "note": "小米换机",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.miui.contentextension",
+          "label": "传送门",
+          "labelEn": "Contentextension",
+          "note": "传送门（Taplus）",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.miui.smarttravel",
+          "label": "智能出行卡片",
+          "labelEn": "Smarttravel",
+          "note": "智能出行卡片",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.miui.carlink",
+          "label": "CarWith 车联",
+          "labelEn": "Carlink",
+          "note": "CarWith 车联（不用车机可停）",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.miui.newmidrive",
+          "label": "小米云盘独立客户端",
+          "labelEn": "Newmidrive",
+          "note": "小米云盘独立客户端",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        }
+      ]
+    },
+    {
+      "id": "13",
+      "icon": "shield-ban",
+      "file": "profiles/13-samsung-ads-carrier.txt",
+      "tier": "One UI L1",
+      "vendorScope": "samsung",
+      "recommended": true,
+      "title": "三星遥测与运营商推广",
+      "titleEn": "Samsung Telemetry & Carrier",
+      "tip": "涵盖个性化画像、Samsung Free、设备质量上报与运营商预装；严格保护 One UI 桌面、Knox、生物认证与设备维护。GOS 默认未勾选并附慎用说明。",
+      "tipEn": "Customization Service, Samsung Free, telemetry, and carrier promos while locking One UI Home, Knox, Biometrics, and Device Care. GOS is opt-in with caution.",
+      "defaultAction": "auto",
+      "allowedActions": [
+        "auto",
+        "freeze",
+        "limit",
+        "restore",
+        "skip"
+      ],
+      "estRamMb": 280,
+      "packages": [
+        {
+          "pkg": "com.samsung.android.rubin.app",
+          "label": "个性化定制服务",
+          "labelEn": "App",
+          "note": "个性化定制服务（行为画像与推荐）",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.samsung.android.app.spage",
+          "label": "Samsung Free",
+          "labelEn": "Spage",
+          "note": "Samsung Free / O 负一屏资讯流",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.samsung.android.app.tips",
+          "label": "三星使用技巧推送",
+          "labelEn": "Tips",
+          "note": "三星使用技巧推送",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.samsung.android.kidsinstaller",
+          "label": "三星儿童模式安装器",
+          "labelEn": "Kidsinstaller",
+          "note": "三星儿童模式安装器",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.samsung.android.mapsagent",
+          "label": "三星地图推荐代理",
+          "labelEn": "Mapsagent",
+          "note": "三星地图推荐代理",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.samsung.sree",
+          "label": "Samsung Global Goals 推广应用",
+          "labelEn": "Sree",
+          "note": "Samsung Global Goals 推广应用",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.samsung.android.app.watchmanagerstub",
+          "label": "Galaxy Wearable 预装存根",
+          "labelEn": "Watchmanagerstub",
+          "note": "Galaxy Wearable 预装存根",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.samsung.android.app.omcagent",
+          "label": "运营商配置推荐代理",
+          "labelEn": "Omcagent",
+          "note": "运营商配置推荐代理",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.samsung.android.dqagent",
+          "label": "Device Quality Agent 质量遥测",
+          "labelEn": "Dqagent",
+          "note": "Device Quality Agent 质量遥测",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.samsung.android.beaconmanager",
+          "label": "蓝牙信标营销感知",
+          "labelEn": "Beaconmanager",
+          "note": "蓝牙信标营销感知",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.samsung.android.ipsgeofence",
+          "label": "地理围栏营销触发",
+          "labelEn": "Ipsgeofence",
+          "note": "地理围栏营销触发",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.samsung.android.svoiceime",
+          "label": "旧版 S Voice 输入",
+          "labelEn": "Svoiceime",
+          "note": "旧版 S Voice 输入",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.samsung.android.app.social",
+          "label": "三星社交推广模块",
+          "labelEn": "Social",
+          "note": "三星社交推广模块",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.samsung.android.mateagent",
+          "label": "Galaxy Friends 配件推广",
+          "labelEn": "Mateagent",
+          "note": "Galaxy Friends 配件推广",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.samsung.android.app.ledbackcover",
+          "label": "LED 保护壳服务",
+          "labelEn": "Ledbackcover",
+          "note": "LED 保护壳服务（未用官方灯壳可停）",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.samsung.android.app.sbrowseredge",
+          "label": "浏览器侧屏推广面板",
+          "labelEn": "Sbrowseredge",
+          "note": "浏览器侧屏推广面板",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.sec.android.widgetapp.webmanual",
+          "label": "在线用户手册",
+          "labelEn": "Webmanual",
+          "note": "在线用户手册",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.sec.android.easyMover.Agent",
+          "label": "Smart Switch 后台代理",
+          "labelEn": "Agent",
+          "note": "Smart Switch 后台代理",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.sec.android.easyMover",
+          "label": "Smart Switch 换机助手",
+          "labelEn": "Easymover",
+          "note": "Smart Switch 换机助手",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.samsung.storyservice",
+          "label": "相册故事自动推送",
+          "labelEn": "Storyservice",
+          "note": "相册故事自动推送",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.samsung.android.samsungexp.service",
+          "label": "三星体验改进上报",
+          "labelEn": "Service",
+          "note": "三星体验改进上报",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.samsung.android.game.gamehome",
+          "label": "Gaming Hub 游戏中心",
+          "labelEn": "Gamehome",
+          "note": "Gaming Hub 游戏中心",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.samsung.android.game.gametools",
+          "label": "游戏助推器面板",
+          "labelEn": "Gametools",
+          "note": "游戏助推器面板（手游玩家可取消勾选）",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.verizon.mips.services",
+          "label": "Verizon 运营商推广服务",
+          "labelEn": "Services",
+          "note": "Verizon 运营商推广服务",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.vcast.mediamanager",
+          "label": "Verizon Cloud 预装",
+          "labelEn": "Mediamanager",
+          "note": "Verizon Cloud 预装",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.att.dh",
+          "label": "AT&T 设备帮助推广",
+          "labelEn": "Dh",
+          "note": "AT&T 设备帮助推广",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.att.myWireless",
+          "label": "myAT&T 预装",
+          "labelEn": "Mywireless",
+          "note": "myAT&T 预装",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.tmobile.pr.mytmobile",
+          "label": "T-Mobile 预装推广",
+          "labelEn": "Mytmobile",
+          "note": "T-Mobile 预装推广",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.tmobile.echolocate",
+          "label": "T-Mobile 诊断遥测",
+          "labelEn": "Echolocate",
+          "note": "T-Mobile 诊断遥测",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.sprint.ms.smf.services",
+          "label": "Sprint 运营商后台",
+          "labelEn": "Services",
+          "note": "Sprint 运营商后台",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.samsung.android.game.gos",
+          "label": "One UI 7",
+          "labelEn": "Gos",
+          "note": "[慎用] One UI 7/8 建议优先在 Game Booster Labs 关闭温控，勿盲目停用",
+          "defaultSelected": false,
+          "caution": false,
+          "recommended": false
+        }
+      ]
+    },
+    {
+      "id": "14",
+      "icon": "cpu",
+      "file": "profiles/14-samsung-bixby-apps.txt",
+      "tier": "One UI L2",
+      "vendorScope": "samsung",
+      "recommended": false,
+      "title": "三星 Bixby、AR 与全家桶",
+      "titleEn": "Samsung Bixby & Suite",
+      "tip": "涵盖 Bixby 语音/视觉全套、AR 表情专区、三星云、三星浏览器与 Galaxy Store，按需勾选且随时一键还原。",
+      "tipEn": "Optional Bixby suite, AR Zone/Emoji, Samsung Cloud, Stock Browser, and Galaxy Store. 100% reversible.",
+      "defaultAction": "auto",
+      "allowedActions": [
+        "auto",
+        "freeze",
+        "limit",
+        "restore",
+        "skip"
+      ],
+      "estRamMb": 340,
+      "packages": [
+        {
+          "pkg": "com.samsung.android.bixby.agent",
+          "label": "Bixby 语音助手主程序",
+          "labelEn": "Agent",
+          "note": "Bixby 语音助手主程序",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.samsung.android.bixby.wakeup",
+          "label": "Bixby 语音唤醒",
+          "labelEn": "Wakeup",
+          "note": "Bixby 语音唤醒",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.samsung.android.bixby.service",
+          "label": "Bixby 后台服务",
+          "labelEn": "Service",
+          "note": "Bixby 后台服务",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.samsung.android.bixby.ondevice.enus",
+          "label": "Bixby 离线英语模型",
+          "labelEn": "Enus",
+          "note": "Bixby 离线英语模型",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.samsung.android.bixby.ondevice.zhcn",
+          "label": "Bixby 离线中文模型",
+          "labelEn": "Zhcn",
+          "note": "Bixby 离线中文模型",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.samsung.android.bixbyvision.framework",
+          "label": "Bixby 视觉框架",
+          "labelEn": "Framework",
+          "note": "Bixby 视觉框架",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.samsung.android.visionintelligence",
+          "label": "Bixby 视觉识物",
+          "labelEn": "Visionintelligence",
+          "note": "Bixby 视觉识物",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.samsung.android.app.settings.bixby",
+          "label": "Bixby 设置入口",
+          "labelEn": "Bixby",
+          "note": "Bixby 设置入口",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.samsung.systemui.bixby2",
+          "label": "锁屏",
+          "labelEn": "Bixby2",
+          "note": "锁屏 / 系统界面 Bixby 插件",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.samsung.android.bixby.plmsync",
+          "label": "Bixby 同步后台",
+          "labelEn": "Plmsync",
+          "note": "Bixby 同步后台",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.samsung.android.arzone",
+          "label": "AR 专区",
+          "labelEn": "Arzone",
+          "note": "AR 专区",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.samsung.android.aremoji",
+          "label": "AR 表情",
+          "labelEn": "Aremoji",
+          "note": "AR 表情",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.samsung.android.aremojieditor",
+          "label": "AR 表情编辑器",
+          "labelEn": "Aremojieditor",
+          "note": "AR 表情编辑器",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.samsung.android.ardrawing",
+          "label": "AR 涂鸦",
+          "labelEn": "Ardrawing",
+          "note": "AR 涂鸦",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.samsung.android.livestickers",
+          "label": "装饰贴纸",
+          "labelEn": "Livestickers",
+          "note": "装饰贴纸",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.samsung.android.stickercenter",
+          "label": "贴纸中心",
+          "labelEn": "Stickercenter",
+          "note": "贴纸中心",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.sec.android.app.sbrowser",
+          "label": "三星自带浏览器",
+          "labelEn": "Sbrowser",
+          "note": "三星自带浏览器（请先装第三方浏览器）",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.sec.android.app.samsungapps",
+          "label": "Galaxy Store 三星商店",
+          "labelEn": "Samsungapps",
+          "note": "Galaxy Store 三星商店（按需）",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.samsung.android.scloud",
+          "label": "三星云",
+          "labelEn": "Scloud",
+          "note": "三星云（使用云同步请取消勾选）",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.samsung.android.spay",
+          "label": "Samsung Wallet",
+          "labelEn": "Spay",
+          "note": "Samsung Wallet / Pay（用三星支付请取消勾选）",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.samsung.android.spayfw",
+          "label": "Samsung Pay 支付框架",
+          "labelEn": "Spayfw",
+          "note": "Samsung Pay 支付框架",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.samsung.android.tvplus",
+          "label": "Samsung TV Plus 免费电视流",
+          "labelEn": "Tvplus",
+          "note": "Samsung TV Plus 免费电视流",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.samsung.android.voc",
+          "label": "Samsung Members 社区",
+          "labelEn": "Voc",
+          "note": "Samsung Members 社区",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.samsung.android.app.notes",
+          "label": "三星笔记",
+          "labelEn": "Notes",
+          "note": "三星笔记（使用 S Pen 笔记请取消勾选）",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.samsung.android.app.reminder",
+          "label": "三星提醒",
+          "labelEn": "Reminder",
+          "note": "三星提醒",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.samsung.android.oneconnect",
+          "label": "SmartThings 智能家居",
+          "labelEn": "Oneconnect",
+          "note": "SmartThings 智能家居",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.samsung.android.mdx",
+          "label": "连接至 Windows 集成",
+          "labelEn": "Mdx",
+          "note": "连接至 Windows 集成",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.sec.android.app.kidshome",
+          "label": "三星儿童模式主页",
+          "labelEn": "Kidshome",
+          "note": "三星儿童模式主页",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.samsung.android.app.clipboardedge",
+          "label": "剪贴板侧屏面板",
+          "labelEn": "Clipboardedge",
+          "note": "剪贴板侧屏面板",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.samsung.android.app.routines",
+          "label": "模式与日常程序",
+          "labelEn": "Routines",
+          "note": "模式与日常程序（按需）",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        }
+      ]
+    },
+    {
+      "id": "15",
+      "icon": "globe",
+      "file": "profiles/15-vivo-originos-bloat.txt",
+      "tier": "OriginOS",
+      "vendorScope": "vivo",
+      "recommended": true,
+      "title": "vivo / OriginOS 广告与预装",
+      "titleEn": "vivo / OriginOS Bloat",
+      "tip": "涵盖 vivo 快应用、日志分析、负一屏、全局热搜、Jovi 与锁屏画报；严格保护原子桌面、权限中心、电源管理（PEM）与推送。",
+      "tipEn": "vivo Quick App, telemetry, feed shelf, global search, Jovi, and lockscreen magazine while locking Launcher, Permissions, PEM, and Push.",
+      "defaultAction": "auto",
+      "allowedActions": [
+        "auto",
+        "freeze",
+        "limit",
+        "restore",
+        "skip"
+      ],
+      "estRamMb": 300,
+      "packages": [
+        {
+          "pkg": "com.vivo.hybrid",
+          "label": "vivo 快应用引擎",
+          "labelEn": "Hybrid",
+          "note": "vivo 快应用引擎",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.vivo.daemonService",
+          "label": "vivo 后台日志收集服务",
+          "labelEn": "Daemonservice",
+          "note": "vivo 后台日志收集服务",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.vivo.abe",
+          "label": "vivo 后台行为分析引擎",
+          "labelEn": "Abe",
+          "note": "vivo 后台行为分析引擎",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.vivo.feedback",
+          "label": "意见反馈与日志上报",
+          "labelEn": "Feedback",
+          "note": "意见反馈与日志上报",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.vivo.hiboard",
+          "label": "智慧桌面",
+          "labelEn": "Hiboard",
+          "note": "智慧桌面（负一屏资讯流）",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.vivo.globalsearch",
+          "label": "桌面全局热搜",
+          "labelEn": "Globalsearch",
+          "note": "桌面全局热搜",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.vivo.browser",
+          "label": "vivo 自带浏览器",
+          "labelEn": "Browser",
+          "note": "vivo 自带浏览器（请先装第三方浏览器）",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.vivo.assistant",
+          "label": "Jovi 语音助手",
+          "labelEn": "Assistant",
+          "note": "Jovi 语音助手",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.vivo.agent",
+          "label": "Jovi 智慧建议引擎",
+          "labelEn": "Agent",
+          "note": "Jovi 智慧建议引擎",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.vivo.aiengine",
+          "label": "Jovi AI 推荐服务",
+          "labelEn": "Aiengine",
+          "note": "Jovi AI 推荐服务",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.vivo.game",
+          "label": "vivo 游戏中心",
+          "labelEn": "Game",
+          "note": "vivo 游戏中心",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.vivo.gamecube",
+          "label": "游戏魔盒",
+          "labelEn": "Gamecube",
+          "note": "游戏魔盒（重度手游玩家可取消勾选）",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.vivo.Tips",
+          "label": "玩机技巧推送",
+          "labelEn": "Tips",
+          "note": "玩机技巧推送",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.vivo.magazine",
+          "label": "阅图锁屏画报",
+          "labelEn": "Magazine",
+          "note": "阅图锁屏画报",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.vivo.vivokaraoke",
+          "label": "K 歌耳返",
+          "labelEn": "Vivokaraoke",
+          "note": "K 歌耳返",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.bbk.appstore",
+          "label": "vivo 应用商店",
+          "labelEn": "Appstore",
+          "note": "vivo 应用商店（按需）",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.vivo.appfilter",
+          "label": "安装云端扫描推荐",
+          "labelEn": "Appfilter",
+          "note": "安装云端扫描推荐",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.vivo.wallet",
+          "label": "vivo 钱包",
+          "labelEn": "Wallet",
+          "note": "vivo 钱包（用 NFC 门禁/交通卡请取消勾选）",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.vivo.space",
+          "label": "vivo 官网商城",
+          "labelEn": "Space",
+          "note": "vivo 官网商城",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.vivo.easyshare",
+          "label": "互传换机助手",
+          "labelEn": "Easyshare",
+          "note": "互传换机助手",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.vivo.video.floating",
+          "label": "视频悬浮窗推荐",
+          "labelEn": "Floating",
+          "note": "视频悬浮窗推荐",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.android.bbkmusic",
+          "label": "i 音乐",
+          "labelEn": "Bbkmusic",
+          "note": "i 音乐",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.android.VideoPlayer",
+          "label": "i 视频",
+          "labelEn": "Videoplayer",
+          "note": "i 视频",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.vivo.weather",
+          "label": "自带天气",
+          "labelEn": "Weather",
+          "note": "自带天气（按需）",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.vivo.cloud",
+          "label": "vivo 云服务",
+          "labelEn": "Cloud",
+          "note": "vivo 云服务（使用云同步请取消勾选）",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.vivo.email",
+          "label": "自带电子邮件",
+          "labelEn": "Email",
+          "note": "自带电子邮件",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.vivo.compass",
+          "label": "指南针",
+          "labelEn": "Compass",
+          "note": "指南针",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        }
+      ]
+    },
+    {
+      "id": "16",
+      "icon": "link",
+      "file": "profiles/16-honor-meizu-bloat.txt",
+      "tier": "Magic / Flyme",
+      "vendorScope": "honor-meizu",
+      "recommended": true,
+      "title": "荣耀 / 魅族 广告与快应用",
+      "titleEn": "Honor / Meizu Bloat",
+      "tip": "涵盖 MagicOS 与 Flyme 的快应用引擎、系统广告、负一屏、智慧搜索与杂志锁屏；严格保护桌面、管家、推送与 Magic 环多屏协同。",
+      "tipEn": "MagicOS & Flyme Quick Apps, ads, feeds, search, and lockscreen magazines while strictly locking Launcher, System Manager, Push, and MagicRing.",
+      "defaultAction": "auto",
+      "allowedActions": [
+        "auto",
+        "freeze",
+        "limit",
+        "restore",
+        "skip"
+      ],
+      "estRamMb": 290,
+      "packages": [
+        {
+          "pkg": "com.hihonor.quickengine",
+          "label": "荣耀快应用引擎",
+          "labelEn": "Quickengine",
+          "note": "荣耀快应用引擎",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.huawei.fastapp",
+          "label": "华为",
+          "labelEn": "Fastapp",
+          "note": "华为 / 旧荣耀快应用中心",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.hihonor.ads",
+          "label": "荣耀系统广告组件",
+          "labelEn": "Ads",
+          "note": "荣耀系统广告组件",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.hihonor.hiboard",
+          "label": "荣耀负一屏",
+          "labelEn": "Hiboard",
+          "note": "荣耀负一屏（资讯推荐流）",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.hihonor.search",
+          "label": "荣耀智慧搜索",
+          "labelEn": "Search",
+          "note": "荣耀智慧搜索（热搜）",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.hihonor.browser",
+          "label": "荣耀自带浏览器",
+          "labelEn": "Browser",
+          "note": "荣耀自带浏览器（请先装第三方浏览器）",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.hihonor.gamebox",
+          "label": "荣耀游戏中心",
+          "labelEn": "Gamebox",
+          "note": "荣耀游戏中心",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.hihonor.tips",
+          "label": "荣耀玩机技巧",
+          "labelEn": "Tips",
+          "note": "荣耀玩机技巧",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.hihonor.vassistant",
+          "label": "YOYO 语音助手",
+          "labelEn": "Vassistant",
+          "note": "YOYO 语音助手",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.hihonor.magazine",
+          "label": "荣耀杂志锁屏画报",
+          "labelEn": "Magazine",
+          "note": "荣耀杂志锁屏画报",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.hihonor.appmarket",
+          "label": "荣耀应用市场",
+          "labelEn": "Appmarket",
+          "note": "荣耀应用市场（按需）",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.hihonor.phoneservice",
+          "label": "我的荣耀",
+          "labelEn": "Phoneservice",
+          "note": "我的荣耀（服务与社区）",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.hihonor.himovie",
+          "label": "荣耀视频",
+          "labelEn": "Himovie",
+          "note": "荣耀视频",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.hihonor.music",
+          "label": "荣耀音乐",
+          "labelEn": "Music",
+          "note": "荣耀音乐",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.hihonor.wallet",
+          "label": "荣耀钱包",
+          "labelEn": "Wallet",
+          "note": "荣耀钱包（用 NFC 交通卡请取消勾选）",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.hihonor.hicloud",
+          "label": "荣耀云空间",
+          "labelEn": "Hicloud",
+          "note": "荣耀云空间（使用云同步请取消勾选）",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.hihonor.reading",
+          "label": "荣耀阅读",
+          "labelEn": "Reading",
+          "note": "荣耀阅读",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.huawei.hitouch",
+          "label": "智慧识屏旧组件",
+          "labelEn": "Hitouch",
+          "note": "智慧识屏旧组件",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.meizu.flyme.hybrid",
+          "label": "魅族快应用框架",
+          "labelEn": "Hybrid",
+          "note": "魅族快应用框架",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.meizu.compaign",
+          "label": "魅族福利中心与活动推广",
+          "labelEn": "Compaign",
+          "note": "魅族福利中心与活动推广",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.meizu.mstore",
+          "label": "魅族应用商店",
+          "labelEn": "Mstore",
+          "note": "魅族应用商店（按需）",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.meizu.media.video",
+          "label": "魅族自带视频",
+          "labelEn": "Video",
+          "note": "魅族自带视频",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.meizu.media.music",
+          "label": "魅族自带音乐",
+          "labelEn": "Music",
+          "note": "魅族自带音乐",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.meizu.net.search",
+          "label": "魅族桌面搜索热榜",
+          "labelEn": "Search",
+          "note": "魅族桌面搜索热榜",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.meizu.voiceassistant",
+          "label": "Aicy 语音助手",
+          "labelEn": "Voiceassistant",
+          "note": "Aicy 语音助手",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.meizu.feedback",
+          "label": "魅族用户反馈",
+          "labelEn": "Feedback",
+          "note": "魅族用户反馈",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.meizu.yellowpage",
+          "label": "魅族黄页",
+          "labelEn": "Yellowpage",
+          "note": "魅族黄页",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.meizu.gamecenter.service",
+          "label": "魅族游戏中心后台",
+          "labelEn": "Service",
+          "note": "魅族游戏中心后台",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.meizu.flyme.wallet",
+          "label": "魅族钱包",
+          "labelEn": "Wallet",
+          "note": "魅族钱包",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        }
+      ]
+    },
+    {
+      "id": "17",
+      "icon": "gamepad",
+      "file": "profiles/17-android-tv-bloat.txt",
+      "tier": "Android TV",
+      "vendorScope": "tv",
+      "recommended": true,
+      "title": "Android TV / 电视广告与推荐流",
+      "titleEn": "Android TV & Box Ads",
+      "tip": "涵盖 Google TV 推荐流、小米电视广告核心/商城/画报、Samba TV ACR 追踪与索尼/TCL/海信推广组件；严格锁死电视桌面、设置与信号源。",
+      "tipEn": "Google TV recommendations, Xiaomi TV ads, Samba ACR tracking, and Sony/TCL/Hisense promos while locking TV Launcher, Settings, and Chromecast.",
+      "defaultAction": "auto",
+      "allowedActions": [
+        "auto",
+        "freeze",
+        "limit",
+        "restore",
+        "skip"
+      ],
+      "estRamMb": 260,
+      "packages": [
+        {
+          "pkg": "com.google.android.tvrecommendations",
+          "label": "Android TV 首页推荐频道流",
+          "labelEn": "Tvrecommendations",
+          "note": "Android TV 首页推荐频道流",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.google.android.leanbacklauncher.recommendations",
+          "label": "旧版电视推荐行",
+          "labelEn": "Recommendations",
+          "note": "旧版电视推荐行",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.google.android.katniss",
+          "label": "Google TV 语音助手",
+          "labelEn": "Katniss",
+          "note": "Google TV 语音助手（按需）",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.google.android.tv.bugmailer",
+          "label": "Android TV 诊断日志上报",
+          "labelEn": "Bugmailer",
+          "note": "Android TV 诊断日志上报",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.xiaomi.mitv.tvpush.tvpushservice",
+          "label": "小米电视广告推送守护",
+          "labelEn": "Tvpushservice",
+          "note": "小米电视广告推送守护",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.tcl.messagebox",
+          "label": "TCL 电视推广消息弹窗",
+          "labelEn": "Messagebox",
+          "note": "TCL 电视推广消息弹窗",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.google.android.youtube.tvmusic",
+          "label": "YouTube Music TV 预装",
+          "labelEn": "Tvmusic",
+          "note": "YouTube Music TV 预装",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.android.tv.feedbackconsent",
+          "label": "Android TV 诊断反馈同意",
+          "labelEn": "Feedbackconsent",
+          "note": "Android TV 诊断反馈同意",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.mitv.ads",
+          "label": "小米电视系统广告核心",
+          "labelEn": "Ads",
+          "note": "小米电视系统广告核心",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.xiaomi.mitv.advertise",
+          "label": "小米电视广告推送服务",
+          "labelEn": "Advertise",
+          "note": "小米电视广告推送服务",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.xiaomi.mitv.upgrade",
+          "label": "小米电视系统推送弹窗",
+          "labelEn": "Upgrade",
+          "note": "小米电视系统推送弹窗（OTA 升级前请还原）",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.xiaomi.mitv.shop",
+          "label": "小米电视商城",
+          "labelEn": "Shop",
+          "note": "小米电视商城",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.xiaomi.mitv.tvmanager",
+          "label": "小米电视管家",
+          "labelEn": "Tvmanager",
+          "note": "小米电视管家",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.xiaomi.mitv.calendar",
+          "label": "小米电视日历",
+          "labelEn": "Calendar",
+          "note": "小米电视日历",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.xiaomi.mitv.weather",
+          "label": "小米电视天气",
+          "labelEn": "Weather",
+          "note": "小米电视天气",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.xiaomi.mitv.mediaexplorer",
+          "label": "小米电视旧版媒体推广",
+          "labelEn": "Mediaexplorer",
+          "note": "小米电视旧版媒体推广",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.xiaomi.mitv.payment",
+          "label": "小米电视支付",
+          "labelEn": "Payment",
+          "note": "小米电视支付",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.xiaomi.mibox.gamecenter",
+          "label": "小米电视游戏中心",
+          "labelEn": "Gamecenter",
+          "note": "小米电视游戏中心",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.duokan.videodaily",
+          "label": "多看今日看点推广",
+          "labelEn": "Videodaily",
+          "note": "多看今日看点推广",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.mitv.gallery",
+          "label": "小米电视画报屏保",
+          "labelEn": "Gallery",
+          "note": "小米电视画报屏保",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.xiaomi.tv.gallery",
+          "label": "小米电视屏保画报组件",
+          "labelEn": "Gallery",
+          "note": "小米电视屏保画报组件",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "tv.samba.ssm",
+          "label": "Samba TV ACR 广告内容识别追踪",
+          "labelEn": "Ssm",
+          "note": "Samba TV ACR 广告内容识别追踪",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.samba.tv",
+          "label": "Samba TV 追踪伴侣",
+          "labelEn": "Tv",
+          "note": "Samba TV 追踪伴侣",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.tcl.tbrowser",
+          "label": "TCL 自带电视浏览器",
+          "labelEn": "Tbrowser",
+          "note": "TCL 自带电视浏览器",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.tcl.appmarket2",
+          "label": "TCL 电视应用商店",
+          "labelEn": "Appmarket2",
+          "note": "TCL 电视应用商店",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.tcl.partnercustomizer",
+          "label": "TCL 合作伙伴推荐定制",
+          "labelEn": "Partnercustomizer",
+          "note": "TCL 合作伙伴推荐定制",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.tcl.tvweishi",
+          "label": "TCL 电视卫士",
+          "labelEn": "Tvweishi",
+          "note": "TCL 电视卫士",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.sony.dtv.braviaguide",
+          "label": "Sony Bravia 指南推广",
+          "labelEn": "Braviaguide",
+          "note": "Sony Bravia 指南推广",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.sony.dtv.demomode",
+          "label": "Sony 卖场演示模式",
+          "labelEn": "Demomode",
+          "note": "Sony 卖场演示模式",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.sony.dtv.recommendationservice",
+          "label": "Sony 推荐内容服务",
+          "labelEn": "Recommendationservice",
+          "note": "Sony 推荐内容服务",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.hisense.store.tv",
+          "label": "海信电视商店推广",
+          "labelEn": "Tv",
+          "note": "海信电视商店推广",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        },
+        {
+          "pkg": "com.hisense.adservice",
+          "label": "海信电视广告服务",
+          "labelEn": "Adservice",
+          "note": "海信电视广告服务",
+          "defaultSelected": true,
+          "caution": false,
+          "recommended": false
+        }
+      ]
+    }
+  ],
+  "redline": [
+    {
+      "pkg": "android",
+      "group": "1. Android / AOSP 核心框架与安全底层"
+    },
+    {
+      "pkg": "com.android.systemui",
+      "group": "1. Android / AOSP 核心框架与安全底层"
+    },
+    {
+      "pkg": "com.android.settings",
+      "group": "1. Android / AOSP 核心框架与安全底层"
+    },
+    {
+      "pkg": "com.android.shell",
+      "group": "1. Android / AOSP 核心框架与安全底层"
+    },
+    {
+      "pkg": "com.android.providers.settings",
+      "group": "1. Android / AOSP 核心框架与安全底层"
+    },
+    {
+      "pkg": "com.android.providers.media",
+      "group": "1. Android / AOSP 核心框架与安全底层"
+    },
+    {
+      "pkg": "com.android.providers.media.module",
+      "group": "1. Android / AOSP 核心框架与安全底层"
+    },
+    {
+      "pkg": "com.android.providers.downloads",
+      "group": "1. Android / AOSP 核心框架与安全底层"
+    },
+    {
+      "pkg": "com.android.providers.contacts",
+      "group": "1. Android / AOSP 核心框架与安全底层"
+    },
+    {
+      "pkg": "com.android.providers.calendar",
+      "group": "1. Android / AOSP 核心框架与安全底层"
+    },
+    {
+      "pkg": "com.android.permissioncontroller",
+      "group": "1. Android / AOSP 核心框架与安全底层"
+    },
+    {
+      "pkg": "com.android.packageinstaller",
+      "group": "1. Android / AOSP 核心框架与安全底层"
+    },
+    {
+      "pkg": "com.android.inputmethod.latin",
+      "group": "1. Android / AOSP 核心框架与安全底层"
+    },
+    {
+      "pkg": "com.android.webview",
+      "group": "1. Android / AOSP 核心框架与安全底层"
+    },
+    {
+      "pkg": "com.google.android.webview",
+      "group": "1. Android / AOSP 核心框架与安全底层"
+    },
+    {
+      "pkg": "com.android.externalstorage",
+      "group": "1. Android / AOSP 核心框架与安全底层"
+    },
+    {
+      "pkg": "com.android.documentsui",
+      "group": "1. Android / AOSP 核心框架与安全底层"
+    },
+    {
+      "pkg": "com.android.keychain",
+      "group": "1. Android / AOSP 核心框架与安全底层"
+    },
+    {
+      "pkg": "com.android.nfc",
+      "group": "1. Android / AOSP 核心框架与安全底层"
+    },
+    {
+      "pkg": "com.android.bluetooth",
+      "group": "1. Android / AOSP 核心框架与安全底层"
+    },
+    {
+      "pkg": "com.android.se",
+      "group": "1. Android / AOSP 核心框架与安全底层"
+    },
+    {
+      "pkg": "com.android.vending",
+      "group": "1. Android / AOSP 核心框架与安全底层"
+    },
+    {
+      "pkg": "com.google.android.gsf",
+      "group": "1. Android / AOSP 核心框架与安全底层"
+    },
+    {
+      "pkg": "com.google.android.permissioncontroller",
+      "group": "1. Android / AOSP 核心框架与安全底层"
+    },
+    {
+      "pkg": "com.google.android.packageinstaller",
+      "group": "1. Android / AOSP 核心框架与安全底层"
+    },
+    {
+      "pkg": "com.google.android.ext.services",
+      "group": "1. Android / AOSP 核心框架与安全底层"
+    },
+    {
+      "pkg": "com.google.android.ext.shared",
+      "group": "1. Android / AOSP 核心框架与安全底层"
+    },
+    {
+      "pkg": "android.ext.services",
+      "group": "1. Android / AOSP 核心框架与安全底层"
+    },
+    {
+      "pkg": "android.ext.shared",
+      "group": "1. Android / AOSP 核心框架与安全底层"
+    },
+    {
+      "pkg": "com.google.android.modulemetadata",
+      "group": "1. Android / AOSP 核心框架与安全底层"
+    },
+    {
+      "pkg": "com.google.android.captiveportallogin",
+      "group": "1. Android / AOSP 核心框架与安全底层"
+    },
+    {
+      "pkg": "com.android.networkstack",
+      "group": "1. Android / AOSP 核心框架与安全底层"
+    },
+    {
+      "pkg": "com.google.android.networkstack",
+      "group": "1. Android / AOSP 核心框架与安全底层"
+    },
+    {
+      "pkg": "com.tencent.soter.soterserver",
+      "group": "2. 国行通用支付鉴权与核心生物识别（切勿误删，否则 HyperOS 2 / ColorOS 易卡开机或指纹支付失效）"
+    },
+    {
+      "pkg": "com.android.launcher",
+      "group": "3. OPPO / 一加 / 真我（ColorOS & OxygenOS）核心系统与外设依赖"
+    },
+    {
+      "pkg": "com.oplus.battery",
+      "group": "3. OPPO / 一加 / 真我（ColorOS & OxygenOS）核心系统与外设依赖"
+    },
+    {
+      "pkg": "com.oplus.athena",
+      "group": "3. OPPO / 一加 / 真我（ColorOS & OxygenOS）核心系统与外设依赖"
+    },
+    {
+      "pkg": "com.oplus.appplatform",
+      "group": "3. OPPO / 一加 / 真我（ColorOS & OxygenOS）核心系统与外设依赖"
+    },
+    {
+      "pkg": "com.oplus.exsystemservice",
+      "group": "3. OPPO / 一加 / 真我（ColorOS & OxygenOS）核心系统与外设依赖"
+    },
+    {
+      "pkg": "com.oplus.safecenter",
+      "group": "3. OPPO / 一加 / 真我（ColorOS & OxygenOS）核心系统与外设依赖"
+    },
+    {
+      "pkg": "com.oplus.securitypermission",
+      "group": "3. OPPO / 一加 / 真我（ColorOS & OxygenOS）核心系统与外设依赖"
+    },
+    {
+      "pkg": "com.oplus.notificationmanager",
+      "group": "3. OPPO / 一加 / 真我（ColorOS & OxygenOS）核心系统与外设依赖"
+    },
+    {
+      "pkg": "com.oplus.wirelesssettings",
+      "group": "3. OPPO / 一加 / 真我（ColorOS & OxygenOS）核心系统与外设依赖"
+    },
+    {
+      "pkg": "com.oplus.ota",
+      "group": "3. OPPO / 一加 / 真我（ColorOS & OxygenOS）核心系统与外设依赖"
+    },
+    {
+      "pkg": "com.oplus.sau",
+      "group": "3. OPPO / 一加 / 真我（ColorOS & OxygenOS）核心系统与外设依赖"
+    },
+    {
+      "pkg": "com.oplus.account",
+      "group": "3. OPPO / 一加 / 真我（ColorOS & OxygenOS）核心系统与外设依赖"
+    },
+    {
+      "pkg": "com.oplus.screenshot",
+      "group": "3. OPPO / 一加 / 真我（ColorOS & OxygenOS）核心系统与外设依赖"
+    },
+    {
+      "pkg": "com.oplus.smartengine",
+      "group": "3. OPPO / 一加 / 真我（ColorOS & OxygenOS）核心系统与外设依赖"
+    },
+    {
+      "pkg": "com.coloros.activation",
+      "group": "3. OPPO / 一加 / 真我（ColorOS & OxygenOS）核心系统与外设依赖"
+    },
+    {
+      "pkg": "com.coloros.phonemanager",
+      "group": "3. OPPO / 一加 / 真我（ColorOS & OxygenOS）核心系统与外设依赖"
+    },
+    {
+      "pkg": "com.coloros.securityguard",
+      "group": "3. OPPO / 一加 / 真我（ColorOS & OxygenOS）核心系统与外设依赖"
+    },
+    {
+      "pkg": "com.heytap.mcs",
+      "group": "3. OPPO / 一加 / 真我（ColorOS & OxygenOS）核心系统与外设依赖"
+    },
+    {
+      "pkg": "com.oplus.ipemanager",
+      "group": "3. OPPO / 一加 / 真我（ColorOS & OxygenOS）核心系统与外设依赖"
+    },
+    {
+      "pkg": "com.oplus.globalcollect",
+      "group": "3. OPPO / 一加 / 真我（ColorOS & OxygenOS）核心系统与外设依赖"
+    },
+    {
+      "pkg": "com.oplus.pcengine",
+      "group": "3. OPPO / 一加 / 真我（ColorOS & OxygenOS）核心系统与外设依赖"
+    },
+    {
+      "pkg": "com.globaldrag.dragplugin",
+      "group": "3. OPPO / 一加 / 真我（ColorOS & OxygenOS）核心系统与外设依赖"
+    },
+    {
+      "pkg": "com.miui.securitycenter",
+      "group": "4. Xiaomi / Redmi / POCO（HyperOS 1/2/3 & MIUI）核心防卡米红线"
+    },
+    {
+      "pkg": "com.miui.home",
+      "group": "4. Xiaomi / Redmi / POCO（HyperOS 1/2/3 & MIUI）核心防卡米红线"
+    },
+    {
+      "pkg": "com.miui.core",
+      "group": "4. Xiaomi / Redmi / POCO（HyperOS 1/2/3 & MIUI）核心防卡米红线"
+    },
+    {
+      "pkg": "com.miui.rom",
+      "group": "4. Xiaomi / Redmi / POCO（HyperOS 1/2/3 & MIUI）核心防卡米红线"
+    },
+    {
+      "pkg": "com.miui.securitycore",
+      "group": "4. Xiaomi / Redmi / POCO（HyperOS 1/2/3 & MIUI）核心防卡米红线"
+    },
+    {
+      "pkg": "com.miui.powerkeeper",
+      "group": "4. Xiaomi / Redmi / POCO（HyperOS 1/2/3 & MIUI）核心防卡米红线"
+    },
+    {
+      "pkg": "com.miui.cloudservice",
+      "group": "4. Xiaomi / Redmi / POCO（HyperOS 1/2/3 & MIUI）核心防卡米红线"
+    },
+    {
+      "pkg": "com.miui.cloudbackup",
+      "group": "4. Xiaomi / Redmi / POCO（HyperOS 1/2/3 & MIUI）核心防卡米红线"
+    },
+    {
+      "pkg": "com.miui.guardprovider",
+      "group": "4. Xiaomi / Redmi / POCO（HyperOS 1/2/3 & MIUI）核心防卡米红线"
+    },
+    {
+      "pkg": "com.miui.packageinstaller",
+      "group": "4. Xiaomi / Redmi / POCO（HyperOS 1/2/3 & MIUI）核心防卡米红线"
+    },
+    {
+      "pkg": "com.miui.notification",
+      "group": "4. Xiaomi / Redmi / POCO（HyperOS 1/2/3 & MIUI）核心防卡米红线"
+    },
+    {
+      "pkg": "com.miui.freeform",
+      "group": "4. Xiaomi / Redmi / POCO（HyperOS 1/2/3 & MIUI）核心防卡米红线"
+    },
+    {
+      "pkg": "com.xiaomi.xmsf",
+      "group": "4. Xiaomi / Redmi / POCO（HyperOS 1/2/3 & MIUI）核心防卡米红线"
+    },
+    {
+      "pkg": "com.xiaomi.account",
+      "group": "4. Xiaomi / Redmi / POCO（HyperOS 1/2/3 & MIUI）核心防卡米红线"
+    },
+    {
+      "pkg": "com.xiaomi.finddevice",
+      "group": "4. Xiaomi / Redmi / POCO（HyperOS 1/2/3 & MIUI）核心防卡米红线"
+    },
+    {
+      "pkg": "com.xiaomi.misettings",
+      "group": "4. Xiaomi / Redmi / POCO（HyperOS 1/2/3 & MIUI）核心防卡米红线"
+    },
+    {
+      "pkg": "com.lbe.security.miui",
+      "group": "4. Xiaomi / Redmi / POCO（HyperOS 1/2/3 & MIUI）核心防卡米红线"
+    },
+    {
+      "pkg": "com.sec.android.app.launcher",
+      "group": "5. Samsung Galaxy（One UI 6/7/8）核心防砖与 Knox / 生物认证红线"
+    },
+    {
+      "pkg": "com.samsung.android.honeyboard",
+      "group": "5. Samsung Galaxy（One UI 6/7/8）核心防砖与 Knox / 生物认证红线"
+    },
+    {
+      "pkg": "com.samsung.android.incallui",
+      "group": "5. Samsung Galaxy（One UI 6/7/8）核心防砖与 Knox / 生物认证红线"
+    },
+    {
+      "pkg": "com.samsung.android.dialer",
+      "group": "5. Samsung Galaxy（One UI 6/7/8）核心防砖与 Knox / 生物认证红线"
+    },
+    {
+      "pkg": "com.samsung.android.messaging",
+      "group": "5. Samsung Galaxy（One UI 6/7/8）核心防砖与 Knox / 生物认证红线"
+    },
+    {
+      "pkg": "com.samsung.android.knox.containercore",
+      "group": "5. Samsung Galaxy（One UI 6/7/8）核心防砖与 Knox / 生物认证红线"
+    },
+    {
+      "pkg": "com.samsung.android.knox.attestation",
+      "group": "5. Samsung Galaxy（One UI 6/7/8）核心防砖与 Knox / 生物认证红线"
+    },
+    {
+      "pkg": "com.samsung.android.biometrics.app.setting",
+      "group": "5. Samsung Galaxy（One UI 6/7/8）核心防砖与 Knox / 生物认证红线"
+    },
+    {
+      "pkg": "com.samsung.android.authfw",
+      "group": "5. Samsung Galaxy（One UI 6/7/8）核心防砖与 Knox / 生物认证红线"
+    },
+    {
+      "pkg": "com.samsung.android.samsungpass",
+      "group": "5. Samsung Galaxy（One UI 6/7/8）核心防砖与 Knox / 生物认证红线"
+    },
+    {
+      "pkg": "com.samsung.android.samsungpassautofill",
+      "group": "5. Samsung Galaxy（One UI 6/7/8）核心防砖与 Knox / 生物认证红线"
+    },
+    {
+      "pkg": "com.samsung.android.lool",
+      "group": "5. Samsung Galaxy（One UI 6/7/8）核心防砖与 Knox / 生物认证红线"
+    },
+    {
+      "pkg": "com.samsung.android.mobileservice",
+      "group": "5. Samsung Galaxy（One UI 6/7/8）核心防砖与 Knox / 生物认证红线"
+    },
+    {
+      "pkg": "com.sec.android.sdhms",
+      "group": "5. Samsung Galaxy（One UI 6/7/8）核心防砖与 Knox / 生物认证红线"
+    },
+    {
+      "pkg": "com.bbk.launcher2",
+      "group": "6. vivo / iQOO（OriginOS & FuntouchOS）核心防砖红线"
+    },
+    {
+      "pkg": "com.vivo.permissionmanager",
+      "group": "6. vivo / iQOO（OriginOS & FuntouchOS）核心防砖红线"
+    },
+    {
+      "pkg": "com.vivo.upslide",
+      "group": "6. vivo / iQOO（OriginOS & FuntouchOS）核心防砖红线"
+    },
+    {
+      "pkg": "com.vivo.pushservice",
+      "group": "6. vivo / iQOO（OriginOS & FuntouchOS）核心防砖红线"
+    },
+    {
+      "pkg": "com.vivo.pem",
+      "group": "6. vivo / iQOO（OriginOS & FuntouchOS）核心防砖红线"
+    },
+    {
+      "pkg": "com.vivo.faceui",
+      "group": "6. vivo / iQOO（OriginOS & FuntouchOS）核心防砖红线"
+    },
+    {
+      "pkg": "com.vivo.fingerprintui",
+      "group": "6. vivo / iQOO（OriginOS & FuntouchOS）核心防砖红线"
+    },
+    {
+      "pkg": "com.vivo.systemblur.server",
+      "group": "6. vivo / iQOO（OriginOS & FuntouchOS）核心防砖红线"
+    },
+    {
+      "pkg": "com.bbk.account",
+      "group": "6. vivo / iQOO（OriginOS & FuntouchOS）核心防砖红线"
+    },
+    {
+      "pkg": "com.iqoo.secure",
+      "group": "6. vivo / iQOO（OriginOS & FuntouchOS）核心防砖红线"
+    },
+    {
+      "pkg": "com.hihonor.android.launcher",
+      "group": "7. Honor / Huawei（MagicOS & HarmonyOS）核心防砖与协同红线"
+    },
+    {
+      "pkg": "com.hihonor.systemmanager",
+      "group": "7. Honor / Huawei（MagicOS & HarmonyOS）核心防砖与协同红线"
+    },
+    {
+      "pkg": "com.hihonor.permissionmanager",
+      "group": "7. Honor / Huawei（MagicOS & HarmonyOS）核心防砖与协同红线"
+    },
+    {
+      "pkg": "com.hihonor.pushagent",
+      "group": "7. Honor / Huawei（MagicOS & HarmonyOS）核心防砖与协同红线"
+    },
+    {
+      "pkg": "com.hihonor.id",
+      "group": "7. Honor / Huawei（MagicOS & HarmonyOS）核心防砖与协同红线"
+    },
+    {
+      "pkg": "com.hihonor.synergy",
+      "group": "7. Honor / Huawei（MagicOS & HarmonyOS）核心防砖与协同红线"
+    },
+    {
+      "pkg": "com.hihonor.multiscreen",
+      "group": "7. Honor / Huawei（MagicOS & HarmonyOS）核心防砖与协同红线"
+    },
+    {
+      "pkg": "com.huawei.android.launcher",
+      "group": "7. Honor / Huawei（MagicOS & HarmonyOS）核心防砖与协同红线"
+    },
+    {
+      "pkg": "com.huawei.systemmanager",
+      "group": "7. Honor / Huawei（MagicOS & HarmonyOS）核心防砖与协同红线"
+    },
+    {
+      "pkg": "com.huawei.android.pushagent",
+      "group": "7. Honor / Huawei（MagicOS & HarmonyOS）核心防砖与协同红线"
+    },
+    {
+      "pkg": "com.huawei.hwid",
+      "group": "7. Honor / Huawei（MagicOS & HarmonyOS）核心防砖与协同红线"
+    },
+    {
+      "pkg": "com.meizu.flyme.launcher",
+      "group": "8. Meizu（Flyme）核心防砖红线"
+    },
+    {
+      "pkg": "com.meizu.safe",
+      "group": "8. Meizu（Flyme）核心防砖红线"
+    },
+    {
+      "pkg": "com.meizu.account",
+      "group": "8. Meizu（Flyme）核心防砖红线"
+    },
+    {
+      "pkg": "com.meizu.cloud",
+      "group": "8. Meizu（Flyme）核心防砖红线"
+    },
+    {
+      "pkg": "com.meizu.flyme.input",
+      "group": "8. Meizu（Flyme）核心防砖红线"
+    },
+    {
+      "pkg": "com.android.tv",
+      "group": "9. Android TV / Google TV / 小米电视核心防黑屏红线"
+    },
+    {
+      "pkg": "com.android.tv.settings",
+      "group": "9. Android TV / Google TV / 小米电视核心防黑屏红线"
+    },
+    {
+      "pkg": "com.google.android.tvlauncher",
+      "group": "9. Android TV / Google TV / 小米电视核心防黑屏红线"
+    },
+    {
+      "pkg": "com.google.android.apps.tv.launcherx",
+      "group": "9. Android TV / Google TV / 小米电视核心防黑屏红线"
+    },
+    {
+      "pkg": "com.google.android.apps.mediashell",
+      "group": "9. Android TV / Google TV / 小米电视核心防黑屏红线"
+    },
+    {
+      "pkg": "com.mitv.tvhome",
+      "group": "9. Android TV / Google TV / 小米电视核心防黑屏红线"
+    },
+    {
+      "pkg": "com.xiaomi.mitv.settings",
+      "group": "9. Android TV / Google TV / 小米电视核心防黑屏红线"
+    },
+    {
+      "pkg": "com.xiaomi.mitv.systemui",
+      "group": "9. Android TV / Google TV / 小米电视核心防黑屏红线"
+    },
+    {
+      "pkg": "com.mitv.tvplayer",
+      "group": "9. Android TV / Google TV / 小米电视核心防黑屏红线"
+    }
+  ],
+  "tweaks": [
+    {
+      "id": "anim",
+      "icon": "zap",
+      "title": "动画提速 2×",
+      "titleEn": "2× Faster Animations",
+      "tip": "将窗口、页面切换与过渡动画速度提升一倍（0.5×），手感更利落跟手，同时保留顺滑过渡质感。",
+      "tipEn": "Sets window, transition, and animator scales to 0.5x for crisper navigation without losing smooth feel.",
+      "recommended": true
+    },
+    {
+      "id": "privacy-scan",
+      "icon": "eye-off",
+      "title": "深度隐私与安装提速",
+      "titleEn": "Privacy & Fast Sideload",
+      "tip": "一键关闭 8 项后台默认开关：Wi-Fi/蓝牙静默扫描、APK 上报与云端预扫描、系统稳定性计划、用户体验计划、推送统计与运营商改进计划。纯软开关，零副作用。",
+      "tipEn": "Turns off 8 hidden background toggles: always-on Wi-Fi/BLE scan, APK upload & cloud pre-scan, stability/UX/carrier plans, and MCS stats upload.",
+      "recommended": true
+    },
+    {
+      "id": "ad-quiet",
+      "icon": "bell-off",
+      "title": "推荐通知与画报静默",
+      "titleEn": "Silence Feeds & Lockscreen",
+      "tip": "关闭 ColorOS 系统推荐通知开关与锁屏画报触发开关，减少无关推荐打扰，随时可一键恢复。",
+      "tipEn": "Disables ColorOS system recommendation notification status and lock-screen pictorial feed triggers. 100% reversible.",
+      "recommended": true
+    },
+    {
+      "id": "tablet-multitask",
+      "icon": "columns",
+      "title": "全应用分屏与自由窗",
+      "titleEn": "Force All-App Split Screen",
+      "tip": "强制允许原本不支持分屏或横屏的应用进入多窗口和自由缩放，平板与大屏手机多任务必开。",
+      "tipEn": "Allows non-resizable apps to open in split-screen and freeform floating windows.",
+      "recommended": true
+    },
+    {
+      "id": "freezer",
+      "icon": "snowflake",
+      "title": "后台深度冻结",
+      "titleEn": "Kernel App Freezer",
+      "tip": "开启系统内核级缓存进程冻结，进入后台的应用暂停占用 CPU，显著降低待机耗电（重启后完全生效）。",
+      "tipEn": "Enables Android kernel cgroup cached_apps_freezer to pause cached background CPU usage (takes full effect after reboot).",
+      "recommended": true
+    },
+    {
+      "id": "touch",
+      "icon": "pointer",
+      "title": "触控提速",
+      "titleEn": "Snappier Touch",
+      "tip": "缩短长按识别时间（400ms → 250ms）与多击间隔，选字、长按菜单与手势响应更快。",
+      "tipEn": "Tightens long-press (400ms -> 250ms) and multi-press timeouts for quicker text selection and menus.",
+      "recommended": false
+    },
+    {
+      "id": "phantom",
+      "icon": "terminal",
+      "title": "解除进程限制",
+      "titleEn": "Disable Phantom Killer",
+      "tip": "解除 Android 对后台子进程数量的上限限制，防止 Termux、Linux 容器或本地开发服务被系统误杀。",
+      "tipEn": "Disables Android 12+ Phantom Process Killer so Termux, SSH servers, and Linux containers stay alive.",
+      "recommended": false
+    },
+    {
+      "id": "no-blur",
+      "icon": "eye-off",
+      "title": "关闭全局窗口模糊",
+      "titleEn": "Disable Window Blurs",
+      "tip": "关闭系统级实时高斯模糊渲染（disable_window_blurs=1），中端机与老旧安卓显著降低 GPU 负载与掉帧，全品牌通用。",
+      "tipEn": "Turns off real-time system Gaussian window blurs (disable_window_blurs=1) to free GPU frames on mid-range and older Android devices.",
+      "recommended": false
+    },
+    {
+      "id": "mobile-standby",
+      "icon": "wifi",
+      "title": "关闭移动数据常开",
+      "titleEn": "Disable Always-On Cellular",
+      "tip": "连接 Wi-Fi 时不再后台常驻蜂窝数据通道（mobile_data_always_on=0），降低双网待机功耗（切出 Wi-Fi 时约多 0.3 秒回连）。",
+      "tipEn": "Stops keeping mobile data active in parallel while on Wi-Fi (mobile_data_always_on=0) to cut standby drain.",
+      "recommended": true
+    },
+    {
+      "id": "force-peak-hz",
+      "icon": "zap",
+      "title": "强制全局高刷",
+      "titleEn": "Force Peak Refresh Rate",
+      "tip": "将最低刷新率同步至屏幕峰值刷新率（如 120Hz/144Hz），解决部分系统在浏览器或 App 内强锁 60Hz 的卡顿感（会小幅增加亮屏耗电，随时可还原）。",
+      "tipEn": "Pins min_refresh_rate to the display's peak refresh rate (120/144Hz) to prevent apps clamping to 60Hz. Slightly increases active drain; 100% reversible.",
+      "recommended": false
+    },
+    {
+      "id": "aggressive-doze",
+      "icon": "snowflake",
+      "title": "激进应用待机（Doze）",
+      "titleEn": "Aggressive App Standby",
+      "tip": "开启强制应用待机（forced_app_standby_enabled=1），长时间未打开的后台 App 自动进入深度休眠，改善息屏待机掉电。",
+      "tipEn": "Enables forced Android App Standby Doze so idle background apps sleep deeper and burn less standby battery.",
+      "recommended": true
+    }
+  ],
+  "presets": {
+    "conservative": {
+      "name": "轻度净化",
+      "nameEn": "Conservative",
+      "icon": "shield-check",
+      "recommended": false,
+      "tip": "只停用各品牌广告遥测、众测日志与通用推广后台，保留全部系统特色功能（负一屏、助手、商店、互联等），零使用习惯变化。",
+      "tipEn": "Only freezes telemetry, ads, beta logs, and universal promo stubs. Keeps every vendor feature intact with zero habit change.",
+      "modules": {
+        "01": "freeze",
+        "02": "limit",
+        "10": "auto",
+        "11": "auto",
+        "13": "auto"
+      },
+      "tweaks": [
+        "anim",
+        "privacy-scan",
+        "ad-quiet",
+        "tablet-multitask",
+        "freezer",
+        "mobile-standby"
+      ],
+      "maintain": true
+    },
+    "balanced": {
+      "name": "日常推荐",
+      "nameEn": "Daily Balanced",
+      "icon": "sliders",
+      "recommended": true,
+      "tip": "全品牌主力机最平衡方案：自动命中当前设备（OPPO / 小米 / 三星 / vivo / 荣耀 / 魅族 / Pixel / 电视）的广告与资讯流组件，同时严格保护核心通信与系统体验。",
+      "tipEn": "Best daily balance across all Android brands: automatically targets ad/feed bloat present on your ROM while protecting core features.",
+      "modules": {
+        "01": "freeze",
+        "02": "limit",
+        "03": "auto",
+        "08": "auto",
+        "10": "auto",
+        "11": "auto",
+        "13": "auto",
+        "15": "auto",
+        "16": "auto",
+        "17": "auto"
+      },
+      "tweaks": [
+        "anim",
+        "privacy-scan",
+        "ad-quiet",
+        "tablet-multitask",
+        "freezer",
+        "mobile-standby",
+        "aggressive-doze"
+      ],
+      "maintain": true
+    },
+    "aggressive": {
+      "name": "极客纯净",
+      "nameEn": "Minimalist",
+      "icon": "flame",
+      "recommended": false,
+      "tip": "打造成极致纯净工具：额外停用自带商店、语音 AI、Bixby、游戏中心与生态互联；仍强制保护桌面、通话基带（手机）、手写笔、推送与支付鉴权。",
+      "tipEn": "Maximum cleanliness: also disables stock stores, AI/Bixby assistants, game hubs, and vendor sync while strictly protecting Launcher, Telephony, Push, and Pay.",
+      "modules": {
+        "01": "freeze",
+        "02": "limit",
+        "03": "auto",
+        "04": "auto",
+        "05": "auto",
+        "06": "auto",
+        "07": "auto",
+        "08": "auto",
+        "10": "auto",
+        "11": "auto",
+        "12": "auto",
+        "13": "auto",
+        "14": "auto",
+        "15": "auto",
+        "16": "auto",
+        "17": "auto"
+      },
+      "tweaks": [
+        "anim",
+        "privacy-scan",
+        "ad-quiet",
+        "tablet-multitask",
+        "freezer",
+        "touch",
+        "mobile-standby",
+        "aggressive-doze"
+      ],
+      "maintain": true
+    }
+  },
+  "recommendedApps": [
+    {
+      "id": "localsend",
+      "name": "LocalSend",
+      "nameEn": "LocalSend",
+      "category": "互传",
+      "categoryEn": "Share",
+      "recommended": true,
+      "tip": "开源免费的局域网互传神器，在 Mac、iPhone、Windows 与设备之间免流量原图秒传，替代繁琐的数据线与自带互联。",
+      "tipEn": "Open-source offline LAN transfer across macOS, iOS, Windows, and Android — fast, lossless, zero cloud dependency.",
+      "icon": "send",
+      "pkg": "org.localsend.localsend_app",
+      "source": "github-release",
+      "repo": "localsend/localsend",
+      "assetRegex": "LocalSend-.*-android-arm64v8\\.apk$"
+    },
+    {
+      "id": "shizuku",
+      "name": "Shizuku",
+      "nameEn": "Shizuku",
+      "category": "维护",
+      "categoryEn": "System",
+      "recommended": true,
+      "tip": "免 Root 系统权限授权底座，开启后拔掉电脑数据线也能在设备本机直接完成高级管理。",
+      "tipEn": "Rootless privileged API bridge via Wireless Debugging — manage system apps directly on-device without a PC.",
+      "icon": "key",
+      "pkg": "moe.shizuku.privileged.api",
+      "source": "github-release",
+      "repo": "RikkaApps/Shizuku",
+      "assetRegex": "shizuku-.*\\.apk$"
+    },
+    {
+      "id": "canta",
+      "name": "Canta",
+      "nameEn": "Canta",
+      "category": "维护",
+      "categoryEn": "System",
+      "recommended": true,
+      "tip": "搭配 Shizuku 使用的开源精简管理器，脱离电脑也能随时在设备上冻结或恢复系统应用。",
+      "tipEn": "Open-source on-device debloater powered by Shizuku — freeze or restore packages anytime without a cable.",
+      "icon": "layers",
+      "pkg": "org.samo_lego.canta",
+      "source": "github-release",
+      "repo": "samolego/Canta",
+      "assetRegex": ".*\\.apk$"
+    },
+    {
+      "id": "vlc",
+      "name": "VLC 播放器",
+      "nameEn": "VLC Player",
+      "category": "影音",
+      "categoryEn": "Media",
+      "recommended": false,
+      "tip": "零广告万能本地视频播放器，支持全格式硬解与局域网 SMB/WebDAV 串流，适合替代系统自带视频播放器。",
+      "tipEn": "Ad-free universal hardware-decoded media player with native SMB/WebDAV streaming support.",
+      "icon": "play",
+      "pkg": "org.videolan.vlc",
+      "source": "direct-url",
+      "url": "https://get.videolan.org/vlc-android/3.6.5/VLC-Android-3.6.5-arm64-v8a.apk",
+      "homepage": "https://www.videolan.org/vlc/download-android.html"
+    },
+    {
+      "id": "koreader",
+      "name": "KOReader",
+      "nameEn": "KOReader",
+      "category": "阅读",
+      "categoryEn": "Reader",
+      "recommended": false,
+      "tip": "开源专业阅读器，PDF 自动切白边重排与 EPUB 排版极佳，非常适合小尺寸高刷平板阅读。",
+      "tipEn": "Open-source document reader with automatic PDF margin cropping, reflow, and crisp EPUB typography.",
+      "icon": "book",
+      "pkg": "org.koreader.launcher",
+      "source": "github-release",
+      "repo": "koreader/koreader",
+      "assetRegex": "koreader-android-arm64-.*\\.apk$"
+    },
+    {
+      "id": "termux",
+      "name": "Termux",
+      "nameEn": "Termux",
+      "category": "开发",
+      "categoryEn": "Dev",
+      "recommended": false,
+      "tip": "完整的移动端 Linux 终端环境，可运行 SSH、Python、Git 与本地脚本（建议配合「解除进程限制」使用）。",
+      "tipEn": "Full Linux terminal environment on Android for SSH, Python, Git, and dev workflows (pair with Phantom Process unlock).",
+      "icon": "terminal",
+      "pkg": "com.termux",
+      "source": "github-release",
+      "repo": "termux/termux-app",
+      "assetRegex": "termux-app_.*github-debug_arm64-v8a\\.apk$"
+    }
+  ]
+}

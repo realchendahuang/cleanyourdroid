@@ -1,0 +1,12 @@
+market_name=OPPO Pad Mini
+model=OPD2515
+device=OP6548L1
+brand=OPPO
+android_release=17
+sdk=37
+coloros=V17.0.0
+build_display=OPD2515_17.0.1.201(CN01)
+hardware=qcom
+soc_model=SM8845P
+wm_size=Physical size: 1680x2520 
+wm_density=Physical density: 420 

@@ -1,0 +1,31 @@
+# 16 · 荣耀（MagicOS）与魅族（Flyme）广告、快应用与冗余预装（MIT 原创分层清单）
+# 严格保护荣耀桌面、系统管家、推送、Magic 环多屏协同与魅族 Flyme 核心框架。
+com.hihonor.quickengine                   # 荣耀快应用引擎
+com.huawei.fastapp                        # 华为 / 旧荣耀快应用中心
+com.hihonor.ads                           # 荣耀系统广告组件
+com.hihonor.hiboard                       # 荣耀负一屏（资讯推荐流）
+com.hihonor.search                        # 荣耀智慧搜索（热搜）
+com.hihonor.browser                       # 荣耀自带浏览器（请先装第三方浏览器）
+com.hihonor.gamebox                       # 荣耀游戏中心
+com.hihonor.tips                          # 荣耀玩机技巧
+com.hihonor.vassistant                    # YOYO 语音助手
+com.hihonor.magazine                      # 荣耀杂志锁屏画报
+com.hihonor.appmarket                     # 荣耀应用市场（按需）
+com.hihonor.phoneservice                  # 我的荣耀（服务与社区）
+com.hihonor.himovie                       # 荣耀视频
+com.hihonor.music                         # 荣耀音乐
+com.hihonor.wallet                        # 荣耀钱包（用 NFC 交通卡请取消勾选）
+com.hihonor.hicloud                       # 荣耀云空间（使用云同步请取消勾选）
+com.hihonor.reading                       # 荣耀阅读
+com.huawei.hitouch                        # 智慧识屏旧组件
+com.meizu.flyme.hybrid                    # 魅族快应用框架
+com.meizu.compaign                        # 魅族福利中心与活动推广
+com.meizu.mstore                          # 魅族应用商店（按需）
+com.meizu.media.video                     # 魅族自带视频
+com.meizu.media.music                     # 魅族自带音乐
+com.meizu.net.search                      # 魅族桌面搜索热榜
+com.meizu.voiceassistant                  # Aicy 语音助手
+com.meizu.feedback                        # 魅族用户反馈
+com.meizu.yellowpage                      # 魅族黄页
+com.meizu.gamecenter.service              # 魅族游戏中心后台
+com.meizu.flyme.wallet                    # 魅族钱包

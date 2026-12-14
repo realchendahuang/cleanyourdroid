@@ -1,0 +1,2334 @@
+/* CleanYourDroid — Modular Zero-Build Frontend Controller */
+const ICONS = window.OPLUS_ICONS;
+const I18N = window.OPLUS_I18N;
+
+const appState = {
+  lang: localStorage.getItem("oplus-lang") === "en" ? "en" : "zh",
+  actualMode: "static",
+  csrfToken: "",
+  activeSerial: "",
+  catalog: null,
+  device: null,
+  currentTab: "clean",
+  activePreset: "balanced",
+  moduleActions: {},
+  pkgSelected: {},
+  expandedMods: {},
+  pkgSearch: "",
+  pkgFilter: "all",
+  tpSearch: "",
+  selectedTweaks: new Set(),
+  maintain: true,
+  maintainDexopt: false,
+  cleanApks: false,
+  dpi: "",
+  gms: "",
+  dns: "",
+  installApps: new Set(),
+  screenSynced: false,
+  screenAsleep: false,
+  chassisOrient: "",
+  liveAspect: null,
+  lastReport: null
+};
+
+function t(key, vars = null) {
+  const dict = I18N[appState.lang] || I18N.zh;
+  let s = (key in dict) ? dict[key] : ((key in I18N.zh) ? I18N.zh[key] : key);
+  if (vars) {
+    for (const [k, v] of Object.entries(vars)) s = s.replace(`{${k}}`, String(v));
+  }
+  return s;
+}
+
+function pick(obj, zhKey, enKey) {
+  if (!obj) return "";
+  if (appState.lang === "en" && obj[enKey]) return obj[enKey];
+  return obj[zhKey] || obj[enKey] || "";
+}
+
+function iconSvg(name, cls = "svg-ico") {
+  return `<svg class="${cls}" viewBox="0 0 24 24">${ICONS[name] || ICONS["sliders"]}</svg>`;
+}
+
+function escAttr(str) {
+  return String(str || "").replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+
+function escHtml(str) {
+  return String(str || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+
+function tipIcon(text) {
+  if (!text) return "";
+  return `<span class="tip-trigger" tabindex="0" role="button" aria-label="Info" data-tip="${escAttr(text)}" onclick="event.stopPropagation()">${iconSvg("alert-circle", "svg-ico svg-ico-xs")}</span>`;
+}
+
+function recBadge(isRec) {
+  return isRec ? `<span class="tone-plain-badge" data-muted="true"><span class="tone-plain-dot" data-tone="accent"></span>${t("recWord")}</span>` : "";
+}
+
+function apiHeaders(extra = {}) {
+  const h = { ...extra };
+  if (appState.csrfToken) h["X-CleanYourDroid-Token"] = appState.csrfToken;
+  if (appState.activeSerial) h["X-Device-Serial"] = appState.activeSerial;
+  return h;
+}
+
+// =========================================================================
+// Universal Pure Front-Facing Adaptive Device Chassis
+// =========================================================================
+const DEMO_PROFILES = {
+  phone: { short: 1080, long: 2400, kind: "phone", model: "Android Phone", os: "Android 16", hasCellular: true },
+  fold: { short: 2248, long: 2480, kind: "fold", model: "Android Foldable", os: "Android 16", hasCellular: true },
+  tablet: { short: 1680, long: 2520, kind: "tablet", model: "OPPO Pad Mini", os: "ColorOS V17.0.0", hasCellular: false }
+};
+
+function getPreviewOverride() {
+  try {
+    const p = new URLSearchParams(window.location.search).get("preview");
+    if (p && DEMO_PROFILES[p]) return p;
+  } catch (_) {}
+  return "";
+}
+
+function parseDeviceGeometry() {
+  const preview = getPreviewOverride();
+  const d = appState.device;
+  const connected = appState.actualMode === "local" && d && d.connected && !preview;
+  if (!connected) {
+    const mode = preview || appState.demoForm || "tablet";
+    return { ...DEMO_PROFILES[mode], isPreview: true, demoMode: mode };
+  }
+  const raw = (d.display && d.display.size) ? d.display.size : "1680x2520";
+  const m = raw.match(/(\d+)\s*[x×]\s*(\d+)/);
+  const a = m ? parseInt(m[1], 10) : 1680;
+  const b = m ? parseInt(m[2], 10) : 2520;
+  const short = Math.min(a, b);
+  const long = Math.max(a, b);
+  const ff = d.formFactor || "tablet";
+  const kind = ff === "phone" ? "phone" : (ff === "foldable" ? "fold" : "tablet");
+  return {
+    short,
+    long,
+    kind,
+    hasCellular: Boolean(d.hasCellular),
+    isPreview: false,
+    demoMode: ""
+  };
+}
+
+function cycleDemoFormFactor() {
+  const order = ["tablet", "phone", "fold"];
+  const cur = getPreviewOverride() || appState.demoForm || "tablet";
+  const next = order[(order.indexOf(cur) + 1) % order.length];
+  appState.demoForm = next;
+  appState.chassisOrient = "";
+  renderHeroStageFrame();
+}
+
+function updateChassisClock() {
+  const now = new Date();
+  const s = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+  const el1 = document.getElementById("screenSbTime");
+  const el2 = document.getElementById("screenClockTime");
+  if (el1) el1.textContent = s;
+  if (el2) el2.textContent = s;
+}
+
+function toggleChassisOrientation() {
+  if (appState.screenSynced) return;
+  const { kind } = parseDeviceGeometry();
+  const cur = appState.chassisOrient || (kind === "tablet" ? "land" : "port");
+  appState.chassisOrient = cur === "land" ? "port" : "land";
+  renderHeroStageFrame();
+}
+
+function isImageMostlyBlack(imgEl) {
+  try {
+    const c = document.createElement("canvas");
+    c.width = 16;
+    c.height = 16;
+    const ctx = c.getContext("2d");
+    ctx.drawImage(imgEl, 0, 0, 16, 16);
+    const data = ctx.getImageData(0, 0, 16, 16).data;
+    let maxLum = 0;
+    for (let i = 0; i < data.length; i += 4) {
+      const lum = data[i] * 0.299 + data[i + 1] * 0.587 + data[i + 2] * 0.114;
+      if (lum > maxLum) maxLum = lum;
+    }
+    return maxLum < 10;
+  } catch (_) {
+    return false;
+  }
+}
+
+async function fetchLiveScreencap() {
+  const btn = document.getElementById("screenSyncBtn");
+  const screen = document.getElementById("deviceScreen");
+  const img = document.getElementById("deviceLiveImg");
+  const asleepEl = document.getElementById("screenAsleepOverlay");
+  const connected = appState.actualMode === "local" && appState.device && appState.device.connected;
+  if (!connected) {
+    showToast(t("noConnToast"));
+    return;
+  }
+  btn.disabled = true;
+  btn.innerHTML = `${iconSvg("camera", "svg-ico svg-ico-xs")} ${t("syncingScreen")}`;
+  try {
+    const qs = appState.activeSerial ? `&serial=${encodeURIComponent(appState.activeSerial)}` : "";
+    const res = await fetch(`/api/screencap?t=${Date.now()}${qs}`, { cache: "no-store" });
+    if (!res.ok) throw new Error("screencap failed");
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+    img.onload = () => {
+      const nw = img.naturalWidth || 1680;
+      const nh = img.naturalHeight || 2520;
+      appState.liveAspect = nw / nh;
+      appState.screenSynced = true;
+      appState.screenAsleep = isImageMostlyBlack(img);
+      screen.setAttribute("data-synced", "true");
+      if (asleepEl) {
+        asleepEl.classList.toggle("hidden", !appState.screenAsleep);
+        document.getElementById("screenAsleepText").innerHTML = `${iconSvg("refresh", "svg-ico svg-ico-xs")} ${t("screenAsleepTip")}`;
+      }
+      btn.disabled = false;
+      renderHeroStageFrame();
+    };
+    img.src = url;
+  } catch (_) {
+    btn.disabled = false;
+    renderScreenSyncBtn();
+    showToast("Screencap failed");
+  }
+}
+
+async function toggleScreenSync() {
+  if (appState.screenSynced) {
+    appState.screenSynced = false;
+    appState.screenAsleep = false;
+    appState.liveAspect = null;
+    const screen = document.getElementById("deviceScreen");
+    const asleepEl = document.getElementById("screenAsleepOverlay");
+    if (screen) screen.setAttribute("data-synced", "false");
+    if (asleepEl) asleepEl.classList.add("hidden");
+    renderHeroStageFrame();
+    return;
+  }
+  await fetchLiveScreencap();
+}
+
+async function refreshSyncedScreen() {
+  if (!appState.screenSynced) return;
+  await fetchLiveScreencap();
+}
+
+function renderScreenSyncBtn() {
+  const btn = document.getElementById("screenSyncBtn");
+  const rotBtn = document.getElementById("rotateChassisBtn");
+  const demoBtn = document.getElementById("demoFormBtn");
+  const preview = getPreviewOverride();
+  const connected = appState.actualMode === "local" && appState.device && appState.device.connected && !preview;
+  if (demoBtn) {
+    demoBtn.classList.toggle("hidden", connected || Boolean(preview));
+    const cur = appState.demoForm || "tablet";
+    const nextLbl = cur === "tablet" ? t("demoFormPhone") : (cur === "phone" ? t("demoFormFold") : t("demoFormTablet"));
+    demoBtn.innerHTML = `${iconSvg("sliders", "svg-ico svg-ico-xs")} ${nextLbl}`;
+  }
+  if (rotBtn) {
+    rotBtn.classList.toggle("hidden", appState.screenSynced);
+    rotBtn.innerHTML = `${iconSvg("refresh", "svg-ico svg-ico-xs")} ${t("rotateScreen")}`;
+  }
+  btn.classList.toggle("hidden", !connected);
+  if (!connected) return;
+  btn.innerHTML = appState.screenSynced
+    ? `${iconSvg("rotate-ccw", "svg-ico svg-ico-xs")} ${t("resetScreen")}`
+    : `${iconSvg("camera", "svg-ico svg-ico-xs")} ${t("syncScreen")}`;
+}
+
+function renderHeroStageFrame() {
+  const chassis = document.getElementById("deviceChassis");
+  const screen = document.getElementById("deviceScreen");
+  if (!chassis || !screen) return;
+  const d = appState.device;
+  const fw = (appState.catalog && appState.catalog.baselineFirmware) || {};
+  const geo = parseDeviceGeometry();
+  const connected = !geo.isPreview && appState.actualMode === "local" && d && d.connected;
+
+  let kind = geo.kind;
+  let orient = appState.chassisOrient || (kind === "tablet" ? "land" : "port");
+  let ratio = orient === "land" ? (geo.long / geo.short) : (geo.short / geo.long);
+
+  if (connected && appState.screenSynced && appState.liveAspect) {
+    ratio = appState.liveAspect;
+    orient = ratio >= 1 ? "land" : "port";
+    if (ratio >= 0.78 && ratio <= 1.28 && kind !== "tablet") {
+      kind = "fold";
+    }
+  }
+
+  // Exact inner-screen envelope math: guarantees 0.00% aspect distortion & balanced visual mass
+  const bounds = {
+    "phone-port": [216, 424],
+    "phone-land": [456, 220],
+    "fold-port": [316, 336],
+    "fold-land": [344, 320],
+    "tablet-land": [456, 312],
+    "tablet-port": [268, 404]
+  };
+  const formKey = `${kind}-${orient}`;
+  const [maxW, maxH] = bounds[formKey] || [456, 312];
+  const screenW = Math.max(148, Math.round(Math.min(maxW, maxH * ratio)));
+
+  chassis.setAttribute("data-form", formKey);
+  screen.style.setProperty("--dev-ratio", ratio.toFixed(4));
+  screen.style.setProperty("--screen-w", `${screenW}px`);
+
+  const sigEl = document.getElementById("screenSbSignal");
+  if (sigEl) sigEl.classList.toggle("hidden", !geo.hasCellular);
+
+  const model = connected
+    ? (d.props.market_name || `${d.props.brand || ""} ${d.props.model || ""}`.trim())
+    : (geo.model || fw.market_name || "OPPO Pad Mini");
+  const osVer = connected
+    ? (d.osDisplay || (d.props.coloros ? `ColorOS ${d.props.coloros}` : `Android ${d.props.android}`))
+    : (geo.os || `ColorOS ${fw.coloros || "V17.0.0"}`);
+  const sub = document.getElementById("screenClockSub");
+  if (sub) sub.textContent = kind === "phone" && orient === "port" ? `${model}\n${osVer}` : `${model} · ${osVer}`;
+  const bat = document.getElementById("screenSbBat");
+  if (bat) bat.textContent = (connected && d.battery && d.battery.level != null) ? `${d.battery.level}%` : "100%";
+
+  const asleepTxt = document.getElementById("screenAsleepText");
+  if (asleepTxt && appState.screenAsleep) {
+    asleepTxt.innerHTML = `${iconSvg("refresh", "svg-ico svg-ico-xs")} ${t("screenAsleepTip")}`;
+  }
+
+  updateChassisClock();
+  renderScreenSyncBtn();
+}
+
+// =========================================================================
+// Global Tooltip, Parallax, Scroll Spy & Sliding Tabs
+// =========================================================================
+let activeTipTrigger = null;
+function showTip(trigger) {
+  const text = trigger && trigger.getAttribute("data-tip");
+  if (!text) return;
+  activeTipTrigger = trigger;
+  const pop = document.getElementById("tipPopover");
+  pop.textContent = text;
+  pop.setAttribute("data-visible", "true");
+  const rect = trigger.getBoundingClientRect();
+  const pw = pop.offsetWidth || 260;
+  const ph = pop.offsetHeight || 64;
+  let left = rect.left + rect.width / 2 - pw / 2;
+  left = Math.max(12, Math.min(window.innerWidth - pw - 12, left));
+  let top = rect.top - ph - 10;
+  if (top < 84) top = rect.bottom + 10;
+  pop.style.left = `${Math.round(left)}px`;
+  pop.style.top = `${Math.round(top)}px`;
+}
+
+function hideTip() {
+  activeTipTrigger = null;
+  const pop = document.getElementById("tipPopover");
+  if (pop) pop.setAttribute("data-visible", "false");
+}
+
+document.addEventListener("pointerover", ev => {
+  const trg = ev.target.closest && ev.target.closest("[data-tip]");
+  if (trg) showTip(trg);
+});
+document.addEventListener("pointerout", ev => {
+  const trg = ev.target.closest && ev.target.closest("[data-tip]");
+  if (trg && trg === activeTipTrigger) hideTip();
+});
+document.addEventListener("focusin", ev => {
+  const trg = ev.target.closest && ev.target.closest("[data-tip]");
+  if (trg) showTip(trg);
+});
+document.addEventListener("focusout", ev => {
+  const trg = ev.target.closest && ev.target.closest("[data-tip]");
+  if (trg && trg === activeTipTrigger) hideTip();
+});
+document.addEventListener("click", ev => {
+  const trg = ev.target.closest && ev.target.closest(".tip-trigger[data-tip]");
+  if (trg) {
+    ev.stopPropagation();
+    if (activeTipTrigger === trg) hideTip();
+    else showTip(trg);
+  } else if (activeTipTrigger) {
+    hideTip();
+  }
+});
+window.addEventListener("scroll", hideTip, { passive: true });
+
+function initParallax() {
+  const reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (reduced) return;
+  const stage = document.getElementById("heroStage");
+  const tilt = document.getElementById("mockupTilt");
+  const shadow = document.getElementById("mockupShadow");
+  if (!stage || !tilt) return;
+  stage.addEventListener("pointermove", ev => {
+    const r = stage.getBoundingClientRect();
+    const nx = (ev.clientX - r.left) / r.width - 0.5;
+    const ny = (ev.clientY - r.top) / r.height - 0.5;
+    tilt.style.transform = `rotateX(${(-ny * 6).toFixed(2)}deg) rotateY(${(nx * 7).toFixed(2)}deg)`;
+    if (shadow) shadow.style.transform = `translateX(${(-nx * 14).toFixed(1)}px) scale(${1 - Math.abs(ny) * 0.05})`;
+  });
+  stage.addEventListener("pointerleave", () => {
+    tilt.style.transform = "rotateX(0deg) rotateY(0deg)";
+    if (shadow) shadow.style.transform = "translateX(0px) scale(1)";
+  });
+}
+
+function updateDockVisibility() {
+  const ws = document.getElementById("workspace");
+  const dock = document.getElementById("dockWrap");
+  const navHero = document.getElementById("navHeroBtn");
+  const navWork = document.getElementById("navWorkBtn");
+  if (!ws || !dock) return;
+  const rect = ws.getBoundingClientRect();
+  const inWorkspace = rect.top < window.innerHeight * 0.78;
+  dock.setAttribute("data-visible", String(inWorkspace));
+  if (navHero) navHero.setAttribute("data-active", String(!inWorkspace));
+  if (navWork) navWork.setAttribute("data-active", String(inWorkspace));
+}
+window.addEventListener("scroll", updateDockVisibility, { passive: true });
+window.addEventListener("resize", () => { updateDockVisibility(); moveTabSlider(); });
+
+function scrollToSection(id) {
+  if (id === "heroShowcase") {
+    window.scrollTo({ top: 0, behavior: "smooth" });
+    return;
+  }
+  const el = document.getElementById(id);
+  if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+function quickStartBalanced() {
+  applyPreset("balanced", true);
+  scrollToSection("workspace");
+}
+
+function heroCtaMode() {
+  const d = appState.device;
+  if (appState.actualMode !== "local") return "ready";
+  if (!d || !d.connected) return "connect";
+  const permOk = d.permUnlocked != null ? Boolean(d.permUnlocked) : (d.props && d.props.perm_monitor === "false");
+  if (!permOk) return "unlock";
+  return "ready";
+}
+
+function handleHeroPrimaryCta() {
+  const mode = heroCtaMode();
+  if (mode === "connect" || mode === "unlock") {
+    openGuideModal();
+    return;
+  }
+  scrollToSection("workspace");
+}
+
+function handleHeroSecondaryCta() {
+  const mode = heroCtaMode();
+  if (mode === "connect" || mode === "unlock") {
+    scrollToSection("workspace");
+    return;
+  }
+  quickStartBalanced();
+}
+
+function moveTabSlider() {
+  const activeBtn = document.getElementById(`tab-${appState.currentTab}`);
+  const slider = document.getElementById("tabSlider");
+  const container = document.getElementById("slidingTabs");
+  if (!activeBtn || !slider || !container) return;
+  const cRect = container.getBoundingClientRect();
+  const bRect = activeBtn.getBoundingClientRect();
+  slider.style.width = `${Math.round(bRect.width)}px`;
+  slider.style.transform = `translateX(${Math.round(bRect.left - cRect.left - 4)}px)`;
+}
+
+let toastTimer = null;
+function showToast(msg) {
+  const el = document.getElementById("toast");
+  el.textContent = msg;
+  el.setAttribute("data-visible", "true");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.setAttribute("data-visible", "false"), 2200);
+}
+
+function applyTheme(theme) {
+  document.documentElement.setAttribute("data-theme", theme);
+  document.documentElement.classList.toggle("dark", theme === "dark");
+  document.getElementById("themeLabel").textContent = theme === "dark" ? t("light") : t("dark");
+  document.getElementById("themeIcon").innerHTML = theme === "dark"
+    ? '<circle cx="12" cy="12" r="4"></circle><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32 1.41-1.41"></path>'
+    : '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>';
+}
+
+function toggleTheme() {
+  const next = (document.documentElement.getAttribute("data-theme") || "light") === "dark" ? "light" : "dark";
+  localStorage.setItem("opd-tone-theme", next);
+  applyTheme(next);
+}
+
+function toggleLang() {
+  appState.lang = appState.lang === "zh" ? "en" : "zh";
+  localStorage.setItem("oplus-lang", appState.lang);
+  document.documentElement.lang = appState.lang === "en" ? "en" : "zh-CN";
+  applyTheme(document.documentElement.getAttribute("data-theme") || "light");
+  renderAll();
+  requestAnimationFrame(moveTabSlider);
+}
+
+function switchTab(tab) {
+  appState.currentTab = tab;
+  for (const id of ["clean", "tune", "apps", "tools"]) {
+    const active = id === tab;
+    const btn = document.getElementById(`tab-${id}`);
+    const panel = document.getElementById(`panel-${id}`);
+    btn.setAttribute("aria-selected", String(active));
+    btn.setAttribute("data-state", active ? "active" : "inactive");
+    panel.classList.toggle("hidden", !active);
+    if (active) {
+      panel.classList.remove("tab-panel-anim");
+      void panel.offsetWidth;
+      panel.classList.add("tab-panel-anim");
+    }
+  }
+  requestAnimationFrame(moveTabSlider);
+}
+
+async function switchDeviceSerial(serial) {
+  appState.activeSerial = serial || "";
+  appState.screenSynced = false;
+  appState.screenAsleep = false;
+  appState.liveAspect = null;
+  appState.chassisOrient = "";
+  const screen = document.getElementById("deviceScreen");
+  const asleepEl = document.getElementById("screenAsleepOverlay");
+  if (screen) screen.setAttribute("data-synced", "false");
+  if (asleepEl) asleepEl.classList.add("hidden");
+  await loadState(true);
+}
+
+async function loadState(forceRefresh = false, silent = false) {
+  const btn = document.getElementById("refreshBtn");
+  if (btn && !silent) btn.disabled = true;
+  let isLocal = false;
+  let loadedLocal = false;
+
+  try {
+    const hCtrl = new AbortController();
+    const tm = setTimeout(() => hCtrl.abort(), 1400);
+    const hRes = await fetch("/api/health", { signal: hCtrl.signal, cache: "no-store" });
+    clearTimeout(tm);
+    if (hRes.ok) {
+      const hd = await hRes.json();
+      if (hd.mode === "local") {
+        isLocal = true;
+        appState.csrfToken = hd.csrfToken || "";
+      }
+    }
+  } catch (_) {}
+
+  if (isLocal) {
+    try {
+      const ctrl = new AbortController();
+      const tm = setTimeout(() => ctrl.abort(), 15000);
+      const q = [];
+      if (forceRefresh) q.push("refresh=1");
+      if (appState.activeSerial) q.push(`serial=${encodeURIComponent(appState.activeSerial)}`);
+      const res = await fetch(`/api/state${q.length ? "?" + q.join("&") : ""}`, { signal: ctrl.signal, cache: "no-store" });
+      clearTimeout(tm);
+      if (res.ok) {
+        const data = await res.json();
+        if (data && data.catalog) {
+          appState.actualMode = "local";
+          appState.catalog = data.catalog;
+          appState.device = data.device;
+          if (data.device && data.device.activeSerial) {
+            appState.activeSerial = data.device.activeSerial;
+          }
+          loadedLocal = true;
+        }
+      }
+    } catch (_) {}
+  }
+
+  if (!loadedLocal) {
+    const res = await fetch("./catalog.json", { cache: "no-store" });
+    appState.catalog = await res.json();
+    appState.actualMode = "static";
+    appState.device = null;
+  }
+
+  if (!forceRefresh) applyPreset("balanced", false);
+  renderAll();
+  requestAnimationFrame(() => {
+    moveTabSlider();
+    updateDockVisibility();
+  });
+  if (btn && !silent) btn.disabled = false;
+  if (forceRefresh && !silent) showToast(t("stateRefreshed"));
+}
+
+function lockedReasonFor(pkg) {
+  const d = appState.device;
+  if (!d || !d.connected) return "";
+  if ((d.cellularGuards || []).includes(pkg)) return t("lockedCellular");
+  if ((d.dynamicGuards || []).includes(pkg)) return t("lockedRole");
+  return "";
+}
+
+function isInstalledOnDevice(pkg) {
+  const d = appState.device;
+  if (!d || !d.connected || !Array.isArray(d.installedPackages) || d.installedPackages.length === 0) return true;
+  return d.installedPackages.includes(pkg);
+}
+
+function visiblePackagesFor(mod) {
+  const d = appState.device;
+  const connected = appState.actualMode === "local" && d && d.connected;
+  if (!connected) {
+    if (mod.vendorScope && mod.vendorScope !== "oplus") return [];
+    return mod.packages;
+  }
+  return mod.packages.filter(p => isInstalledOnDevice(p.pkg));
+}
+
+function applyPreset(presetId, rerender = true) {
+  const preset = appState.catalog.presets[presetId];
+  if (!preset) return;
+  appState.activePreset = presetId;
+  for (const mod of appState.catalog.modules) {
+    const act = preset.modules[mod.id] || "skip";
+    appState.moduleActions[mod.id] = act;
+    for (const p of mod.packages) {
+      const locked = Boolean(lockedReasonFor(p.pkg));
+      const installed = isInstalledOnDevice(p.pkg);
+      appState.pkgSelected[p.pkg] = !locked && installed && act !== "skip" && p.defaultSelected;
+    }
+  }
+  appState.selectedTweaks = new Set(preset.tweaks || []);
+  appState.maintain = Boolean(preset.maintain);
+  appState.maintainDexopt = false;
+  if (rerender) {
+    renderAll();
+    showToast(pick(preset, "name", "nameEn"));
+  }
+}
+
+function clearAll() {
+  appState.activePreset = "custom";
+  for (const mod of appState.catalog.modules) {
+    appState.moduleActions[mod.id] = "skip";
+    for (const p of mod.packages) appState.pkgSelected[p.pkg] = false;
+  }
+  appState.selectedTweaks.clear();
+  appState.maintain = false;
+  appState.maintainDexopt = false;
+  appState.cleanApks = false;
+  appState.dpi = "";
+  appState.gms = "";
+  appState.dns = "";
+  appState.installApps.clear();
+  renderAll();
+  showToast(t("clearAll"));
+}
+
+function setPkgQuery(v) {
+  appState.pkgSearch = (v || "").trim().toLowerCase();
+  renderModules();
+}
+
+function setPkgFilter(f) {
+  appState.pkgFilter = f;
+  renderPkgFilters();
+  renderModules();
+}
+
+function setTpQuery(v) {
+  appState.tpSearch = (v || "").trim().toLowerCase();
+  renderThirdPartyApps();
+}
+
+function exportProfileJson() {
+  const plan = buildCurrentPlan();
+  const blob = new Blob([JSON.stringify(plan, null, 2) + "\n"], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `cleanyourdroid-profile-${new Date().toISOString().slice(0, 10)}.json`;
+  a.click();
+  URL.revokeObjectURL(a.href);
+  showToast(t("exportedToast"));
+}
+
+function handleImportProfile(input) {
+  const file = input.files && input.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const data = JSON.parse(String(reader.result || ""));
+      if (!data || typeof data !== "object") throw new Error("bad");
+      clearAll();
+      for (const op of data.packageOps || []) {
+        if (!op.pkg || lockedReasonFor(op.pkg) || !isInstalledOnDevice(op.pkg)) continue;
+        const mod = appState.catalog.modules.find(m => m.packages.some(p => p.pkg === op.pkg));
+        if (mod) {
+          appState.moduleActions[mod.id] = op.action || mod.defaultAction;
+          appState.pkgSelected[op.pkg] = true;
+        }
+      }
+      appState.selectedTweaks = new Set(data.tweaks || []);
+      appState.maintain = Boolean(data.maintain);
+      appState.maintainDexopt = Boolean(data.maintainDexopt);
+      appState.cleanApks = Boolean(data.cleanApks);
+      appState.dpi = data.dpi || "";
+      appState.gms = data.gms || "";
+      appState.dns = data.dns || "";
+      appState.installApps = new Set(data.installApps || []);
+      renderAll();
+      showToast(t("importedToast"));
+    } catch (_) {
+      showToast(t("invalidJsonToast"));
+    } finally {
+      input.value = "";
+    }
+  };
+  reader.readAsText(file);
+}
+
+function toggleModuleSwitch(modId, ev) {
+  if (ev) ev.stopPropagation();
+  appState.activePreset = "custom";
+  const mod = appState.catalog.modules.find(m => m.id === modId);
+  const turningOn = (appState.moduleActions[modId] || "skip") === "skip";
+  appState.moduleActions[modId] = turningOn ? mod.defaultAction : "skip";
+  for (const p of visiblePackagesFor(mod)) {
+    const locked = Boolean(lockedReasonFor(p.pkg));
+    appState.pkgSelected[p.pkg] = turningOn ? (!locked && p.defaultSelected) : false;
+  }
+  renderPresets();
+  renderModules();
+  renderSummary();
+}
+
+function togglePackage(modId, pkg) {
+  if (lockedReasonFor(pkg)) return;
+  appState.activePreset = "custom";
+  const next = !appState.pkgSelected[pkg];
+  appState.pkgSelected[pkg] = next;
+  const mod = appState.catalog.modules.find(m => m.id === modId);
+  if (next && (appState.moduleActions[modId] || "skip") === "skip") {
+    appState.moduleActions[modId] = mod.defaultAction;
+  } else if (!next && !mod.packages.some(p => appState.pkgSelected[p.pkg])) {
+    appState.moduleActions[modId] = "skip";
+  }
+  renderPresets();
+  renderModules();
+  renderRemovable();
+  renderSummary();
+}
+
+function toggleDrawer(modId) {
+  appState.expandedMods[modId] = !appState.expandedMods[modId];
+  renderModules();
+}
+
+function toggleCleanup(kind) {
+  if (kind === "quick") {
+    appState.maintain = !appState.maintain;
+    if (!appState.maintain) appState.maintainDexopt = false;
+  } else if (kind === "apks") {
+    appState.cleanApks = !appState.cleanApks;
+  } else if (kind === "dexopt") {
+    appState.maintainDexopt = !appState.maintainDexopt;
+    if (appState.maintainDexopt) appState.maintain = true;
+  }
+  renderCleanup();
+  renderSummary();
+}
+
+function calcRelativeDpi(phys, mode) {
+  if (mode === "compact") return Math.round((phys * 0.905) / 10) * 10;
+  if (mode === "large") return Math.round((phys * 1.095) / 10) * 10;
+  return phys;
+}
+
+function selectDpi(mode) {
+  const d = appState.device;
+  const phys = (d && d.connected && d.physicalDpi) ? d.physicalDpi : 420;
+  const cur = (d && d.connected && d.currentDpi) ? d.currentDpi : phys;
+  const target = calcRelativeDpi(phys, mode);
+  appState.dpi = (appState.dpi === mode || (!appState.dpi && target === cur)) ? "" : mode;
+  renderDpi();
+  renderSummary();
+}
+
+function toggleGms() {
+  const curOn = (appState.device && appState.device.connected) ? Boolean(appState.device.gmsEnabled) : false;
+  const effectiveOn = appState.gms ? appState.gms === "on" : curOn;
+  const nextOn = !effectiveOn;
+  appState.gms = (nextOn === curOn) ? "" : (nextOn ? "on" : "off");
+  renderGms();
+  renderSummary();
+}
+
+function selectDns(val) {
+  appState.dns = appState.dns === val ? "" : val;
+  renderDns();
+  renderSummary();
+}
+
+function toggleTweak(id) {
+  appState.activePreset = "custom";
+  if (appState.selectedTweaks.has(id)) appState.selectedTweaks.delete(id);
+  else appState.selectedTweaks.add(id);
+  renderPresets();
+  renderTweaks();
+  renderSummary();
+}
+
+function toggleInstallApp(appId, alreadyInstalled) {
+  if (alreadyInstalled) return;
+  if (appState.installApps.has(appId)) appState.installApps.delete(appId);
+  else appState.installApps.add(appId);
+  renderApps();
+  renderSummary();
+}
+
+function selectRecommendedRemovable() {
+  const mod = appState.catalog.modules.find(m => m.id === "09");
+  if (!mod) return;
+  appState.activePreset = "custom";
+  appState.moduleActions["09"] = "uninstall";
+  for (const p of visiblePackagesFor(mod)) appState.pkgSelected[p.pkg] = Boolean(p.recommended);
+  renderPresets();
+  renderRemovable();
+  renderSummary();
+  showToast(t("selectRec"));
+}
+
+function selectRecommendedApps() {
+  const installed = (appState.device && appState.device.connected) ? (appState.device.installedRecommended || []) : [];
+  appState.installApps.clear();
+  for (const app of appState.catalog.recommendedApps || []) {
+    if (app.recommended && !installed.includes(app.pkg)) appState.installApps.add(app.id);
+  }
+  renderApps();
+  renderSummary();
+  showToast(t("selectRec"));
+}
+
+// =========================================================================
+// Render Chrome & Views
+// =========================================================================
+function renderChromeLabels() {
+  document.title = t("brand");
+  document.getElementById("brandTitle").textContent = t("brand");
+  document.getElementById("navHeroBtn").textContent = t("navHero");
+  document.getElementById("navWorkBtn").textContent = t("navWork");
+  document.getElementById("langBtn").textContent = appState.lang === "zh" ? "EN" : "中文";
+  document.getElementById("refreshLabel").textContent = t("refresh");
+
+  document.getElementById("heroEnterBtn").innerHTML = `${t("enterWorkspace")} <svg class="svg-ico svg-ico-sm" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"></line><polyline points="19 12 12 19 5 12"></polyline></svg>`;
+  document.getElementById("heroQuickBtn").innerHTML = `${iconSvg("check", "svg-ico svg-ico-sm")} ${t("quickBalanced")}`;
+
+  document.getElementById("tab-clean").innerHTML = `${iconSvg("broom", "svg-ico svg-ico-sm")} ${t("tabClean")}`;
+  document.getElementById("tab-tune").innerHTML = `${iconSvg("zap", "svg-ico svg-ico-sm")} ${t("tabTune")}`;
+  document.getElementById("tab-apps").innerHTML = `${iconSvg("download", "svg-ico svg-ico-sm")} ${t("tabApps")}`;
+  document.getElementById("tab-tools").innerHTML = `${iconSvg("shield-check", "svg-ico svg-ico-sm")} ${t("tabTools")}`;
+  document.getElementById("clearAllBtn").textContent = t("clearAll");
+
+  document.getElementById("hPresets").textContent = t("hPresets");
+  document.getElementById("importProfileBtn").textContent = t("importJson");
+  document.getElementById("exportProfileBtn").textContent = t("exportJson");
+  document.getElementById("hModules").textContent = t("hModules");
+  document.getElementById("pkgSearchInput").placeholder = t("searchPkg");
+  document.getElementById("hRemovable").textContent = t("hRemovable");
+  document.getElementById("removableTipWrap").innerHTML = tipIcon(t("removableTip"));
+  document.getElementById("selectRecRemovableBtn").textContent = t("selectRec");
+  const hQa = document.getElementById("hQuickApp");
+  if (hQa) {
+    hQa.textContent = t("hQuickApp");
+    document.getElementById("quickAppTipWrap").innerHTML = tipIcon(t("quickAppTip"));
+    document.getElementById("qaSafeBtn").textContent = t("qaSafeBtn");
+    document.getElementById("qaAllBtn").textContent = t("qaAllBtn");
+    document.getElementById("qaRestoreBtn").textContent = t("qaRestoreBtn");
+  }
+  document.getElementById("hCleanup").textContent = t("hCleanup");
+
+  document.getElementById("hDpi").textContent = t("hDpi");
+  document.getElementById("hGms").textContent = t("hGms");
+  document.getElementById("hTweaks").textContent = t("hTweaks");
+  document.getElementById("hDns").textContent = t("hDns");
+
+  document.getElementById("hApkDrop").textContent = t("hApkDrop");
+  document.getElementById("apkDropTitle").textContent = t("apkDropTitle");
+  if (!apkUploading) document.getElementById("apkDropStatus").textContent = t("apkDropIdle");
+  document.getElementById("apkChooseBtn").textContent = t("apkChoose");
+  document.getElementById("hCuratedApps").textContent = t("hCuratedApps");
+  document.getElementById("appsTipWrap").innerHTML = tipIcon(t("appsTip"));
+  document.getElementById("selectRecAppsBtn").textContent = t("selectRec");
+  document.getElementById("hThirdParty").textContent = t("hThirdParty");
+  document.getElementById("tpSearchInput").placeholder = t("searchTp");
+
+  document.getElementById("hSnapshots").textContent = t("hSnapshots");
+  const mAud = document.getElementById("matchAuditBtn");
+  if (mAud) mAud.textContent = t("matchAudit");
+  const expRep = document.getElementById("exportReportBtn");
+  if (expRep) expRep.textContent = t("exportReport");
+  document.getElementById("newSnapBtn").textContent = t("newSnap");
+  document.getElementById("hMaintTools").textContent = t("hMaintTools");
+  document.getElementById("hShield").textContent = t("hShield");
+
+  document.getElementById("modalCopyBtn").textContent = t("copy");
+  document.getElementById("modalCloseBtn").textContent = t("done");
+}
+
+function renderPkgFilters() {
+  const el = document.getElementById("pkgFilterPills");
+  const items = [["all", t("fAll")], ["running", t("fRunning")], ["disabled", t("fDisabled")], ["rec", t("fRec")]];
+  el.innerHTML = items.map(([id, label]) => `
+    <button type="button" class="filter-pill-btn" data-active="${appState.pkgFilter === id}" onclick="setPkgFilter('${id}')">${label}</button>
+  `).join("");
+}
+
+function renderAll() {
+  renderChromeLabels();
+  renderPkgFilters();
+  renderHeader();
+  renderHero();
+  renderPresets();
+  renderModules();
+  renderRemovable();
+  renderQuickApps();
+  renderCleanup();
+  renderDpi();
+  renderGms();
+  renderTweaks();
+  renderDns();
+  renderApps();
+  renderThirdPartyApps();
+  renderSnapshots();
+  renderTools();
+  renderSummary();
+}
+
+function renderHeader() {
+  const badge = document.getElementById("modeBadge");
+  const dot = document.getElementById("modeDot");
+  const text = document.getElementById("modeText");
+  const refreshBtn = document.getElementById("refreshBtn");
+  const devSel = document.getElementById("deviceSelect");
+  const guideBtn = document.getElementById("setupGuideBtn");
+  const d = appState.device;
+  const connected = appState.actualMode === "local" && d && d.connected;
+  const connStatus = (d && d.connectionStatus) || (connected ? "connected" : "no-device");
+  const permUnlocked = connected ? (d.permUnlocked != null ? Boolean(d.permUnlocked) : d.props.perm_monitor === "false") : false;
+
+  const devList = (d && Array.isArray(d.devices)) ? d.devices : [];
+  if (devList.length > 1) {
+    devSel.classList.remove("hidden");
+    devSel.innerHTML = devList.map(item => {
+      const lbl = `${item.model} (${item.transport === "wifi" ? "Wi-Fi" : "USB"})`;
+      return `<option value="${escAttr(item.serial)}" ${item.serial === appState.activeSerial ? "selected" : ""}>${escHtml(lbl)}</option>`;
+    }).join("");
+  } else {
+    devSel.classList.add("hidden");
+  }
+
+  // Surface Setup Guide button in header ONLY when user still needs setup/unlock
+  if (guideBtn) {
+    const needsSetup = !connected || !permUnlocked;
+    guideBtn.classList.toggle("hidden", !needsSetup);
+    guideBtn.textContent = t("setupGuideBtn");
+  }
+
+  if (connected) {
+    badge.setAttribute("data-muted", "false");
+    dot.setAttribute("data-tone", "success");
+    text.textContent = t("connectedShort");
+    refreshBtn.classList.remove("hidden");
+  } else if (appState.actualMode === "local") {
+    badge.setAttribute("data-muted", "true");
+    dot.setAttribute("data-tone", connStatus === "adb-missing" ? "accent" : "warning");
+    text.textContent = connStatus === "unauthorized"
+      ? t("unauthShort")
+      : (connStatus === "adb-missing" ? t("adbMissingShort") : t("disconnectedShort"));
+    refreshBtn.classList.remove("hidden");
+  } else {
+    badge.setAttribute("data-muted", "true");
+    dot.setAttribute("data-tone", "neutral");
+    text.textContent = t("onlineShort");
+    refreshBtn.classList.add("hidden");
+  }
+
+  document.getElementById("dockCmdBtn").innerHTML = `${iconSvg("terminal", "svg-ico svg-ico-sm")} ${t("dockCmd")}`;
+  document.getElementById("dockAiBtn").innerHTML = `${iconSvg("send", "svg-ico svg-ico-sm")} ${t("dockAi")}`;
+  const runBtn = document.getElementById("primaryRunBtn");
+  runBtn.innerHTML = connected
+    ? `${iconSvg("zap", "svg-ico svg-ico-sm")} ${t("dockRun")}`
+    : `${iconSvg("check", "svg-ico svg-ico-sm")} ${appState.actualMode === "local" ? t("dockSave") : t("dockCopyCmd")}`;
+}
+
+function donutSvg(id, centerText, tone = "default") {
+  const r = 21;
+  const c = 2 * Math.PI * r;
+  return `
+    <div class="gauge-ring">
+      <svg viewBox="0 0 54 54" aria-hidden="true">
+        <circle class="gauge-track" cx="27" cy="27" r="${r}"></circle>
+        <circle id="${id}" class="gauge-fill" data-tone="${tone}" cx="27" cy="27" r="${r}" stroke-dasharray="${c.toFixed(1)}" stroke-dashoffset="${c.toFixed(1)}"></circle>
+      </svg>
+      <span class="gauge-center">${centerText}</span>
+    </div>
+  `;
+}
+
+function animateRing(id, pct) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  const c = 2 * Math.PI * 21;
+  const clamped = Math.max(0, Math.min(100, pct));
+  requestAnimationFrame(() => {
+    el.style.strokeDashoffset = (c * (1 - clamped / 100)).toFixed(1);
+  });
+}
+
+function renderHero() {
+  const d = appState.device;
+  const fw = appState.catalog.baselineFirmware || {};
+  const connected = appState.actualMode === "local" && d && d.connected;
+
+  const model = connected ? (d.props.market_name || `${d.props.brand || ""} ${d.props.model || ""}`.trim()) : (fw.market_name || "OPPO Pad Mini");
+  const osVer = connected ? (d.osDisplay || (d.props.coloros ? `ColorOS ${d.props.coloros}` : `Android ${d.props.android}`)) : `ColorOS ${fw.coloros || "V17.0.0"}`;
+  const androidVer = connected ? d.props.android : (fw.android_release || "17");
+  const refreshHz = connected && d.display ? d.display.refreshHz : 120;
+  const screenSize = connected && d.display ? d.display.size : "1680×2520";
+  const permUnlocked = connected ? (d.permUnlocked != null ? Boolean(d.permUnlocked) : d.props.perm_monitor === "false") : true;
+  const disabledCnt = connected ? (d.counts.disabled ?? 0) : 0;
+  const shieldCnt = (appState.catalog.redline || []).length + (connected ? (d.dynamicGuards || []).length + (d.cellularGuards || []).length : 0);
+
+  const memPct = connected && d.memory.totalMb ? Math.round((d.memory.availableMb / d.memory.totalMb) * 100) : 35;
+  const memGb = connected ? `${(d.memory.availableMb / 1024).toFixed(1)} GB` : "8 GB";
+  const diskUsedPct = connected && d.disk.pct ? parseInt(d.disk.pct, 10) : 24;
+  const diskFreePct = Math.max(0, 100 - (isNaN(diskUsedPct) ? 24 : diskUsedPct));
+  const diskAvail = connected && d.disk.avail ? d.disk.avail : "256 GB";
+
+  const bat = connected && d.battery ? d.battery : { level: null, tempC: null, charging: false, soh: null, powerW: null, chargeCounterMah: null };
+  const batPct = bat.level != null ? bat.level : 88;
+  const batVal = bat.level != null ? `${bat.level}%` : t("pendingConn");
+  const batParts = [];
+  if (bat.level != null) {
+    batParts.push(bat.charging ? t("batCharging") : t("batLabel"));
+    if (bat.powerW != null && bat.powerW >= 0.5) batParts.push(`${bat.powerW}W`);
+    if (bat.tempC != null) batParts.push(`${bat.tempC}°C`);
+  }
+  const batLbl = batParts.length ? batParts.join(" · ") : t("batLive");
+  const batTipParts = [];
+  if (bat.soh != null) batTipParts.push(appState.lang === "en" ? `Battery Health (SOH): ${bat.soh}%` : `电池健康度 (SOH)：${bat.soh}%`);
+  if (bat.chargeCounterMah != null) batTipParts.push(appState.lang === "en" ? `Current Capacity: ${bat.chargeCounterMah} mAh` : `当前实测电量：${bat.chargeCounterMah} mAh`);
+  if (bat.powerW != null) batTipParts.push(appState.lang === "en" ? `Live Power: ${bat.powerW} W` : `实时充放功率：${bat.powerW} W`);
+  if (bat.tempC != null) batTipParts.push(appState.lang === "en" ? `Temperature: ${bat.tempC}°C` : `电池温度：${bat.tempC}°C`);
+  const batTip = batTipParts.length
+    ? batTipParts.join(" · ")
+    : (appState.lang === "en" ? "Live battery percentage, health (SOH), wattage, and temperature via USB." : "通过 USB 实时读取电量、电池健康度（SOH）、实时功率与温度。");
+
+  document.getElementById("heroModelTitle").textContent = model;
+  const statusSegs = [];
+  if (connected) {
+    statusSegs.push(`<span class="tone-plain-badge"><span class="tone-plain-dot" data-tone="success"></span>${t("heroConnected")}</span>`);
+    statusSegs.push(`<span>${escHtml(osVer)}</span>`);
+    if (permUnlocked) {
+      statusSegs.push(`<span class="tone-plain-badge" data-muted="true">${t("permUnlocked")}</span>`);
+    } else {
+      statusSegs.push(`<button type="button" class="tone-plain-badge tone-plain-link" onclick="openGuideModal()"><span class="tone-plain-dot" data-tone="warning"></span>${t("permLockedAction")}</button>`);
+    }
+    if (!d.isFlagship) statusSegs.push(`<span class="tone-plain-badge" data-muted="true">${t("compatBadge")}</span>`);
+    if (d.hasCellular) statusSegs.push(`<span class="tone-plain-badge" data-muted="true">${t("cellularBadge")}</span>`);
+  } else {
+    const connStatus = (d && d.connectionStatus) || "no-device";
+    statusSegs.push(`<span class="tone-plain-badge" data-muted="true"><span class="tone-plain-dot" data-tone="neutral"></span>${t("heroDemo")}</span>`);
+    statusSegs.push(`<span>${escHtml(osVer)}</span>`);
+    const promptKey = connStatus === "unauthorized"
+      ? "heroUnauthAction"
+      : (connStatus === "adb-missing" ? "heroAdbMissing" : "heroNeedSetup");
+    statusSegs.push(`<button type="button" class="tone-plain-badge tone-plain-link" onclick="openGuideModal()"><span class="tone-plain-dot" data-tone="warning"></span>${t(promptKey)}</button>`);
+  }
+  document.getElementById("heroStatusRow").innerHTML = statusSegs.join('<span class="meta-sep" aria-hidden="true">/</span>');
+
+  const formLabel = !connected
+    ? ""
+    : (d.formFactor === "tv"
+      ? t("formTv")
+      : (d.formFactor === "phone"
+        ? t("formPhone")
+        : (d.formFactor === "foldable"
+          ? t("formFoldable")
+          : (d.formFactor === "cellular-tablet" ? t("formCellTab") : t("formWifiTab")))));
+  const specItems = (!connected || d.isFlagship)
+    ? [appState.lang === "en" ? "8.8″ OLED" : "8.8″ 柔性 OLED", `${refreshHz}Hz`, screenSize.replace("x", "×"), appState.lang === "en" ? "5.39mm Unibody" : "5.39mm 金属机身"]
+    : [formLabel, `${refreshHz}Hz`, screenSize.replace("x", "×"), d.soc || d.props.brand || "Android"];
+  document.getElementById("heroSpecPills").innerHTML = specItems.filter(Boolean).join('<span class="meta-sep" aria-hidden="true">·</span>');
+
+  document.getElementById("floatChipTop").innerHTML = `<span class="tone-plain-dot" data-tone="${connected ? "success" : "neutral"}"></span> Android ${escHtml(androidVer)} · ${refreshHz}Hz`;
+  document.getElementById("floatChipBottom").innerHTML = `${iconSvg("shield-check", "svg-ico svg-ico-xs")} ${t("shieldChip", { n: shieldCnt })}`;
+
+  const unit = t("unitItem");
+  const disabledVal = connected ? `${disabledCnt}${unit ? " " + unit : ""}` : t("readyWord");
+  document.getElementById("heroMetrics").innerHTML = `
+    <div class="hero-metric-card">
+      ${donutSvg("ringMem", `${memPct}%`, "ok")}
+      <div class="hm-info">
+        <div class="hm-val">${escHtml(memGb)}</div>
+        <div class="hm-lbl">${connected ? t("memAvail") : t("memDemo")} ${tipIcon(appState.lang === "en" ? "Real-time available RAM. Increases noticeably after freezing resident bloat." : "当前实时可用运行内存，精简后台冗余应用后将进一步提升。")}</div>
+      </div>
+    </div>
+    <div class="hero-metric-card">
+      ${donutSvg("ringDisk", `${diskFreePct}%`, "default")}
+      <div class="hm-info">
+        <div class="hm-val">${escHtml(diskAvail)}</div>
+        <div class="hm-lbl">${t("diskAvail")} ${tipIcon(appState.lang === "en" ? "Free internal storage. Reclaim more via ART cleanup & leftover APK cleaner." : "机身存储可用余量，可通过「精简清理」里的空间养护与安装包清理进一步释放。")}</div>
+      </div>
+    </div>
+    <div class="hero-metric-card">
+      ${donutSvg("ringBat", bat.level != null ? `${batPct}%` : "—", bat.charging ? "ok" : "default")}
+      <div class="hm-info">
+        <div class="hm-val">${escHtml(batVal)}</div>
+        <div class="hm-lbl">${escHtml(batLbl)} ${tipIcon(batTip)}</div>
+      </div>
+    </div>
+    <div class="hero-metric-card">
+      <div class="icon-box" style="width:54px;height:54px;border-radius:var(--tone-radius-pill);">${iconSvg("snowflake")}</div>
+      <div class="hm-info">
+        <div class="hm-val">${escHtml(disabledVal)}</div>
+        <div class="hm-lbl">${t("disabledBloat")} ${tipIcon(appState.lang === "en" ? "System bloat packages safely disabled on this device. 100% reversible from Recovery." : "当前已安全停用的系统冗余应用数量，随时可在「恢复与工具」中一键还原。")}</div>
+      </div>
+    </div>
+  `;
+
+  const ctaMode = heroCtaMode();
+  const enterBtn = document.getElementById("heroEnterBtn");
+  const quickBtn = document.getElementById("heroQuickBtn");
+  if (enterBtn && quickBtn) {
+    if (ctaMode === "connect") {
+      enterBtn.innerHTML = `${iconSvg("link", "svg-ico svg-ico-sm")} ${t("heroConnectCta")}`;
+      quickBtn.innerHTML = `${t("heroPreviewCta")} <svg class="svg-ico svg-ico-sm" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"></line><polyline points="19 12 12 19 5 12"></polyline></svg>`;
+    } else if (ctaMode === "unlock") {
+      enterBtn.innerHTML = `${iconSvg("shield-check", "svg-ico svg-ico-sm")} ${t("heroUnlockCta")}`;
+      quickBtn.innerHTML = `${t("enterWorkspace")} <svg class="svg-ico svg-ico-sm" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"></line><polyline points="19 12 12 19 5 12"></polyline></svg>`;
+    } else {
+      enterBtn.innerHTML = `${t("enterWorkspace")} <svg class="svg-ico svg-ico-sm" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"></line><polyline points="19 12 12 19 5 12"></polyline></svg>`;
+      quickBtn.innerHTML = `${iconSvg("check", "svg-ico svg-ico-sm")} ${t("quickBalanced")}`;
+    }
+  }
+
+  animateRing("ringMem", memPct);
+  animateRing("ringDisk", diskFreePct);
+  animateRing("ringBat", bat.level != null ? batPct : 0);
+  renderHeroStageFrame();
+}
+
+function renderPresets() {
+  const grid = document.getElementById("presetGrid");
+  grid.innerHTML = Object.entries(appState.catalog.presets).map(([id, p]) => {
+    const active = appState.activePreset === id;
+    return `
+      <div role="button" tabindex="0" class="choice-card" data-active="${active}" onclick="applyPreset('${id}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();applyPreset('${id}');}">
+        <div class="icon-box">${iconSvg(p.icon)}</div>
+        <div class="choice-body">
+          <div class="choice-top">
+            <span class="choice-name">${escHtml(pick(p, "name", "nameEn"))}</span>
+            ${recBadge(p.recommended)}
+            ${tipIcon(pick(p, "tip", "tipEn"))}
+          </div>
+        </div>
+        ${active ? '<span class="accent-dot" aria-hidden="true"></span>' : ''}
+      </div>
+    `;
+  }).join("");
+}
+
+function renderModules() {
+  const grid = document.getElementById("moduleGrid");
+  const d = appState.device;
+  const connected = appState.actualMode === "local" && d && d.connected;
+  const maxRam = 568;
+  const q = appState.pkgSearch;
+  const flt = appState.pkgFilter;
+
+  const sysMods = appState.catalog.modules.filter(m => m.id !== "09");
+  const cardsHtml = sysMods.map(mod => {
+    const availPkgs = visiblePackagesFor(mod);
+    if (availPkgs.length === 0) return "";
+
+    const act = appState.moduleActions[mod.id] || "skip";
+    const filteredPkgs = availPkgs.filter(p => {
+      const lbl = `${p.label} ${p.labelEn || ""} ${p.pkg}`.toLowerCase();
+      if (q && !lbl.includes(q)) return false;
+      if (flt === "running") return connected && ((d.runningMb || {})[p.pkg] || 0) > 0;
+      if (flt === "disabled") {
+        const isF = connected && (d.disabledPackages || []).includes(p.pkg);
+        const isL = connected && ((d.protectedAppops || {})[p.pkg] || "").includes("ignore");
+        return isF || isL;
+      }
+      if (flt === "rec") return mod.recommended && p.defaultSelected;
+      return true;
+    });
+
+    if ((q || flt !== "all") && filteredPkgs.length === 0) return "";
+
+    const selCount = availPkgs.filter(p => appState.pkgSelected[p.pkg] && !lockedReasonFor(p.pkg)).length;
+    const doneCount = connected
+      ? availPkgs.filter(p => (d.disabledPackages || []).includes(p.pkg) || ((d.protectedAppops || {})[p.pkg] || "").includes("ignore")).length
+      : 0;
+    const isOn = act !== "skip" && selCount > 0;
+    const isOpen = Boolean(appState.expandedMods[mod.id]) || Boolean(q) || flt === "running" || flt === "disabled";
+    const barPct = Math.min(100, Math.max(12, Math.round((mod.estRamMb / maxRam) * 100)));
+
+    const chips = filteredPkgs.map(p => {
+      const lockReason = lockedReasonFor(p.pkg);
+      const locked = Boolean(lockReason);
+      const selected = !locked && Boolean(appState.pkgSelected[p.pkg]);
+      const isFrozen = connected && (d.disabledPackages || []).includes(p.pkg);
+      const isLimited = connected && ((d.protectedAppops || {})[p.pkg] || "").includes("ignore");
+      const runMb = connected ? (d.runningMb || {})[p.pkg] : 0;
+
+      let statusHtml = "";
+      if (locked) statusHtml = `${iconSvg("lock", "svg-ico svg-ico-xs")}`;
+      else if (isFrozen) statusHtml = '<span class="status-dot" data-kind="frozen"></span>';
+      else if (isLimited) statusHtml = '<span class="status-dot" data-kind="limited"></span>';
+      else if (runMb > 0) statusHtml = `<span class="chip-ram">${runMb}M</span><span class="status-dot" data-kind="running"></span>`;
+
+      return `
+        <button type="button" class="app-chip" data-selected="${selected}" ${locked ? "disabled" : ""}
+          data-tip="${escAttr(locked ? lockReason : p.note)}"
+          onclick="togglePackage('${mod.id}', '${p.pkg}')">
+          <span class="chip-left">
+            <span class="chip-check">${iconSvg("check", "svg-ico svg-ico-xs")}</span>
+            <span class="chip-label">${escHtml(pick(p, "label", "labelEn"))}</span>
+          </span>
+          <span class="chip-status">${statusHtml}</span>
+        </button>
+      `;
+    }).join("");
+
+    const countText = (connected && doneCount > 0)
+      ? t("modStatusLine", { d: doneCount, s: selCount, t: availPkgs.length })
+      : `${selCount} / ${availPkgs.length}`;
+
+    return `
+      <article class="mod-tile" data-on="${isOn}" data-expanded="${isOpen}">
+        <div class="mod-main">
+          <div class="mod-row-top">
+            <div class="mod-identity" onclick="toggleDrawer('${mod.id}')">
+              <div class="icon-box">${iconSvg(mod.icon)}</div>
+              <div style="min-width:0;">
+                <div class="mod-name-row">
+                  <span class="mod-name">${escHtml(pick(mod, "title", "titleEn"))}</span>
+                  ${recBadge(mod.recommended)}
+                  ${tipIcon(pick(mod, "tip", "tipEn"))}
+                </div>
+                <div class="mod-count">${escHtml(countText)}</div>
+              </div>
+            </div>
+            <button type="button" class="tone-switch" role="switch" aria-checked="${isOn}"
+              data-state="${isOn ? "checked" : "unchecked"}" data-tone="accent"
+              aria-label="${escAttr(pick(mod, "title", "titleEn"))}" onclick="toggleModuleSwitch('${mod.id}', event)">
+              <span class="tone-switch-thumb"></span>
+            </button>
+          </div>
+          <div class="mod-meter-row">
+            <div class="mini-bar-wrap">
+              <div class="mini-bar"><div class="mini-bar-fill" style="width:${barPct}%;"></div></div>
+              <span class="mini-ram">${t("estRam", { n: mod.estRamMb })}</span>
+            </div>
+            <button type="button" class="tone-btn" data-variant="ghost" data-size="xs" onclick="toggleDrawer('${mod.id}')">
+              ${isOpen ? t("collapse") : t("pickApps")}
+              <svg class="svg-ico svg-ico-xs chevron-rot" viewBox="0 0 24 24" style="transform:rotate(${isOpen ? 180 : 0}deg);"><polyline points="6 9 12 15 18 9"></polyline></svg>
+            </button>
+          </div>
+        </div>
+        ${isOpen ? `<div class="chip-drawer"><div class="chip-grid">${chips}</div></div>` : ""}
+      </article>
+    `;
+  }).filter(Boolean).join("");
+
+  grid.innerHTML = cardsHtml || `<div class="list-empty" style="grid-column:1/-1;">${appState.lang === "en" ? "No matching apps" : "没有匹配的系统应用"}</div>`;
+}
+
+function renderRemovable() {
+  const grid = document.getElementById("removableChipGrid");
+  const mod = appState.catalog.modules.find(m => m.id === "09");
+  if (!mod) return;
+  const pkgs = visiblePackagesFor(mod);
+  if (!pkgs.length) {
+    grid.innerHTML = `<div class="list-empty" style="grid-column:1/-1;">${appState.lang === "en" ? "No removable vendor apps present on this ROM" : "当前设备未检测到对应用户分区预装软件"}</div>`;
+    return;
+  }
+  grid.innerHTML = pkgs.map(p => {
+    const selected = Boolean(appState.pkgSelected[p.pkg]);
+    return `
+      <button type="button" class="app-chip" data-selected="${selected}"
+        data-tip="${escAttr((p.recommended ? `[${t("recWord")}] ` : "") + p.note)}"
+        onclick="togglePackage('09', '${p.pkg}')">
+        <span class="chip-left">
+          <span class="chip-check">${iconSvg("check", "svg-ico svg-ico-xs")}</span>
+          <span class="chip-label">${escHtml(pick(p, "label", "labelEn"))}</span>
+        </span>
+        ${p.recommended ? '<span class="rec-dot" aria-hidden="true"></span>' : ''}
+      </button>
+    `;
+  }).join("");
+}
+
+function renderQuickApps() {
+  const sec = document.getElementById("quickAppSection");
+  const box = document.getElementById("quickAppList");
+  if (!sec || !box) return;
+  const d = appState.device;
+  const connected = appState.actualMode === "local" && d && d.connected;
+  const qas = (connected && Array.isArray(d.quickApps)) ? d.quickApps : [];
+  sec.classList.toggle("hidden", qas.length === 0);
+  if (!qas.length) return;
+  box.innerHTML = qas.map(qa => {
+    const tone = (qa.suspended || qa.disabled) ? "success" : (qa.runningMb > 0 ? "warning" : "neutral");
+    const stTxt = qa.suspended ? t("qaSuspended") : (qa.disabled ? t("qaDisabled") : (qa.runningMb > 0 ? `${qa.runningMb} MB` : t("qaActive")));
+    return `
+      <div class="list-row">
+        <div class="list-row-left">
+          <div class="icon-box" style="width:34px;height:34px;">${iconSvg("shield-ban", "svg-ico svg-ico-sm")}</div>
+          <div style="min-width:0;">
+            <div class="list-row-title">
+              <span>${escHtml(pick(qa, "name", "nameEn"))}</span>
+              ${tipIcon(pick(qa, "note", "noteEn"))}
+              ${!qa.safeDefault ? `<span class="tone-plain-badge" data-muted="true">${t("qaKeptParcel")}</span>` : ""}
+            </div>
+            <div class="list-row-sub">${escHtml(qa.pkg)}</div>
+          </div>
+        </div>
+        <div class="list-row-actions">
+          <span class="tone-plain-badge" data-muted="${tone === "neutral"}">
+            <span class="tone-plain-dot" data-tone="${tone}"></span>${escHtml(stTxt)}
+          </span>
+        </div>
+      </div>
+    `;
+  }).join("");
+}
+
+function renderCleanup() {
+  const grid = document.getElementById("cleanupGrid");
+  const d = appState.device;
+  const connected = appState.actualMode === "local" && d && d.connected;
+  const apks = connected && d.downloadApks ? d.downloadApks : { count: 0, sizeMb: 0 };
+  const items = [
+    { id: "quick", icon: "broom", title: t("cQuick"), meta: "", recommended: true, tip: t("cQuickTip"), on: appState.maintain },
+    { id: "apks", icon: "trash", title: t("cApks"), meta: connected ? `${apks.count} · ${apks.sizeMb} MB` : "", recommended: false, tip: t("cApksTip"), on: appState.cleanApks },
+    { id: "dexopt", icon: "rocket", title: t("cDexopt"), meta: t("cDexoptMeta"), recommended: false, tip: t("cDexoptTip"), on: appState.maintainDexopt }
+  ];
+  grid.innerHTML = items.map(it => `
+    <div class="switch-tile" data-on="${it.on}" onclick="toggleCleanup('${it.id}')">
+      <div class="switch-top">
+        <div class="icon-box">${iconSvg(it.icon)}</div>
+        <button type="button" class="tone-switch" role="switch" aria-checked="${it.on}"
+          data-state="${it.on ? "checked" : "unchecked"}" data-tone="primary" aria-label="${escAttr(it.title)}">
+          <span class="tone-switch-thumb"></span>
+        </button>
+      </div>
+      <div>
+        <div class="tile-title">${escHtml(it.title)} ${recBadge(it.recommended)} ${tipIcon(it.tip)}</div>
+        ${it.meta ? `<div class="tile-meta">${escHtml(it.meta)}</div>` : ""}
+      </div>
+    </div>
+  `).join("");
+}
+
+function renderDpi() {
+  const grid = document.getElementById("dpiGrid");
+  const d = appState.device;
+  const phys = (d && d.connected && d.physicalDpi) ? d.physicalDpi : 420;
+  const cur = (d && d.connected && d.currentDpi) ? d.currentDpi : phys;
+  const cDpi = calcRelativeDpi(phys, "compact");
+  const lDpi = calcRelativeDpi(phys, "large");
+
+  let curMode = "default";
+  if (cur <= cDpi + 10 && cur < phys) curMode = "compact";
+  else if (cur >= lDpi - 10 && cur > phys) curMode = "large";
+  const activeMode = appState.dpi || curMode;
+
+  const curText = curMode === "compact" ? t("dpiCompact") : (curMode === "large" ? t("dpiLarge") : t("dpiDefault"));
+  document.getElementById("dpiCurrentBadge").textContent = t("dpiCurrent", { v: `${curText} (${cur})` });
+
+  const opts = [
+    { val: "compact", icon: "grid-dense", name: t("dpiCompact"), recommended: true, tip: t("dpiCompactTip", { d: cDpi }) },
+    { val: "default", icon: "grid-normal", name: t("dpiDefault"), recommended: false, tip: t("dpiDefaultTip", { d: phys }) },
+    { val: "large", icon: "grid-large", name: t("dpiLarge"), recommended: false, tip: t("dpiLargeTip", { d: lDpi }) }
+  ];
+
+  grid.innerHTML = opts.map(o => {
+    const active = activeMode === o.val;
+    const isChanged = appState.dpi === o.val && o.val !== curMode;
+    return `
+      <div role="button" tabindex="0" class="choice-card" data-active="${active}" onclick="selectDpi('${o.val}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();selectDpi('${o.val}');}">
+        <div class="icon-box">${iconSvg(o.icon)}</div>
+        <div class="choice-body">
+          <div class="choice-top">
+            <span class="choice-name">${escHtml(o.name)}</span>
+            ${o.val === curMode ? `<span class="tone-plain-badge" data-muted="true"><span class="tone-plain-dot" data-tone="success"></span>${t("currentWord")}</span>` : recBadge(o.recommended)}
+            ${tipIcon(o.tip)}
+          </div>
+        </div>
+        ${isChanged ? '<span class="accent-dot"></span>' : ''}
+      </div>
+    `;
+  }).join("");
+}
+
+function renderGms() {
+  const box = document.getElementById("gmsBox");
+  const connected = appState.actualMode === "local" && appState.device && appState.device.connected;
+  const curOn = connected ? Boolean(appState.device.gmsEnabled) : false;
+  const effectiveOn = appState.gms ? appState.gms === "on" : curOn;
+
+  box.innerHTML = `
+    <div class="tool-card" style="cursor:pointer;" onclick="toggleGms()">
+      <div class="tool-left">
+        <div class="icon-box" style="${effectiveOn ? "background-color:var(--tone-primary);color:var(--tone-ink-on-primary);" : ""}">${iconSvg("globe")}</div>
+        <div class="tile-title">
+          ${t("hGms")}
+          <span class="tone-plain-badge" data-muted="${effectiveOn ? "false" : "true"}"><span class="tone-plain-dot" data-tone="${effectiveOn ? "success" : "neutral"}"></span>${effectiveOn ? t("stateOn") : t("stateOff")}</span>
+          ${tipIcon(t("gmsTip"))}
+        </div>
+      </div>
+      <button type="button" class="tone-switch" role="switch" aria-checked="${effectiveOn}"
+        data-state="${effectiveOn ? "checked" : "unchecked"}" data-tone="primary" aria-label="${escAttr(t("hGms"))}">
+        <span class="tone-switch-thumb"></span>
+      </button>
+    </div>
+  `;
+}
+
+function renderTweaks() {
+  const grid = document.getElementById("tweakGrid");
+  const d = appState.device;
+  const activeSet = new Set((d && d.connected && d.activeTweaks) ? d.activeTweaks : []);
+  grid.innerHTML = appState.catalog.tweaks.map(tw => {
+    const on = appState.selectedTweaks.has(tw.id);
+    const isLive = activeSet.has(tw.id);
+    return `
+      <div class="switch-tile" data-on="${on}" onclick="toggleTweak('${tw.id}')">
+        <div class="switch-top">
+          <div class="icon-box">${iconSvg(tw.icon)}</div>
+          <button type="button" class="tone-switch" role="switch" aria-checked="${on}"
+            data-state="${on ? "checked" : "unchecked"}" data-tone="primary" aria-label="${escAttr(pick(tw, "title", "titleEn"))}">
+            <span class="tone-switch-thumb"></span>
+          </button>
+        </div>
+        <div class="tile-title">
+          ${escHtml(pick(tw, "title", "titleEn"))}
+          ${isLive ? `<span class="tone-plain-badge"><span class="tone-plain-dot" data-tone="success"></span>${t("activeLive")}</span>` : recBadge(tw.recommended)}
+          ${tipIcon(pick(tw, "tip", "tipEn"))}
+        </div>
+      </div>
+    `;
+  }).join("");
+}
+
+function renderDns() {
+  const grid = document.getElementById("dnsGrid");
+  const curSpec = (appState.device && appState.device.connected) ? (appState.device.privateDnsSpecifier || "") : "";
+  const curDns = curSpec.includes("adguard") ? "dns.adguard-dns.com" : (curSpec.includes("alidns") ? "dns.alidns.com" : "auto");
+  const activeDns = appState.dns || curDns;
+
+  const opts = [
+    { val: "auto", icon: "wifi", name: t("dnsAuto"), recommended: true, tip: t("dnsAutoTip") },
+    { val: "dns.alidns.com", icon: "shield-check", name: t("dnsAli"), recommended: false, tip: t("dnsAliTip") },
+    { val: "dns.adguard-dns.com", icon: "shield-ban", name: t("dnsAdguard"), recommended: false, tip: t("dnsAdguardTip") }
+  ];
+
+  grid.innerHTML = opts.map(o => {
+    const active = activeDns === o.val;
+    const changed = appState.dns === o.val && o.val !== curDns;
+    return `
+      <div role="button" tabindex="0" class="choice-card" data-active="${active}" onclick="selectDns('${o.val}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();selectDns('${o.val}');}">
+        <div class="icon-box">${iconSvg(o.icon)}</div>
+        <div class="choice-body">
+          <div class="choice-top">
+            <span class="choice-name">${escHtml(o.name)}</span>
+            ${recBadge(o.recommended)}
+            ${tipIcon(o.tip)}
+          </div>
+        </div>
+        ${changed ? '<span class="accent-dot"></span>' : ''}
+      </div>
+    `;
+  }).join("");
+}
+
+function renderApps() {
+  const grid = document.getElementById("appsGrid");
+  const installed = (appState.device && appState.device.connected) ? (appState.device.installedRecommended || []) : [];
+  grid.innerHTML = (appState.catalog.recommendedApps || []).map(app => {
+    const isInstalled = installed.includes(app.pkg);
+    const on = !isInstalled && appState.installApps.has(app.id);
+    return `
+      <div class="switch-tile" data-on="${on}" data-installed="${isInstalled}" onclick="toggleInstallApp('${app.id}', ${isInstalled})">
+        <div class="switch-top">
+          <div class="icon-box">${iconSvg(app.icon)}</div>
+          ${isInstalled
+            ? `<span class="tone-plain-badge"><span class="tone-plain-dot" data-tone="success"></span>${t("installed")}</span>`
+            : `<button type="button" class="tone-switch" role="switch" aria-checked="${on}" data-state="${on ? "checked" : "unchecked"}" data-tone="primary" aria-label="${escAttr(pick(app, "name", "nameEn"))}"><span class="tone-switch-thumb"></span></button>`
+          }
+        </div>
+        <div class="tile-title">
+          ${escHtml(pick(app, "name", "nameEn"))}
+          ${recBadge(app.recommended)}
+          <span class="tile-cat">${escHtml(pick(app, "category", "categoryEn"))}</span>
+          ${tipIcon(pick(app, "tip", "tipEn"))}
+        </div>
+      </div>
+    `;
+  }).join("");
+}
+
+function renderThirdPartyApps() {
+  const box = document.getElementById("thirdPartyList");
+  const d = appState.device;
+  const connected = appState.actualMode === "local" && d && d.connected;
+  if (!connected) {
+    box.innerHTML = `<div class="list-empty">${t("tpEmpty")}</div>`;
+    return;
+  }
+  const q = appState.tpSearch;
+  const list = (d.thirdPartyApps || []).filter(a => !q || a.name.toLowerCase().includes(q) || a.pkg.toLowerCase().includes(q));
+  if (!list.length) {
+    box.innerHTML = `<div class="list-empty">${appState.lang === "en" ? "No matching installed apps" : "没有匹配的第三方应用"}</div>`;
+    return;
+  }
+  box.innerHTML = list.slice(0, 60).map(a => `
+    <div class="list-row">
+      <div class="list-row-left">
+        <div class="icon-box" style="width:34px;height:34px;">${iconSvg("package", "svg-ico svg-ico-sm")}</div>
+        <div style="min-width:0;">
+          <div class="list-row-title">
+            <span>${escHtml(a.name)}</span>
+            ${a.runningMb > 0 ? `<span class="tone-plain-badge" data-muted="true"><span class="tone-plain-dot" data-tone="warning"></span>${a.runningMb} MB</span>` : ""}
+            ${a.protected ? `<span class="tone-plain-badge" data-muted="true"><span class="tone-plain-dot" data-tone="success"></span>${t("tpProtected")}</span>` : ""}
+          </div>
+          <div class="list-row-sub">${escHtml(a.pkg)}</div>
+        </div>
+      </div>
+      <div class="list-row-actions">
+        <button type="button" class="tone-btn" data-variant="ghost" data-size="xs" onclick="runThirdPartyAction('${a.pkg}','force-stop','${escAttr(a.name)}')">${t("tpStop")}</button>
+        <button type="button" class="tone-btn" data-variant="ghost" data-size="xs" onclick="runThirdPartyAction('${a.pkg}','clear-cache','${escAttr(a.name)}')">${t("tpCache")}</button>
+        <button type="button" class="tone-btn" data-variant="outline" data-size="xs" onclick="runThirdPartyAction('${a.pkg}','backup-apk','${escAttr(a.name)}')">${t("tpBackup")}</button>
+        <button type="button" class="tone-btn" data-variant="ghost" data-size="xs" ${a.protected ? "disabled" : ""} onclick="confirmThirdPartyUninstall('${a.pkg}','${escAttr(a.name)}')">${t("tpUninstall")}</button>
+      </div>
+    </div>
+  `).join("");
+}
+
+function renderSnapshots() {
+  const box = document.getElementById("snapshotTimeline");
+  const snaps = (appState.device && appState.device.snapshots) ? appState.device.snapshots : [];
+  if (!snaps.length) {
+    box.innerHTML = `<div class="list-empty">${t("snapEmpty")}</div>`;
+    return;
+  }
+  box.innerHTML = snaps.map(s => `
+    <div class="list-row">
+      <div class="list-row-left">
+        <div class="icon-box" style="width:34px;height:34px;">${iconSvg(s.canRollback ? "rotate-ccw" : "clock", "svg-ico svg-ico-sm")}</div>
+        <div style="min-width:0;">
+          <div class="list-row-title">
+            <span>${escHtml(s.createdAt)}</span>
+            <span class="tone-plain-badge" data-muted="true">
+              <span class="tone-plain-dot" data-tone="${s.canRollback ? "accent" : "neutral"}"></span>
+              ${s.canRollback ? t("snapCmds", { n: s.commands }) : `${t("snapBaseline")} · ${t("snapDis", { n: s.commands })}`}
+            </span>
+          </div>
+          <div class="list-row-sub">${escHtml(s.file)}</div>
+        </div>
+      </div>
+      <div class="list-row-actions">
+        ${s.canRollback
+          ? `<button type="button" class="tone-btn" data-variant="outline" data-size="xs" onclick="confirmRollback('${escAttr(s.file)}')">${t("snapRollback")}</button>`
+          : ""
+        }
+      </div>
+    </div>
+  `).join("");
+}
+
+function renderTools() {
+  const grid = document.getElementById("toolsGrid");
+  const wifiIp = (appState.device && appState.device.connected && appState.device.wifiIp) ? appState.device.wifiIp : "";
+  const tools = [
+    { id: "reapply", icon: "refresh", title: t("tReapply"), meta: "", tip: t("tReapplyTip"), btn: t("tReapplyBtn"), fn: `runToolDirect('reapply','${escAttr(t("tReapply"))}')` },
+    { id: "restore-all", icon: "rotate-ccw", title: t("tRestore"), meta: "", tip: t("tRestoreTip"), btn: t("tRestoreBtn"), fn: `confirmToolAction('restore-all','${escAttr(t("tRestore"))}')` },
+    { id: "wireless", icon: "wifi", title: t("tWireless"), meta: wifiIp, tip: t("tWirelessTip"), btn: t("tWirelessBtn"), fn: `runToolDirect('wireless','${escAttr(t("tWireless"))}')` },
+    { id: "guide", icon: "key", title: t("tGuide"), meta: "", tip: t("tGuideTip"), btn: t("tGuideBtn"), fn: `openGuideModal()` }
+  ];
+  grid.innerHTML = tools.map(it => `
+    <div class="tool-card">
+      <div class="tool-left">
+        <div class="icon-box">${iconSvg(it.icon)}</div>
+        <div>
+          <div class="tile-title">${escHtml(it.title)} ${tipIcon(it.tip)}</div>
+          ${it.meta ? `<div class="tile-meta">${escHtml(it.meta)}</div>` : ""}
+        </div>
+      </div>
+      <button type="button" class="tone-btn" data-variant="outline" data-size="sm" onclick="${it.fn}">${escHtml(it.btn)}</button>
+    </div>
+  `).join("");
+
+  const d = appState.device;
+  const connected = appState.actualMode === "local" && d && d.connected;
+  const total = (appState.catalog.redline || []).length + (connected ? (d.dynamicGuards || []).length + (d.cellularGuards || []).length : 0);
+  const cats = appState.lang === "en"
+    ? ["Launcher & Settings", "Stylus & Keyboard", "PC Engine & Drag", "Biometric Payment", "System Push", "Active Browser & IME", "Screenshots & OTA", ...(connected && d.hasCellular ? ["Cellular Telephony & SIM"] : [])]
+    : ["系统桌面与设置", "手写笔与磁吸键盘", "PC 引擎与全局拖拽", "微信指纹与面容支付", "国行系统消息推送", "现役浏览器与输入法", "系统截屏与更新", ...(connected && d.hasCellular ? ["手机通话与基带锁定"] : [])];
+
+  document.getElementById("shieldBox").innerHTML = `
+    <div class="shield-head">
+      ${iconSvg("shield-check", "svg-ico svg-ico-sm")}
+      ${t("shieldTitle", { n: total })}
+      ${tipIcon(t("shieldTip"))}
+    </div>
+    <div class="shield-tags">${cats.map(c => `<span class="tone-badge">${escHtml(c)}</span>`).join("")}</div>
+  `;
+}
+
+// =========================================================================
+// Plan Construction, Export, Execution Engine & Modals
+// =========================================================================
+function buildCurrentPlan() {
+  const packageOps = [];
+  let estRam = 0;
+  for (const mod of appState.catalog.modules) {
+    const act = appState.moduleActions[mod.id] || "skip";
+    if (act === "skip") continue;
+    const avail = visiblePackagesFor(mod);
+    const chosen = avail.filter(p => appState.pkgSelected[p.pkg] && !lockedReasonFor(p.pkg));
+    if (chosen.length > 0 && act !== "restore") {
+      estRam += Math.round(mod.estRamMb * (chosen.length / Math.max(1, avail.length)));
+    }
+    for (const p of chosen) packageOps.push({ module: mod.id, pkg: p.pkg, action: act });
+  }
+  return {
+    serial: appState.activeSerial || "",
+    preset: appState.activePreset,
+    packageOps,
+    estRamMb: estRam,
+    tweaks: Array.from(appState.selectedTweaks),
+    maintain: appState.maintain,
+    maintainDexopt: appState.maintainDexopt,
+    cleanApks: appState.cleanApks,
+    dpi: appState.dpi,
+    gms: appState.gms,
+    dns: appState.dns,
+    installApps: Array.from(appState.installApps),
+    toolAction: ""
+  };
+}
+
+function countPlanItems(plan) {
+  return plan.packageOps.length + plan.tweaks.length + plan.installApps.length
+    + (plan.maintain ? 1 : 0) + (plan.cleanApks ? 1 : 0)
+    + (plan.dpi ? 1 : 0) + (plan.gms ? 1 : 0) + (plan.dns ? 1 : 0);
+}
+
+function renderSummary() {
+  const plan = buildCurrentPlan();
+  const extraCnt = plan.tweaks.length + (plan.maintain ? 1 : 0) + (plan.cleanApks ? 1 : 0) + (plan.dpi ? 1 : 0) + (plan.gms ? 1 : 0) + (plan.dns ? 1 : 0);
+  const parts = [];
+  if (plan.packageOps.length > 0) parts.push(`<span class="dock-stat">${iconSvg("snowflake", "svg-ico svg-ico-xs")} <strong>${plan.packageOps.length}</strong> ${t("dockClean")}</span>`);
+  if (extraCnt > 0) parts.push(`<span class="dock-stat">${iconSvg("zap", "svg-ico svg-ico-xs")} <strong>${extraCnt}</strong> ${t("dockTune")}</span>`);
+  if (plan.installApps.length > 0) parts.push(`<span class="dock-stat">${iconSvg("download", "svg-ico svg-ico-xs")} <strong>${plan.installApps.length}</strong> ${t("dockInstall")}</span>`);
+  if (plan.estRamMb > 0) parts.push(`<span class="dock-stat">${t("dockSaveRam")} <strong>${plan.estRamMb} MB</strong></span>`);
+  document.getElementById("dockSummary").innerHTML = parts.length ? parts.join("") : `<span>${t("dockNothing")}</span>`;
+}
+
+function generateShellCommands(plan) {
+  const py = "python3 scripts/ui_server.py";
+  if (plan.toolAction === "restore-all") return `${py} --tool restore-all --execute`;
+  if (plan.toolAction === "reapply") return `${py} --tool reapply --execute`;
+  if (plan.toolAction === "wireless") return `${py} --tool wireless --execute`;
+  if (plan.toolAction === "quickapp-off") return `${py} --quickapp off --execute`;
+  if (plan.toolAction === "quickapp-off-all") return `${py} --quickapp off-all --execute`;
+  if (plan.toolAction === "quickapp-on") return `${py} --quickapp on --execute`;
+  return [
+    "# Cross-platform (Windows / macOS / Linux):",
+    `${py} --doctor`,
+    `${py} --run-plan local-snapshots/approved-plan.json --execute`
+  ].join("\n");
+}
+
+function generateAiPrompt(plan) {
+  if (plan.toolAction) return `Run CleanYourDroid maintenance action: ${plan.toolAction}`;
+  const segs = [`Preset=${plan.preset}`, `Apps=${plan.packageOps.length}`];
+  if (plan.tweaks.length) segs.push(`Tweaks=[${plan.tweaks.join(",")}]`);
+  if (plan.dpi) segs.push(`DPI=${plan.dpi}`);
+  if (plan.gms) segs.push(`GMS=${plan.gms}`);
+  if (plan.dns) segs.push(`DNS=${plan.dns}`);
+  if (plan.maintain) segs.push(`Maintain=${plan.maintainDexopt ? "dexopt" : "quick"}`);
+  if (plan.cleanApks) segs.push("CleanApks=yes");
+  if (plan.installApps.length) segs.push(`Install=[${plan.installApps.join(",")}]`);
+  return `Follow cleanyourdroid/SKILL.md to execute local-snapshots/approved-plan.json:\n${segs.join(" | ")}`;
+}
+
+function openModal(id) { document.getElementById(id).setAttribute("data-state", "open"); }
+function closeModal(id) {
+  document.getElementById(id).setAttribute("data-state", "closed");
+  if (id === "guideBackdrop") stopGuidePolling();
+}
+
+function openExportModal(kind, customPlan = null) {
+  const plan = customPlan || buildCurrentPlan();
+  document.getElementById("modalTitle").textContent = kind === "commands" ? t("dockCmd") : t("dockAi");
+  document.getElementById("modalDesc").textContent = kind === "commands"
+    ? (appState.lang === "en" ? "Cross-platform Python CLI (works on Windows, macOS, and Linux)." : "跨平台命令（Windows / macOS / Linux 通用，支持原子一键回滚）。")
+    : (appState.lang === "en" ? "Copy and paste to your AI coding assistant." : "复制发给你的 AI 助手直接执行。");
+  document.getElementById("modalCode").textContent = kind === "commands" ? generateShellCommands(plan) : generateAiPrompt(plan);
+  openModal("modalBackdrop");
+}
+
+function copyModalCode() {
+  navigator.clipboard.writeText(document.getElementById("modalCode").textContent).then(() => showToast(t("copied")));
+}
+
+async function handleAiHandoff(customPlan = null, customTitle = null) {
+  const plan = customPlan || buildCurrentPlan();
+  if (!plan.toolAction && countPlanItems(plan) === 0) {
+    showToast(t("noSelectToast"));
+    return;
+  }
+  if (appState.actualMode !== "local") {
+    openExportModal("prompt", plan);
+    return;
+  }
+  try {
+    const res = await fetch("/api/plan", {
+      method: "POST",
+      headers: apiHeaders({ "Content-Type": "application/json" }),
+      body: JSON.stringify(plan)
+    });
+    const data = await res.json();
+    if (!res.ok || !data.ok) throw new Error(data.error || "failed");
+    document.getElementById("modalTitle").textContent = customTitle || (appState.lang === "en" ? "Plan Saved for AI" : "方案已提交给 AI");
+    document.getElementById("modalDesc").textContent = appState.lang === "en"
+      ? "Saved to local-snapshots/approved-plan.json. Switch back to chat and let your AI agent run it."
+      : "已保存至 local-snapshots/approved-plan.json，切回对话让 AI 审校并执行即可。";
+    document.getElementById("modalCode").textContent = generateAiPrompt(plan);
+    openModal("modalBackdrop");
+  } catch (_) {
+    showToast("Failed to save plan");
+  }
+}
+
+let execRunning = false;
+let pendingExecPlan = null;
+
+function handleRunNowClick() {
+  const plan = buildCurrentPlan();
+  if (countPlanItems(plan) === 0) {
+    showToast(t("noSelectToast"));
+    return;
+  }
+  const connected = appState.actualMode === "local" && appState.device && appState.device.connected;
+  if (!connected) {
+    if (appState.actualMode === "local") handleAiHandoff(plan);
+    else openExportModal("commands", plan);
+    return;
+  }
+  openExecConfirm(plan);
+}
+
+function openExecConfirm(plan) {
+  pendingExecPlan = plan;
+  document.getElementById("execTitle").textContent = t("execConfirmTitle");
+  document.getElementById("execDesc").textContent = t("execConfirmDesc");
+  document.getElementById("execProgressWrap").classList.add("hidden");
+  document.getElementById("execScorecardWrap").classList.add("hidden");
+  const logBox = document.getElementById("execLogBox");
+  logBox.classList.remove("hidden");
+
+  const summaryLines = [];
+  if (plan.toolAction) {
+    const toolLabels = {
+      reapply: t("tReapply"),
+      "restore-all": t("tRestore"),
+      wireless: t("tWireless"),
+      "quickapp-off": `${t("hQuickApp")} · ${t("qaSafeBtn")}`,
+      "quickapp-off-all": `${t("hQuickApp")} · ${t("qaAllBtn")}`,
+      "quickapp-on": `${t("hQuickApp")} · ${t("qaRestoreBtn")}`
+    };
+    summaryLines.push(`• ${toolLabels[plan.toolAction] || plan.toolAction}`);
+  } else {
+    const sep = appState.lang === "en" ? ", " : "、";
+    if (plan.packageOps.length) summaryLines.push(`• ${t("dockClean")}: ${plan.packageOps.length}`);
+    if (plan.tweaks.length) {
+      const twNames = plan.tweaks.map(id => {
+        const tw = (appState.catalog.tweaks || []).find(x => x.id === id);
+        return tw ? pick(tw, "title", "titleEn") : id;
+      });
+      summaryLines.push(`• ${t("hTweaks")}: ${twNames.join(sep)}`);
+    }
+    if (plan.dpi) {
+      const dpiLabels = { compact: t("dpiCompact"), default: t("dpiDefault"), large: t("dpiLarge") };
+      summaryLines.push(`• ${t("hDpi")}: ${dpiLabels[plan.dpi] || plan.dpi}`);
+    }
+    if (plan.gms) summaryLines.push(`• ${t("hGms")}: ${plan.gms === "on" ? t("stateOn") : t("stateOff")}`);
+    if (plan.dns) {
+      const dnsLabels = { auto: t("dnsAuto"), "dns.alidns.com": t("dnsAli"), "dns.adguard-dns.com": t("dnsAdguard") };
+      summaryLines.push(`• ${t("hDns")}: ${dnsLabels[plan.dns] || plan.dns}`);
+    }
+    if (plan.maintain) summaryLines.push(`• ${t("cQuick")}${plan.maintainDexopt ? " + " + t("cDexopt") : ""}`);
+    if (plan.cleanApks) summaryLines.push(`• ${t("cApks")}`);
+    if (plan.installApps.length) {
+      const appNames = plan.installApps.map(id => {
+        const a = (appState.catalog.recommendedApps || []).find(x => x.id === id);
+        return a ? pick(a, "name", "nameEn") : id;
+      });
+      summaryLines.push(`• ${t("dockInstall")}: ${appNames.join(sep)}`);
+    }
+  }
+  logBox.textContent = summaryLines.join("\n");
+  document.getElementById("execFooter").innerHTML = `
+    <button type="button" class="tone-btn" data-variant="outline" data-size="sm" onclick="closeModal('execBackdrop')">${t("cancel")}</button>
+    <button type="button" class="tone-btn" data-variant="accent" data-size="sm" onclick="startLiveExecution()">${t("startRun")}</button>
+  `;
+  openModal("execBackdrop");
+}
+
+async function startLiveExecution(endpoint = "/api/execute", bodyPayload = null) {
+  const payload = { ...(bodyPayload || pendingExecPlan), serial: appState.activeSerial || "" };
+  if (!payload) return;
+  execRunning = true;
+  document.getElementById("execTitle").textContent = t("execRunningTitle");
+  document.getElementById("execDesc").textContent = t("execRunningDesc");
+  document.getElementById("execProgressWrap").classList.remove("hidden");
+  document.getElementById("execScorecardWrap").classList.add("hidden");
+  document.getElementById("execProgressFill").style.width = "6%";
+  const logBox = document.getElementById("execLogBox");
+  logBox.classList.remove("hidden");
+  logBox.textContent = "";
+  document.getElementById("execFooter").innerHTML = "";
+  openModal("execBackdrop");
+
+  try {
+    const res = await fetch(endpoint, {
+      method: "POST",
+      headers: apiHeaders({ "Content-Type": "application/json" }),
+      body: JSON.stringify(payload)
+    });
+    const data = await res.json();
+    if (!res.ok || !data.ok || !data.jobId) throw new Error(data.error || "Failed to start");
+    streamJob(data.jobId);
+  } catch (err) {
+    execRunning = false;
+    logBox.textContent = String(err.message || err);
+    document.getElementById("execFooter").innerHTML = `<button type="button" class="tone-btn" data-variant="primary" data-size="sm" onclick="closeModal('execBackdrop')">${t("done")}</button>`;
+  }
+}
+
+function streamJob(jobId) {
+  const logBox = document.getElementById("execLogBox");
+  const fill = document.getElementById("execProgressFill");
+  const es = new EventSource(`/api/jobs/${jobId}/stream`);
+  es.onmessage = ev => {
+    const msg = JSON.parse(ev.data);
+    if (typeof msg.pct === "number") fill.style.width = `${msg.pct}%`;
+    if (msg.type === "log" && msg.line) {
+      logBox.textContent += (logBox.textContent ? "\n" : "") + msg.line;
+      logBox.scrollTop = logBox.scrollHeight;
+    } else if (msg.type === "done") {
+      es.close();
+      execRunning = false;
+      renderScorecard(msg.report);
+      loadState(true);
+    }
+  };
+  es.onerror = () => {
+    es.close();
+    execRunning = false;
+    document.getElementById("execFooter").innerHTML = `<button type="button" class="tone-btn" data-variant="primary" data-size="sm" onclick="closeModal('execBackdrop')">${t("done")}</button>`;
+  };
+}
+
+function renderScorecard(r) {
+  appState.lastReport = r;
+  document.getElementById("execTitle").textContent = r.ok ? t("execDoneTitle") : t("execFailTitle");
+  document.getElementById("execDesc").textContent = t("execDoneDesc");
+  const deltaMem = r.memDeltaMb >= 0 ? `+${r.memDeltaMb} MB` : `${r.memDeltaMb} MB`;
+  const deltaDis = r.disabledDelta >= 0 ? `+${r.disabledDelta}` : `${r.disabledDelta}`;
+  const rb = (r.rollbackFiles || [])[0] || "";
+  const wrap = document.getElementById("execScorecardWrap");
+  wrap.classList.remove("hidden");
+  wrap.innerHTML = `
+    <div class="scorecard-grid">
+      <div class="score-tile">
+        <span class="score-val" data-tone="${r.memDeltaMb >= 0 ? "ok" : ""}">${deltaMem}</span>
+        <span class="score-lbl">${t("scMemDelta")} (${r.before.memAvailableMb} → ${r.after.memAvailableMb} MB)</span>
+      </div>
+      <div class="score-tile">
+        <span class="score-val">${deltaDis}</span>
+        <span class="score-lbl">${t("scDisabled")} (${r.before.disabledCount} → ${r.after.disabledCount})</span>
+      </div>
+      <div class="score-tile">
+        <span class="score-val" data-tone="${r.crashesAfter === 0 ? "ok" : ""}">${r.crashesAfter}</span>
+        <span class="score-lbl">${t("scCrash")} · ${r.durationSec}s</span>
+      </div>
+    </div>
+    ${rb ? `<div class="tile-meta" style="margin-bottom:var(--tone-space-3);">${t("scRollback", { f: escHtml(rb) })}</div>` : ""}
+  `;
+  document.getElementById("execFooter").innerHTML = `
+    <button type="button" class="tone-btn" data-variant="outline" data-size="sm" onclick="downloadScorecardPng()">${iconSvg("download", "svg-ico svg-ico-xs")} ${t("savePng")}</button>
+    <button type="button" class="tone-btn" data-variant="primary" data-size="sm" onclick="closeModal('execBackdrop')">${t("done")}</button>
+  `;
+}
+
+function downloadScorecardPng() {
+  const r = appState.lastReport;
+  if (!r) return;
+  const cs = getComputedStyle(document.documentElement);
+  const bg = cs.getPropertyValue("--tone-bg").trim() || "#f9f9f8";
+  const surface = cs.getPropertyValue("--tone-bg-surface").trim() || "#ffffff";
+  const ink = cs.getPropertyValue("--tone-ink").trim() || "#1a1a17";
+  const muted = cs.getPropertyValue("--tone-ink-muted").trim() || "#5b5a55";
+  const accent = cs.getPropertyValue("--tone-accent").trim() || "#cc3a1d";
+  const okCol = cs.getPropertyValue("--tone-success").trim() || "#18794e";
+
+  const c = document.createElement("canvas");
+  c.width = 1080;
+  c.height = 600;
+  const ctx = c.getContext("2d");
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, c.width, c.height);
+
+  ctx.fillStyle = ink;
+  ctx.font = "600 44px -apple-system, BlinkMacSystemFont, sans-serif";
+  ctx.fillText(r.deviceModel || "CleanYourDroid", 64, 118);
+
+  ctx.fillStyle = muted;
+  ctx.font = "500 22px -apple-system, BlinkMacSystemFont, sans-serif";
+  const osTxt = r.osDisplay || (r.osVersion ? `ColorOS ${r.osVersion}` : "Android");
+  ctx.fillText(`CleanYourDroid · ${osTxt} · ${r.timestamp || ""}`, 64, 162);
+
+  const cards = [
+    [r.memDeltaMb >= 0 ? `+${r.memDeltaMb} MB` : `${r.memDeltaMb} MB`, t("scMemDelta"), `${r.before.memAvailableMb} -> ${r.after.memAvailableMb} MB`, r.memDeltaMb >= 0 ? okCol : ink],
+    [r.disabledDelta >= 0 ? `+${r.disabledDelta}` : `${r.disabledDelta}`, t("scDisabled"), `${r.before.disabledCount} -> ${r.after.disabledCount}`, ink],
+    [String(r.crashesAfter), t("scCrash"), `${r.durationSec}s`, r.crashesAfter === 0 ? okCol : accent]
+  ];
+
+  cards.forEach(([val, lbl, sub, col], i) => {
+    const x = 64 + i * 324;
+    const y = 224;
+    ctx.fillStyle = surface;
+    ctx.beginPath();
+    ctx.roundRect(x, y, 300, 230, 20);
+    ctx.fill();
+    ctx.fillStyle = col;
+    ctx.font = "600 50px -apple-system, BlinkMacSystemFont, sans-serif";
+    ctx.fillText(val, x + 28, y + 96);
+    ctx.fillStyle = ink;
+    ctx.font = "600 22px -apple-system, BlinkMacSystemFont, sans-serif";
+    ctx.fillText(lbl, x + 28, y + 148);
+    ctx.fillStyle = muted;
+    ctx.font = "400 18px -apple-system, BlinkMacSystemFont, sans-serif";
+    ctx.fillText(sub, x + 28, y + 184);
+  });
+
+  ctx.fillStyle = accent;
+  ctx.fillRect(64, 514, 36, 4);
+  ctx.fillStyle = muted;
+  ctx.font = "500 18px -apple-system, BlinkMacSystemFont, sans-serif";
+  ctx.fillText("CleanYourDroid · 100% Reversible Cross-Platform Android Optimization", 114, 522);
+
+  const a = document.createElement("a");
+  a.href = c.toDataURL("image/png");
+  a.download = `cleanyourdroid-report-${Date.now()}.png`;
+  a.click();
+}
+
+let confirmCallback = null;
+function openConfirm(title, desc, fn) {
+  confirmCallback = fn;
+  document.getElementById("confirmTitle").textContent = title;
+  document.getElementById("confirmDesc").textContent = desc;
+  document.getElementById("confirmFooter").innerHTML = `
+    <button type="button" class="tone-btn" data-variant="outline" data-size="sm" onclick="closeModal('confirmBackdrop')">${t("cancel")}</button>
+    <button type="button" class="tone-btn" data-variant="accent" data-size="sm" onclick="runConfirmed()">${t("confirm")}</button>
+  `;
+  openModal("confirmBackdrop");
+}
+
+function runConfirmed() {
+  closeModal("confirmBackdrop");
+  if (confirmCallback) {
+    const fn = confirmCallback;
+    confirmCallback = null;
+    fn();
+  }
+}
+
+function runToolDirect(toolId) {
+  const connected = appState.actualMode === "local" && appState.device && appState.device.connected;
+  const plan = { serial: appState.activeSerial || "", preset: "tool", packageOps: [], tweaks: [], maintain: false, maintainDexopt: false, cleanApks: false, dpi: "", gms: "", dns: "", installApps: [], toolAction: toolId };
+  if (!connected) { openExportModal("commands", plan); return; }
+  openExecConfirm(plan);
+}
+
+function confirmToolAction(toolId, label) {
+  openConfirm(label, t("tRestoreTip"), () => runToolDirect(toolId));
+}
+
+function confirmRollback(fname) {
+  const connected = appState.actualMode === "local" && appState.device && appState.device.connected;
+  if (!connected) { showToast(t("noConnToast")); return; }
+  openConfirm(t("snapRollback"), fname, () => startLiveExecution("/api/rollback", { file: fname }));
+}
+
+async function createManualSnapshot() {
+  const connected = appState.actualMode === "local" && appState.device && appState.device.connected;
+  if (!connected) { showToast(t("noConnToast")); return; }
+  const btn = document.getElementById("newSnapBtn");
+  btn.disabled = true;
+  try {
+    const res = await fetch("/api/snapshot", {
+      method: "POST",
+      headers: apiHeaders({ "Content-Type": "application/json" }),
+      body: JSON.stringify({ serial: appState.activeSerial || "" })
+    });
+    const data = await res.json();
+    if (res.ok && data.ok) {
+      showToast(appState.lang === "en" ? "Snapshot saved" : "已保存当前状态快照");
+      await loadState(true);
+    } else {
+      showToast(data.error || "Snapshot failed");
+    }
+  } catch (_) {
+    showToast("Snapshot failed");
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+function copyInlineCmd(cmd) {
+  navigator.clipboard.writeText(cmd).then(() => showToast(t("copied")));
+}
+
+let adbInstalling = false;
+let guidePollTimer = null;
+let guidePollBusy = false;
+let guideWasAllReady = false;
+
+async function openMatchAuditModal() {
+  const connected = appState.actualMode === "local" && appState.device && appState.device.connected;
+  if (!connected) { showToast(t("noConnToast")); return; }
+  try {
+    const q = appState.activeSerial ? `?serial=${encodeURIComponent(appState.activeSerial)}` : "";
+    const res = await fetch(`/api/match${q}`, { cache: "no-store" });
+    const data = await res.json();
+    if (!res.ok || !data.ok) throw new Error(data.error || "failed");
+    document.getElementById("modalTitle").textContent = t("matchAudit");
+    document.getElementById("modalDesc").textContent = t("matchAuditDesc");
+    document.getElementById("modalCode").textContent = data.markdown;
+    openModal("modalBackdrop");
+  } catch (_) {
+    showToast("Audit failed");
+  }
+}
+
+async function openDeviceReportModal() {
+  const connected = appState.actualMode === "local" && appState.device && appState.device.connected;
+  if (!connected) { showToast(t("noConnToast")); return; }
+  try {
+    const q = appState.activeSerial ? `?serial=${encodeURIComponent(appState.activeSerial)}` : "";
+    const res = await fetch(`/api/device-report${q}`, { cache: "no-store" });
+    const data = await res.json();
+    if (!res.ok || !data.ok) throw new Error(data.error || "failed");
+    document.getElementById("modalTitle").textContent = t("exportReport");
+    document.getElementById("modalDesc").textContent = t("exportReportDesc");
+    document.getElementById("modalCode").textContent = data.markdown;
+    openModal("modalBackdrop");
+  } catch (_) {
+    showToast("Failed to generate report");
+  }
+}
+
+function isGuideAllReady() {
+  const d = appState.device || {};
+  const connected = appState.actualMode === "local" && Boolean(d.connected);
+  const adbReady = connected || d.adbReady !== false;
+  const permUnlocked = connected && (d.permUnlocked != null ? Boolean(d.permUnlocked) : (d.props && d.props.perm_monitor === "false"));
+  return Boolean(adbReady && connected && permUnlocked);
+}
+
+function stopGuidePolling() {
+  if (guidePollTimer) {
+    clearInterval(guidePollTimer);
+    guidePollTimer = null;
+  }
+  guidePollBusy = false;
+}
+
+function startGuidePolling() {
+  stopGuidePolling();
+  if (appState.actualMode !== "local") return;
+  guideWasAllReady = isGuideAllReady();
+  if (guideWasAllReady) return;
+  guidePollTimer = setInterval(async () => {
+    const bd = document.getElementById("guideBackdrop");
+    if (!bd || bd.getAttribute("data-state") !== "open") {
+      stopGuidePolling();
+      return;
+    }
+    if (guidePollBusy || adbInstalling) return;
+    guidePollBusy = true;
+    try {
+      await loadState(true, true);
+      renderGuideContent();
+      const readyNow = isGuideAllReady();
+      if (readyNow && !guideWasAllReady) {
+        guideWasAllReady = true;
+        showToast(t("guideAutoReadyToast"));
+        stopGuidePolling();
+        renderGuideContent();
+      }
+    } finally {
+      guidePollBusy = false;
+    }
+  }, 2000);
+}
+
+async function installOfficialAdbFromUi() {
+  if (adbInstalling || appState.actualMode !== "local") return;
+  adbInstalling = true;
+  renderGuideContent();
+  try {
+    const res = await fetch("/api/onboarding/install-adb", {
+      method: "POST",
+      headers: apiHeaders({ "Content-Type": "application/json" }),
+      body: "{}"
+    });
+    const data = await res.json();
+    if (res.ok && data.ok) {
+      showToast(`${t("guideInstallAdbOk")}${data.version ? ` · ${data.version}` : ""}`);
+      await loadState(true, true);
+    } else {
+      showToast(data.error || "ADB install failed");
+    }
+  } catch (_) {
+    showToast("ADB install failed");
+  } finally {
+    adbInstalling = false;
+    renderGuideContent();
+  }
+}
+
+function renderGuideContent() {
+  const d = appState.device || {};
+  const connected = appState.actualMode === "local" && Boolean(d.connected);
+  const adbReady = connected || d.adbReady !== false;
+  const unauth = !connected && d.connectionStatus === "unauthorized";
+  const permUnlocked = connected && (d.permUnlocked != null ? Boolean(d.permUnlocked) : (d.props && d.props.perm_monitor === "false"));
+  const hostOs = (d.hostOs || "").toLowerCase();
+
+  const adbCmd = hostOs === "windows"
+    ? "py -3 scripts\\ui_server.py --install-adb"
+    : "python3 scripts/ui_server.py --install-adb";
+  const osLabel = hostOs === "windows" ? "Windows" : (hostOs === "linux" ? "Linux" : "macOS");
+
+  const badgeHtml = (done, customPending = "") => done
+    ? `<span class="tone-plain-badge"><span class="tone-plain-dot" data-tone="success"></span>${t("guideDone")}</span>`
+    : `<span class="tone-plain-badge" data-muted="true"><span class="tone-plain-dot" data-tone="${customPending ? "warning" : "neutral"}"></span>${customPending || t("guidePending")}</span>`;
+
+  document.getElementById("guideTitle").textContent = t("guideTitle");
+  document.getElementById("guideDesc").textContent = t("guideDesc");
+  document.getElementById("guideSteps").innerHTML = `
+    <div class="guide-step" data-done="${adbReady}">
+      <div class="guide-step-head">
+        <span class="guide-step-title"><span class="guide-step-num">1</span>${t("guideStep1Title")} (${osLabel})</span>
+        ${badgeHtml(adbReady)}
+      </div>
+      ${adbReady ? "" : `
+        <div class="tile-meta">${t("guideStep1Note")}</div>
+        ${appState.actualMode === "local" ? `
+          <div class="guide-actions-row">
+            <button type="button" class="tone-btn" data-variant="accent" data-size="xs" ${adbInstalling ? "disabled" : ""} onclick="installOfficialAdbFromUi()">
+              ${iconSvg("download", "svg-ico svg-ico-xs")} ${adbInstalling ? t("guideInstallingAdb") : t("guideInstallAdbBtn")}
+            </button>
+          </div>
+        ` : ""}
+        <div class="guide-cmd-row">
+          <code class="guide-cmd-code">${escHtml(adbCmd)}</code>
+          <button type="button" class="tone-btn" data-variant="ghost" data-size="xs" onclick="copyInlineCmd('${escAttr(adbCmd)}')">${t("copy")}</button>
+        </div>
+      `}
+    </div>
+
+    <div class="guide-step" data-done="${connected}">
+      <div class="guide-step-head">
+        <span class="guide-step-title"><span class="guide-step-num">2</span>${t("guideStep2Title")}</span>
+        ${badgeHtml(connected, unauth ? t("guideWaitTap") : "")}
+      </div>
+      <ul class="guide-bullets">
+        <li>${t("guideStep2B1")}</li>
+        <li>${t("guideStep2B2")}</li>
+        <li>${t("guideStep2B3")}</li>
+      </ul>
+    </div>
+
+    <div class="guide-step" data-done="${permUnlocked}">
+      <div class="guide-step-head">
+        <span class="guide-step-title"><span class="guide-step-num">3</span>${t("guideStep3Title")}</span>
+        ${badgeHtml(permUnlocked)}
+      </div>
+      <ul class="guide-bullets">
+        <li>${t("guideStep3B1")}</li>
+        <li>${t("guideStep3B2")}</li>
+        <li>${t("guideStep3B3")}</li>
+      </ul>
+      ${connected ? `
+        <div class="guide-actions-row">
+          <button type="button" class="tone-btn" data-variant="outline" data-size="xs" onclick="openDeviceSettings('locale')">${t("guideS1Btn")}</button>
+          <button type="button" class="tone-btn" data-variant="outline" data-size="xs" onclick="openDeviceSettings('developer')">${t("guideS2Btn")}</button>
+        </div>
+      ` : ""}
+      <div class="guide-img-grid">
+        <img class="guide-img" src="./assets/guides/coloros17-hidden-option-zh.png" alt="ColorOS 17 hidden option location" />
+        <img class="guide-img" src="./assets/guides/coloros17-disable-system-optimization-en.png" alt="Disable system optimization toggle" />
+      </div>
+    </div>
+  `;
+
+  const allReady = adbReady && connected && permUnlocked;
+  const pollingHtml = (appState.actualMode === "local" && !allReady)
+    ? `<span class="tone-plain-badge" data-muted="true"><span class="tone-plain-dot" data-tone="accent"></span>${t("guideAutoPolling")}</span>`
+    : `<span></span>`;
+  document.getElementById("guideFooter").innerHTML = `
+    <div class="guide-footer-bar">
+      ${pollingHtml}
+      <div class="guide-footer-actions">
+        <button type="button" class="tone-btn" data-variant="outline" data-size="sm" onclick="recheckGuideStatus()">${iconSvg("refresh", "svg-ico svg-ico-xs")} ${t("guideRecheck")}</button>
+        <button type="button" class="tone-btn" data-variant="${allReady ? "accent" : "primary"}" data-size="sm" onclick="closeModal('guideBackdrop')">${allReady ? t("guideAllReady") : t("done")}</button>
+      </div>
+    </div>
+  `;
+}
+
+function openGuideModal() {
+  renderGuideContent();
+  openModal("guideBackdrop");
+  startGuidePolling();
+}
+
+async function recheckGuideStatus() {
+  await loadState(true);
+  renderGuideContent();
+  if (isGuideAllReady()) stopGuidePolling();
+}
+
+async function openDeviceSettings(target) {
+  try {
+    const res = await fetch("/api/onboarding/open", {
+      method: "POST",
+      headers: apiHeaders({ "Content-Type": "application/json" }),
+      body: JSON.stringify({ target, serial: appState.activeSerial || "" })
+    });
+    const data = await res.json();
+    showToast(data.ok ? (appState.lang === "en" ? "Opened on device" : "已在设备上打开对应设置页") : (data.error || "Failed"));
+  } catch (_) {
+    showToast("Failed");
+  }
+}
+
+let apkUploading = false;
+function initApkDropzone() {
+  const dz = document.getElementById("apkDropzone");
+  if (!dz) return;
+  ["dragenter", "dragover"].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.setAttribute("data-drag", "true"); }));
+  ["dragleave", "drop"].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.setAttribute("data-drag", "false"); }));
+  dz.addEventListener("drop", e => {
+    if (e.dataTransfer && e.dataTransfer.files) handleApkFiles(e.dataTransfer.files);
+  });
+}
+
+async function handleApkFiles(files) {
+  const file = files && files[0];
+  if (!file) return;
+  const connected = appState.actualMode === "local" && appState.device && appState.device.connected;
+  if (!connected) { showToast(t("noConnToast")); return; }
+  if (!file.name.toLowerCase().endsWith(".apk")) {
+    showToast(appState.lang === "en" ? "Please drop a valid .apk file" : "请选择 .apk 格式的安装包");
+    return;
+  }
+  apkUploading = true;
+  document.getElementById("apkDropStatus").textContent = t("apkDropBusy", { name: file.name });
+  try {
+    const res = await fetch("/api/apk/install", {
+      method: "POST",
+      headers: apiHeaders({ "Content-Type": "application/octet-stream", "X-Filename": encodeURIComponent(file.name) }),
+      body: file
+    });
+    const data = await res.json();
+    if (res.ok && data.ok) {
+      showToast(appState.lang === "en" ? `Installed ${file.name}` : `已安装 ${file.name}`);
+      await loadState(true);
+    } else {
+      showToast(data.output || data.error || "Install failed");
+    }
+  } catch (_) {
+    showToast("Install failed");
+  } finally {
+    apkUploading = false;
+    document.getElementById("apkDropStatus").textContent = t("apkDropIdle");
+    document.getElementById("apkFileInput").value = "";
+  }
+}
+
+function confirmThirdPartyUninstall(pkg, name) {
+  openConfirm(
+    `${t("tpUninstall")}: ${name}`,
+    appState.lang === "en" ? `Uninstall ${pkg} for current user?` : `确定卸载「${name}」（${pkg}）？`,
+    () => runThirdPartyAction(pkg, "uninstall", name)
+  );
+}
+
+async function runThirdPartyAction(pkg, action, name) {
+  try {
+    const res = await fetch("/api/third-party/action", {
+      method: "POST",
+      headers: apiHeaders({ "Content-Type": "application/json" }),
+      body: JSON.stringify({ pkg, action, serial: appState.activeSerial || "" })
+    });
+    const data = await res.json();
+    if (res.ok && data.ok) {
+      if (action === "backup-apk") {
+        showToast(appState.lang === "en" ? `Backed up to ${data.savedTo} (${data.sizeMb} MB)` : `已备份至 ${data.savedTo}（${data.sizeMb} MB）`);
+      } else {
+        showToast(`${name} · ${t("done")}`);
+        if (action === "force-stop" || action === "uninstall") loadState(true);
+      }
+    } else {
+      showToast(data.error || data.output || "Action failed");
+    }
+  } catch (_) {
+    showToast("Action failed");
+  }
+}
+
+document.documentElement.lang = appState.lang === "en" ? "en" : "zh-CN";
+applyTheme(localStorage.getItem("opd-tone-theme") === "dark" ? "dark" : "light");
+initParallax();
+initApkDropzone();
+updateChassisClock();
+setInterval(updateChassisClock, 30000);
+loadState(false);

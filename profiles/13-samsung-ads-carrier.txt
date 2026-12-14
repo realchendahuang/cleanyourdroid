@@ -1,0 +1,33 @@
+# 13 · 三星 Galaxy（One UI 6/7/8）遥测、资讯流与运营商推广（L1 安全必清）
+# 严格保护 One UI 桌面、Knox、生物认证、Samsung Pass 与设备维护（com.samsung.android.lool）。
+com.samsung.android.rubin.app             # 个性化定制服务（行为画像与推荐）
+com.samsung.android.app.spage             # Samsung Free / O 负一屏资讯流
+com.samsung.android.app.tips              # 三星使用技巧推送
+com.samsung.android.kidsinstaller         # 三星儿童模式安装器
+com.samsung.android.mapsagent             # 三星地图推荐代理
+com.samsung.sree                          # Samsung Global Goals 推广应用
+com.samsung.android.app.watchmanagerstub  # Galaxy Wearable 预装存根
+com.samsung.android.app.omcagent          # 运营商配置推荐代理
+com.samsung.android.dqagent               # Device Quality Agent 质量遥测
+com.samsung.android.beaconmanager         # 蓝牙信标营销感知
+com.samsung.android.ipsgeofence           # 地理围栏营销触发
+com.samsung.android.svoiceime             # 旧版 S Voice 输入
+com.samsung.android.app.social            # 三星社交推广模块
+com.samsung.android.mateagent             # Galaxy Friends 配件推广
+com.samsung.android.app.ledbackcover      # LED 保护壳服务（未用官方灯壳可停）
+com.samsung.android.app.sbrowseredge      # 浏览器侧屏推广面板
+com.sec.android.widgetapp.webmanual       # 在线用户手册
+com.sec.android.easyMover.Agent           # Smart Switch 后台代理
+com.sec.android.easyMover                 # Smart Switch 换机助手
+com.samsung.storyservice                  # 相册故事自动推送
+com.samsung.android.samsungexp.service    # 三星体验改进上报
+com.samsung.android.game.gamehome         # Gaming Hub 游戏中心
+com.samsung.android.game.gametools        # 游戏助推器面板（手游玩家可取消勾选）
+com.verizon.mips.services                 # Verizon 运营商推广服务
+com.vcast.mediamanager                    # Verizon Cloud 预装
+com.att.dh                                # AT&T 设备帮助推广
+com.att.myWireless                        # myAT&T 预装
+com.tmobile.pr.mytmobile                  # T-Mobile 预装推广
+com.tmobile.echolocate                    # T-Mobile 诊断遥测
+com.sprint.ms.smf.services                # Sprint 运营商后台
+# com.samsung.android.game.gos            # [慎用] One UI 7/8 建议优先在 Game Booster Labs 关闭温控，勿盲目停用

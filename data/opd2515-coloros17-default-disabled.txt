@@ -1,0 +1,4 @@
+com.android.nfc
+com.android.virtualization.terminal
+com.google.android.gms
+com.oplus.customize.coreapp

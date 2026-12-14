@@ -1,0 +1,38 @@
+# 10 · 全品牌 Android 通用预装、Meta/合作伙伴后台与非核心谷歌应用（MIT 原创分层清单）
+# 仅在当前设备实际安装了对应包时展示，未安装项自动隐藏跳过。
+com.google.android.feedback               # Google 意见反馈与错误上报
+com.google.android.apps.wellbeing         # Google 数字健康
+com.google.android.partnersetup           # Google 合作伙伴初始化
+com.google.android.printservice.recommendation # 打印服务推荐
+com.google.android.videos                 # Google TV / 影视预装
+com.google.android.apps.youtube.music     # YouTube Music 预装
+com.google.android.apps.tachyon           # Google Meet 预装
+com.google.android.apps.subscriptions.red # Google One 预装
+com.google.android.apps.magazines         # Google 新闻预装
+com.google.android.apps.books             # Google 图书预装
+com.google.android.apps.podcasts          # Google 播客预装
+com.google.android.play.games             # Google Play 游戏预装
+com.google.android.apps.bard              # Gemini 独立预装入口（按需）
+com.google.android.apps.googleassistant   # Google 助理独立入口（按需）
+com.google.android.apps.turbo             # 设备健康服务后台统计
+com.google.android.gms.feedback           # GMS 反馈上报模块
+com.google.android.projection.gearhead    # Android Auto 车载投屏（不用车机可停）
+com.google.android.apps.healthdata        # Health Connect 健康数据预装
+com.google.android.apps.restore           # 开机旧机数据迁移向导
+com.facebook.system                       # Meta 系统静默安装器后台
+com.facebook.appmanager                   # Meta App Manager 后台更新
+com.facebook.services                     # Meta Services 常驻后台
+com.facebook.katana                       # Facebook 预装存根
+com.instagram.android                     # Instagram 预装存根
+com.microsoft.appmanager                  # 连接至 Windows 伴侣后台
+com.microsoft.skydrive                    # OneDrive 预装存根
+com.linkedin.android                      # LinkedIn 预装存根
+com.amazon.appmanager                     # Amazon 静默推广后台
+com.amazon.mShop.android.shopping         # Amazon 购物预装
+com.netflix.partner.activation            # Netflix 合作伙伴预装激活
+com.spotify.music                         # Spotify 预装存根
+com.aura.oobe.vodafone                    # 运营商预装推广引导
+com.ironsrc.aura.tmo                      # ironSource / AppSelector 推广组件
+com.dti.folderlauncher                    # 厂商推广文件夹推荐
+com.booking                               # Booking 预装推广
+com.zhiliaoapp.musically                  # TikTok 国际版预装存根

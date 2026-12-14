@@ -1,0 +1,7 @@
+# [L2 按需] 游戏中心与系统娱乐工具（3 个）
+# 推荐动作：freeze
+# 说明：重度手游玩家若依赖游戏侧边工具栏/性能面板/弹幕通知，请保留 com.oplus.games（注释掉即可）。
+
+com.oplus.games                 # 游戏中心 / 游戏助手（161MB）
+com.coloros.video               # 自带媒体播放器（24MB，用 VLC / MX / VidHub 替代即可）
+com.coloros.karaoke             # K 歌耳返监听

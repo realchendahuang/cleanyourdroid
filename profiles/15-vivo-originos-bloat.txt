@@ -1,0 +1,29 @@
+# 15 · vivo / iQOO（OriginOS & FuntouchOS）广告、快应用与冗余预装（MIT 原创分层清单）
+# 严格保护原子桌面、权限中心、电池管理（com.vivo.pem）、vivo 推送与生物认证。
+com.vivo.hybrid                           # vivo 快应用引擎
+com.vivo.daemonService                    # vivo 后台日志收集服务
+com.vivo.abe                              # vivo 后台行为分析引擎
+com.vivo.feedback                         # 意见反馈与日志上报
+com.vivo.hiboard                          # 智慧桌面（负一屏资讯流）
+com.vivo.globalsearch                     # 桌面全局热搜
+com.vivo.browser                          # vivo 自带浏览器（请先装第三方浏览器）
+com.vivo.assistant                        # Jovi 语音助手
+com.vivo.agent                            # Jovi 智慧建议引擎
+com.vivo.aiengine                         # Jovi AI 推荐服务
+com.vivo.game                             # vivo 游戏中心
+com.vivo.gamecube                         # 游戏魔盒（重度手游玩家可取消勾选）
+com.vivo.Tips                             # 玩机技巧推送
+com.vivo.magazine                         # 阅图锁屏画报
+com.vivo.vivokaraoke                      # K 歌耳返
+com.bbk.appstore                          # vivo 应用商店（按需）
+com.vivo.appfilter                        # 安装云端扫描推荐
+com.vivo.wallet                           # vivo 钱包（用 NFC 门禁/交通卡请取消勾选）
+com.vivo.space                            # vivo 官网商城
+com.vivo.easyshare                        # 互传换机助手
+com.vivo.video.floating                   # 视频悬浮窗推荐
+com.android.bbkmusic                      # i 音乐
+com.android.VideoPlayer                   # i 视频
+com.vivo.weather                          # 自带天气（按需）
+com.vivo.cloud                            # vivo 云服务（使用云同步请取消勾选）
+com.vivo.email                            # 自带电子邮件
+com.vivo.compass                          # 指南针

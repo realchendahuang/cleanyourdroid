@@ -1,0 +1,9 @@
+# [L2 按需 — 高收益省内存] 负一屏、自带浏览器与下拉全局搜索（4 个）
+# 推荐动作：freeze（如某项命中防冻结白名单，脚本将自动提示，可补跑 limit）
+# 预期收益：彻底去掉负一屏与桌面下拉资讯流广告，可大幅降低待机内存占用（合计常驻 ~568MB）
+# 注意：冻结后将失去桌面最左侧负一屏与桌面下拉搜索，请确保已安装 Chrome/Edge/Via 等替代浏览器。
+
+com.coloros.assistantscreen     # 负一屏 / 速览（64MB，实测双进程常驻 ~271MB）
+com.heytap.browser              # 自带浏览器（213MB APK，广告与推送较多）
+com.heytap.quicksearchbox       # 桌面下拉全局搜索（105MB，实测常驻 ~134MB）
+com.oplus.dmp                   # 融合搜索数据引擎（43MB，实测常驻 ~163MB，与全局搜索配套）
