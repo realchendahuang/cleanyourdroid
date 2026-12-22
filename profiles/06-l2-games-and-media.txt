@@ -1,7 +1,11 @@
-# [L2 按需] 游戏中心与系统娱乐工具（3 个）
+# [L2 按需] 游戏中心与系统娱乐工具
 # 推荐动作：freeze
-# 说明：重度手游玩家若依赖游戏侧边工具栏/性能面板/弹幕通知，请保留 com.oplus.games（注释掉即可）。
+# 说明：重度手游玩家若依赖游戏侧边工具栏/性能面板/弹幕通知，请取消勾选 com.oplus.games。
 
-com.oplus.games                 # 游戏中心 / 游戏助手（161MB）
-com.coloros.video               # 自带媒体播放器（24MB，用 VLC / MX / VidHub 替代即可）
-com.coloros.karaoke             # K 歌耳返监听
+com.oplus.games                 # 游戏中心 / 游戏助手（161MB） | Game Space — Game hub & sidebar overlay (161MB; keep if you use game tools)
+com.nearme.gamecenter           # 旧版 OPPO 游戏中心 | Legacy Game Center — Older ColorOS game store & promotions
+com.coloros.video               # 自带媒体播放器（24MB，用 VLC / MX / VidHub 替代即可） | Stock Video — Built-in video player (24MB)
+com.heytap.yoli                 # OPPO 欢太视频（流媒体推广版） | HeyTap Video — Stock streaming video app with ads
+com.heytap.music                # OPPO 自带音乐（含在线推广） | HeyTap Music — Stock music player with online feeds
+com.heytap.reader               # OPPO 阅读 / 书城 | HeyTap Reader — Built-in e-book store & reader
+com.coloros.karaoke             # K 歌耳返监听 | Karaoke Audio — Low-latency karaoke ear-return monitor

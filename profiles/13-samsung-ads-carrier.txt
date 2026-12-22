@@ -1,33 +1,36 @@
 # 13 · 三星 Galaxy（One UI 6/7/8）遥测、资讯流与运营商推广（L1 安全必清）
 # 严格保护 One UI 桌面、Knox、生物认证、Samsung Pass 与设备维护（com.samsung.android.lool）。
-com.samsung.android.rubin.app             # 个性化定制服务（行为画像与推荐）
-com.samsung.android.app.spage             # Samsung Free / O 负一屏资讯流
-com.samsung.android.app.tips              # 三星使用技巧推送
-com.samsung.android.kidsinstaller         # 三星儿童模式安装器
-com.samsung.android.mapsagent             # 三星地图推荐代理
-com.samsung.sree                          # Samsung Global Goals 推广应用
-com.samsung.android.app.watchmanagerstub  # Galaxy Wearable 预装存根
-com.samsung.android.app.omcagent          # 运营商配置推荐代理
-com.samsung.android.dqagent               # Device Quality Agent 质量遥测
-com.samsung.android.beaconmanager         # 蓝牙信标营销感知
-com.samsung.android.ipsgeofence           # 地理围栏营销触发
-com.samsung.android.svoiceime             # 旧版 S Voice 输入
-com.samsung.android.app.social            # 三星社交推广模块
-com.samsung.android.mateagent             # Galaxy Friends 配件推广
-com.samsung.android.app.ledbackcover      # LED 保护壳服务（未用官方灯壳可停）
-com.samsung.android.app.sbrowseredge      # 浏览器侧屏推广面板
-com.sec.android.widgetapp.webmanual       # 在线用户手册
-com.sec.android.easyMover.Agent           # Smart Switch 后台代理
-com.sec.android.easyMover                 # Smart Switch 换机助手
-com.samsung.storyservice                  # 相册故事自动推送
-com.samsung.android.samsungexp.service    # 三星体验改进上报
-com.samsung.android.game.gamehome         # Gaming Hub 游戏中心
-com.samsung.android.game.gametools        # 游戏助推器面板（手游玩家可取消勾选）
-com.verizon.mips.services                 # Verizon 运营商推广服务
-com.vcast.mediamanager                    # Verizon Cloud 预装
-com.att.dh                                # AT&T 设备帮助推广
-com.att.myWireless                        # myAT&T 预装
-com.tmobile.pr.mytmobile                  # T-Mobile 预装推广
-com.tmobile.echolocate                    # T-Mobile 诊断遥测
-com.sprint.ms.smf.services                # Sprint 运营商后台
-# com.samsung.android.game.gos            # [慎用] One UI 7/8 建议优先在 Game Booster Labs 关闭温控，勿盲目停用
+
+com.samsung.android.rubin.app             # 个性化定制服务（行为画像与推荐） | Customization Service — Behavioral profiling & ad personalization
+com.samsung.android.app.spage             # Samsung Free / O 负一屏资讯流 | Samsung Free — Left-most news & entertainment feed
+com.samsung.android.dynamiclock           # 动态锁屏画报（锁屏广告推送） | Dynamic Lock Screen — Rotating sponsored lockscreen wallpapers
+com.samsung.android.knox.analytics.uploader # Knox 诊断分析上报（不影响 Knox 安全底层） | Knox Analytics Uploader — Telemetry uploader (safe; Knox Core stays locked)
+com.samsung.android.forest                # 三星数字健康与家长控制 | Samsung Digital Wellbeing — Screen-time tracking & usage stats
+com.samsung.android.app.tips              # 三星使用技巧推送 | Samsung Tips — Feature tips & promo notifications
+com.samsung.android.kidsinstaller         # 三星儿童模式安装器 | Kids Mode Installer — Stub installer for Samsung Kids
+com.samsung.android.mapsagent             # 三星地图推荐代理 | Maps Agent — Location promo recommendation helper
+com.samsung.sree                          # Samsung Global Goals 推广应用 | Samsung Global Goals — Ad-supported charity promo app
+com.samsung.android.app.watchmanagerstub  # Galaxy Wearable 预装存根 | Wearable Stub — Preinstalled watch manager stub
+com.samsung.android.dqagent               # Device Quality Agent 质量遥测 | Device Quality Agent — Hardware & network quality telemetry
+com.samsung.android.beaconmanager         # 蓝牙信标营销感知 | Beacon Manager — BLE proximity marketing listener
+com.samsung.android.ipsgeofence           # 地理围栏营销触发 | IPS Geofence — Location-triggered promo daemon
+com.samsung.android.svoiceime             # 旧版 S Voice 输入 | Legacy S Voice IME — Deprecated Samsung voice input
+com.samsung.android.app.social            # 三星社交推广模块 | Samsung Social — Contact social feed module
+com.samsung.android.mateagent             # Galaxy Friends 配件推广 | Galaxy Friends Agent — NFC accessory theme promo
+com.samsung.android.app.ledbackcover      # LED 保护壳服务（未用官方灯壳可停） | LED Cover Service — Official LED flip cover driver
+com.samsung.android.app.sbrowseredge      # 浏览器侧屏推广面板 | Browser Edge Panel — Side-panel web bookmark widget
+com.sec.android.widgetapp.webmanual       # 在线用户手册 | Web Manual — Online user manual shortcut
+com.samsung.storyservice                  # 相册故事自动推送 | Gallery Stories — Auto-generated album highlight service
+com.samsung.android.samsungexp.service    # 三星体验改进上报 | Samsung Experience Telemetry — Usage analytics uploader
+com.samsung.android.game.gamehome         # Gaming Hub 游戏中心 | Gaming Hub — Game launcher & ad recommendations
+com.verizon.mips.services                 # Verizon 运营商推广服务 | Verizon App Manager — Carrier silent promo installer
+com.vcast.mediamanager                    # Verizon Cloud 预装 | Verizon Cloud — Carrier cloud storage preload
+com.att.dh                                # AT&T 设备帮助推广 | AT&T Device Help — Carrier diagnostic & promo app
+com.att.myWireless                        # myAT&T 预装 | myAT&T — Carrier account preload
+com.tmobile.pr.mytmobile                  # T-Mobile 预装推广 | T-Mobile App — Carrier account & promo preload
+com.tmobile.echolocate                    # T-Mobile 诊断遥测 | T-Mobile EchoLocate — Carrier network telemetry daemon
+com.sprint.ms.smf.services                # Sprint 运营商后台 | Sprint Carrier Services — Legacy carrier management daemon
+
+# --- 谨慎项（默认不勾选，请阅读提示后按需启用） ---
+# com.samsung.android.app.omcagent        # [谨慎] 运营商配置更新代理（部分运营商 VoLTE/CSC 配置更新依赖） | OMC Carrier Agent — Carrier CSC & VoLTE config updater
+# com.samsung.android.game.gos            # [谨慎] Game Optimizing Service（One UI 7/8 建议优先在 Game Booster Labs 关闭温控，勿盲目停用） | Samsung GOS — Game thermal limiter; prefer Game Booster Labs on One UI 7/8

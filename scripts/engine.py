@@ -19,9 +19,11 @@ import json
 import os
 import platform
 import re
+import shlex
 import shutil
 import subprocess
 import sys
+import threading
 import time
 import urllib.request
 import zipfile
@@ -56,6 +58,11 @@ CELLULAR_WILDCARD_SUBSTRINGS = ("telecom", "telephony", "qti.ims")
 
 STRICT_PKG_RE = re.compile(r"^[a-zA-Z][a-zA-Z0-9_]*(?:\.[a-zA-Z0-9_]+)+$")
 SAFE_ROLLBACK_RE = re.compile(r"^rollback-[A-Za-z0-9_.-]+\.(json|sh)$")
+SAFE_SETTING_KEY_RE = re.compile(r"^[A-Za-z0-9_.-]+$")
+ALLOWED_SETTING_NS = {"global", "system", "secure"}
+ALLOWED_DEVICE_CONFIG_NS = {"activity_manager"}
+BATCH_CHUNK_SIZE = 14
+PROBE_CACHE_TTL_SEC = 1.5
 
 # Exact setting pairs for each tweak id: list of (namespace, key, target_value, restore_value)
 TWEAK_SETTINGS: dict[str, list[tuple[str, str, str, str]]] = {
@@ -216,6 +223,24 @@ def tweak_pairs_for(tw_id: str, is_oplus: bool) -> list[tuple[str, str, str, str
     return TWEAK_SETTINGS.get(tw_id) or []
 
 
+def tweak_metadata(tw_id: str) -> dict[str, Any]:
+    """Return scope & setting pair metadata for catalog export and dry-run previews."""
+    oplus_pairs = TWEAK_SETTINGS.get(tw_id) or []
+    univ_pairs = TWEAK_SETTINGS_UNIVERSAL.get(tw_id)
+    scope = "oplus-enhanced" if univ_pairs is not None else "universal"
+    return {
+        "scope": scope,
+        "settings": [
+            {"ns": ns, "key": key, "target": target, "restore": restore}
+            for ns, key, target, restore in oplus_pairs
+        ],
+        "universalSettings": [
+            {"ns": ns, "key": key, "target": target, "restore": restore}
+            for ns, key, target, restore in (univ_pairs if univ_pairs is not None else oplus_pairs)
+        ],
+    }
+
+
 PRESET_PROFILE_SPECS: dict[str, list[tuple[str, str]]] = {
     "conservative": [
         ("freeze", "01-l1-safe-freeze.txt"),
@@ -303,6 +328,8 @@ COMMON_THIRD_PARTY_NAMES: dict[str, str] = {
 }
 
 _ADB_BIN_CACHE: str | None = None
+_PROBE_CACHE: dict[str, Any] = {"ts": 0.0, "data": None}
+_PROBE_CACHE_LOCK = threading.Lock()
 
 OFFICIAL_PLATFORM_TOOLS_URLS: dict[str, str] = {
     "Windows": "https://dl.google.com/android/repository/platform-tools-latest-windows.zip",
@@ -311,9 +338,16 @@ OFFICIAL_PLATFORM_TOOLS_URLS: dict[str, str] = {
 }
 
 
+def invalidate_probe_cache() -> None:
+    with _PROBE_CACHE_LOCK:
+        _PROBE_CACHE["ts"] = 0.0
+        _PROBE_CACHE["data"] = None
+
+
 def reset_adb_cache() -> None:
     global _ADB_BIN_CACHE
     _ADB_BIN_CACHE = None
+    invalidate_probe_cache()
 
 
 def find_adb_binary() -> str:
@@ -483,26 +517,120 @@ def run_adb_bytes(args: list[str], serial: str | None = None, timeout: int = 12)
         return 1, b""
 
 
-def probe_adb_connection() -> dict[str, Any]:
+def run_adb_shell_stream(
+    script: str,
+    serial: str | None = None,
+    timeout: int = 120,
+    on_line: Callable[[str], None] | None = None,
+    cancel_event: threading.Event | None = None,
+) -> tuple[int, list[str], bool]:
+    """
+    Execute a batched shell script over a single ADB connection while streaming stdout line-by-line.
+    Returns (returncode, lines, cancelled).
+    """
+    cmd = [find_adb_binary()]
+    if serial:
+        cmd.extend(["-s", serial])
+    cmd.extend(["shell", script])
+    lines: list[str] = []
+    cancelled = False
+    timed_out = False
+    try:
+        proc = subprocess.Popen(
+            cmd,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            bufsize=1,
+            **_subprocess_kwargs(),
+        )
+    except FileNotFoundError:
+        msg = "adb binary not found. Install Android Platform-Tools and ensure adb is on PATH."
+        if on_line:
+            on_line(msg)
+        return 127, [msg], False
+    except Exception as exc:
+        msg = str(exc)
+        if on_line:
+            on_line(msg)
+        return 1, [msg], False
+
+    def _on_timeout() -> None:
+        nonlocal timed_out
+        timed_out = True
+        try:
+            proc.kill()
+        except Exception:
+            pass
+
+    timer = threading.Timer(timeout, _on_timeout)
+    timer.daemon = True
+    timer.start()
+    try:
+        assert proc.stdout is not None
+        for raw_line in proc.stdout:
+            line = raw_line.rstrip("\r\n")
+            lines.append(line)
+            if on_line:
+                on_line(line)
+            if cancel_event is not None and cancel_event.is_set():
+                cancelled = True
+                try:
+                    proc.terminate()
+                except Exception:
+                    pass
+                break
+        try:
+            rc = proc.wait(timeout=5)
+        except Exception:
+            try:
+                proc.kill()
+            except Exception:
+                pass
+            rc = 1
+    finally:
+        timer.cancel()
+        if proc.stdout is not None:
+            try:
+                proc.stdout.close()
+            except Exception:
+                pass
+
+    if timed_out:
+        return 124, lines + ["ADB batch command timed out"], cancelled
+    return rc, lines, cancelled
+
+
+def probe_adb_connection(use_cache: bool = False) -> dict[str, Any]:
     """Inspect ADB binary availability plus both authorized & unauthorized devices."""
+    if use_cache:
+        with _PROBE_CACHE_LOCK:
+            cached = _PROBE_CACHE["data"]
+            if cached is not None and (time.monotonic() - _PROBE_CACHE["ts"]) < PROBE_CACHE_TTL_SEC:
+                return dict(cached, devices=[dict(d) for d in cached["devices"]])
+
     adb_bin = find_adb_binary()
     rc, out = run_adb(["devices", "-l"], timeout=6)
     if rc == 127 or "adb binary not found" in out.lower():
-        return {
+        res = {
             "adbReady": False,
             "adbBin": adb_bin,
             "connectionStatus": "adb-missing",
             "devices": [],
             "unauthorizedCount": 0,
         }
+        return res
     if rc != 0:
-        return {
+        res = {
             "adbReady": False,
             "adbBin": adb_bin,
             "connectionStatus": "adb-missing",
             "devices": [],
             "unauthorizedCount": 0,
         }
+        return res
     devices: list[dict[str, str]] = []
     unauth = 0
     for line in out.splitlines()[1:]:
@@ -534,18 +662,22 @@ def probe_adb_connection() -> dict[str, Any]:
         status = "unauthorized"
     else:
         status = "no-device"
-    return {
+    res = {
         "adbReady": True,
         "adbBin": adb_bin,
         "connectionStatus": status,
         "devices": devices,
         "unauthorizedCount": unauth,
     }
+    with _PROBE_CACHE_LOCK:
+        _PROBE_CACHE["ts"] = time.monotonic()
+        _PROBE_CACHE["data"] = dict(res, devices=[dict(d) for d in devices])
+    return res
 
 
-def list_adb_devices() -> list[dict[str, str]]:
+def list_adb_devices(use_cache: bool = True) -> list[dict[str, str]]:
     """Return all authorized online ADB devices with model & transport metadata."""
-    return probe_adb_connection()["devices"]
+    return probe_adb_connection(use_cache=use_cache)["devices"]
 
 
 def friendly_third_party_name(pkg: str) -> str:
@@ -745,19 +877,20 @@ def quick_benchmark_probe(serial: str | None = None) -> dict[str, Any]:
     return out
 
 
-def collect_live_device_state(serial: str | None = None) -> dict[str, Any]:
+def collect_live_device_state(serial: str | None = None, use_probe_cache: bool = False) -> dict[str, Any]:
     """
     Ultra-fast (~0.4s) cross-platform live device telemetry collector.
     Replaces slow dumpsys meminfo (-2.7s) and 19x settings get loop (-0.9s) with
-    /proc/meminfo + 3 bulk settings list calls.
+    /proc/meminfo + 3 bulk settings list calls and zero redundant pm path calls.
     """
-    probe = probe_adb_connection()
+    probe = probe_adb_connection(use_cache=use_probe_cache)
     devices = probe["devices"]
     host_os = platform.system().lower()
     if not devices:
         return {
             "connected": False,
             "adbReady": probe["adbReady"],
+            "adbBin": probe["adbBin"],
             "connectionStatus": probe["connectionStatus"],
             "unauthorizedCount": probe["unauthorizedCount"],
             "hostOs": host_os,
@@ -770,7 +903,7 @@ def collect_live_device_state(serial: str | None = None) -> dict[str, Any]:
     online_serials = [d["serial"] for d in devices]
     target_serial = serial if (serial and serial in online_serials) else online_serials[0]
 
-    # Single round-trip batched shell query (fast: ~350–500ms total!)
+    # Single round-trip batched shell query (fast: ~300–450ms total!)
     shell_script = r"""
 echo "===PROPS==="
 echo "market_name=$(getprop ro.vendor.oplus.market.name)"
@@ -800,8 +933,12 @@ echo "soc=$(getprop ro.soc.model)"
 echo "chipname=$(getprop ro.hardware.chipname)"
 echo "board_platform=$(getprop ro.board.platform)"
 echo "===ROLES==="
-echo "launcher=$(cmd role get-role-holders android.app.role.HOME 2>/dev/null | awk '{print $1}')"
-echo "browser=$(cmd role get-role-holders android.app.role.BROWSER 2>/dev/null | awk '{print $1}')"
+_home=$(cmd role get-role-holders android.app.role.HOME 2>/dev/null | awk '{print $1}')
+[ -z "$_home" ] && _home=$(cmd package resolve-activity --brief -c android.intent.category.HOME -a android.intent.action.MAIN 2>/dev/null | tail -n 1 | cut -d/ -f1)
+echo "launcher=$_home"
+_browser=$(cmd role get-role-holders android.app.role.BROWSER 2>/dev/null | awk '{print $1}')
+[ -z "$_browser" ] && _browser=$(cmd package resolve-activity --brief -a android.intent.action.VIEW -d https://example.com 2>/dev/null | tail -n 1 | cut -d/ -f1)
+echo "browser=$_browser"
 echo "dialer=$(cmd role get-role-holders android.app.role.DIALER 2>/dev/null | awk '{print $1}')"
 echo "sms=$(cmd role get-role-holders android.app.role.SMS 2>/dev/null | awk '{print $1}')"
 echo "webview=$(dumpsys webviewupdate 2>/dev/null | grep 'Current WebView package' | sed -E 's/.*\(([^,]+),.*/\1/')"
@@ -809,8 +946,9 @@ echo "===MEM==="
 grep -E "^(MemTotal|MemAvailable):" /proc/meminfo
 echo "===DISK==="
 df -h /data 2>/dev/null | tail -n 1
+_INST=$(pm list packages --user 0 | sed 's/^package://')
 echo "===INSTALLED==="
-pm list packages --user 0 | sed 's/^package://'
+printf '%s\n' "$_INST"
 echo "===SYSTEM==="
 pm list packages --user 0 -s | sed 's/^package://'
 echo "===THIRDPARTY==="
@@ -818,7 +956,7 @@ pm list packages --user 0 -3 | sed 's/^package://'
 echo "===DISABLED==="
 pm list packages --user 0 -d | sed 's/^package://'
 echo "===PS==="
-ps -A -o NAME,RSS 2>/dev/null
+ps -A -o NAME,RSS 2>/dev/null || ps -A -o ARGS,RSS 2>/dev/null
 echo "===SET_GLOBAL==="
 settings list global 2>/dev/null | grep -E "^(window_animation_scale|transition_animation_scale|animator_duration_scale|wifi_scan_always_enabled|ble_scan_always_enabled|send_action_app_error|upload_apk_enable|oplus_customize_apk_prescan_switch|oplus_customize_system_stable_plan_switch|enable_non_resizable_multi_window|cached_apps_freezer|settings_enable_monitor_phantom_procs|disable_window_blurs|mobile_data_always_on|app_standby_enabled|forced_app_standby_enabled|private_dns_mode|private_dns_specifier|battery_tip_health_baseline_soh)="
 echo "===SET_SYSTEM==="
@@ -827,12 +965,14 @@ echo "===SET_SECURE==="
 settings list secure 2>/dev/null | grep -E "^(default_input_method|long_press_timeout|multi_press_timeout|operator_service_improve_plan|recommend_notification_status|limit_ad_tracking)="
 echo "===PROTECTED_APPOPS==="
 for p in com.oplus.cosa com.oplus.gleanerservice com.nearme.instant.platform com.nearme.instant.card com.heytap.openid; do
-  op=$(appops get "$p" RUN_ANY_IN_BACKGROUND 2>/dev/null | tr '\n' ' ')
-  echo "${p}=${op}"
+  if printf '%s\n' "$_INST" | grep -Fxq "$p"; then
+    op=$(appops get "$p" RUN_ANY_IN_BACKGROUND 2>/dev/null | tr '\n' ' ')
+    echo "${p}=${op}"
+  fi
 done
 echo "===QUICKAPP_SUSP==="
 for p in com.oppo.instant.local.service com.nearme.instant.card com.nearme.instant.platform com.miui.hybrid com.miui.hybrid.accessory com.vivo.hybrid com.hihonor.quickengine com.huawei.fastapp com.meizu.flyme.hybrid; do
-  if pm path --user 0 "$p" >/dev/null 2>&1; then
+  if printf '%s\n' "$_INST" | grep -Fxq "$p"; then
     susp=$(dumpsys package "$p" 2>/dev/null | grep -m1 "suspended=true" || true)
     echo "${p}=$([ -n "$susp" ] && echo 1 || echo 0)"
   fi
@@ -846,6 +986,7 @@ echo "wifi_ip=$(ip route 2>/dev/null | awk '/wlan0/ {for(i=1;i<=NF;i++) if($i=="
 echo "uptime=$(awk '{print int($1)}' /proc/uptime 2>/dev/null)"
 apk_stats=$(find /sdcard/Download -maxdepth 2 -type f -name '*.apk' -exec stat -c %s {} + 2>/dev/null | awk '{c++; s+=$1} END {printf "%d %d", c+0, int(s/1048576)}')
 echo "download_apks=${apk_stats:-0 0}"
+echo "crashes=$(logcat -d -t 60 2>/dev/null | grep -cE 'FATAL EXCEPTION|ANR in ' || true)"
 echo "===BATTERY==="
 dumpsys battery 2>/dev/null | grep -E "level:|status:|temperature:|voltage:|Charge counter:|Battery current *:|AC powered:|USB powered:|Wireless powered:" | sed 's/^ *//'
 """
@@ -853,6 +994,10 @@ dumpsys battery 2>/dev/null | grep -E "level:|status:|temperature:|voltage:|Char
     if rc != 0:
         return {
             "connected": False,
+            "adbReady": probe["adbReady"],
+            "adbBin": probe["adbBin"],
+            "connectionStatus": "no-device",
+            "unauthorizedCount": probe["unauthorizedCount"],
             "hostOs": host_os,
             "devices": devices,
             "activeSerial": target_serial,
@@ -1014,9 +1159,11 @@ dumpsys battery 2>/dev/null | grep -E "level:|status:|temperature:|voltage:|Char
         has_cellular = True
 
     running_mb: dict[str, int] = {}
+    proc_count = 0
     for l in sections.get("PS", []):
         parts = l.split()
         if len(parts) >= 2 and parts[1].isdigit():
+            proc_count += 1
             proc_name = parts[0].split(":")[0]
             running_mb[proc_name] = running_mb.get(proc_name, 0) + (int(parts[1]) // 1024)
 
@@ -1067,6 +1214,7 @@ dumpsys battery 2>/dev/null | grep -E "level:|status:|temperature:|voltage:|Char
     bat_soh = int(soh_raw) if soh_raw.isdigit() else None
 
     uptime_sec = int(extras["uptime"]) if extras.get("uptime", "").isdigit() else 0
+    crash_count = int(extras["crashes"]) if extras.get("crashes", "").isdigit() else 0
     refresh_raw = set_s.get("peak_refresh_rate", "120")
     refresh_hz = int(float(refresh_raw)) if re.match(r"^\d+(\.\d+)?$", refresh_raw or "") else 120
 
@@ -1151,8 +1299,11 @@ dumpsys battery 2>/dev/null | grep -E "level:|status:|temperature:|voltage:|Char
         },
         "soc": props.get("soc") or props.get("chipname") or props.get("board_platform") or "",
         "uptimeSec": uptime_sec,
+        "procCount": proc_count,
+        "crashCount": crash_count,
         "disabledPackages": disabled_set,
         "installedPackages": sorted(installed_set),
+        "systemPackages": sorted(system_set),
         "installedCount": len(installed_set),
         "installedRecommended": installed_recommended,
         "thirdPartyApps": third_party_apps,
@@ -1231,84 +1382,564 @@ def _write_atomic_rollback(
     return json_path.name, sh_path.name
 
 
-def _undo_op_to_sh(op: dict[str, Any]) -> str:
+def benchmark_from_device_state(device: dict[str, Any] | None) -> dict[str, int]:
+    """Derive scorecard benchmark metrics directly from collect_live_device_state() without extra ADB calls."""
+    if not device or not device.get("connected"):
+        return {"memTotalMb": 0, "memAvailableMb": 0, "disabledCount": 0, "procCount": 0, "crashCount": 0}
+    mem = device.get("memory") or {}
+    counts = device.get("counts") or {}
+    return {
+        "memTotalMb": int(mem.get("totalMb") or 0),
+        "memAvailableMb": int(mem.get("availableMb") or 0),
+        "disabledCount": int(counts.get("disabled") or len(device.get("disabledPackages") or [])),
+        "procCount": int(device.get("procCount") or 0),
+        "crashCount": int(device.get("crashCount") or 0),
+    }
+
+
+def _undo_op_to_shell_cmd(op: dict[str, Any]) -> tuple[str | None, str]:
+    """Validate and compile a structured undo op into a POSIX /system/bin/sh command + human label."""
     t = op.get("type")
-    if t == "enable":
-        return f'$ADB_CMD shell "pm enable {op["pkg"]} >/dev/null 2>&1 || true"'
-    if t == "unsuspend":
-        return f'$ADB_CMD shell "pm unsuspend --user 0 {op["pkg"]} >/dev/null 2>&1 || true"'
-    if t == "install-existing":
-        return f'$ADB_CMD shell "cmd package install-existing --user 0 {op["pkg"]} >/dev/null 2>&1 || true"'
-    if t == "allow-bg":
-        p = op["pkg"]
-        return f'$ADB_CMD shell "cmd appops set {p} RUN_IN_BACKGROUND allow >/dev/null 2>&1 || true; cmd appops set {p} RUN_ANY_IN_BACKGROUND allow >/dev/null 2>&1 || true; cmd appops set {p} WAKE_LOCK allow >/dev/null 2>&1 || true; am set-standby-bucket {p} active >/dev/null 2>&1 || true"'
-    if t == "unmute":
-        p = op["pkg"]
-        return f'$ADB_CMD shell "pm clear-permission-flags --user 0 {p} android.permission.POST_NOTIFICATIONS user-fixed >/dev/null 2>&1 || true; pm grant --user 0 {p} android.permission.POST_NOTIFICATIONS >/dev/null 2>&1 || true"'
-    if t == "setting-put":
-        val = str(op["val"]).replace("'", "")
-        return f"$ADB_CMD shell settings put {op['ns']} {op['key']} '{val}'"
-    if t == "setting-del":
-        return f"$ADB_CMD shell settings delete {op['ns']} {op['key']}"
+    if t in {"enable", "unsuspend", "install-existing", "allow-bg", "unmute", "disable-user"}:
+        pkg = str(op.get("pkg") or "").strip()
+        if not STRICT_PKG_RE.match(pkg):
+            return None, f"invalid package in undo op: {pkg!r}"
+        if t == "enable":
+            return f"pm enable {pkg}", f"enable {pkg}"
+        if t == "unsuspend":
+            return f"pm unsuspend --user 0 {pkg}", f"unsuspend {pkg}"
+        if t == "install-existing":
+            return f"cmd package install-existing --user 0 {pkg}", f"install-existing {pkg}"
+        if t == "allow-bg":
+            cmd = (
+                f"cmd appops set {pkg} RUN_IN_BACKGROUND allow 2>/dev/null || true; "
+                f"cmd appops set {pkg} RUN_ANY_IN_BACKGROUND allow 2>/dev/null || true; "
+                f"cmd appops set {pkg} WAKE_LOCK allow 2>/dev/null || true; "
+                f"am set-standby-bucket {pkg} active 2>/dev/null || true"
+            )
+            return cmd, f"allow-bg {pkg}"
+        if t == "unmute":
+            cmd = (
+                f"pm clear-permission-flags --user 0 {pkg} android.permission.POST_NOTIFICATIONS user-fixed 2>/dev/null || true; "
+                f"pm grant --user 0 {pkg} android.permission.POST_NOTIFICATIONS 2>/dev/null || true"
+            )
+            return cmd, f"unmute {pkg}"
+        if t == "disable-user":
+            return f"pm disable-user --user 0 {pkg}", f"disable {pkg}"
+
+    if t in {"setting-put", "setting-del"}:
+        ns = str(op.get("ns") or "").strip()
+        key = str(op.get("key") or "").strip()
+        if ns not in ALLOWED_SETTING_NS or not SAFE_SETTING_KEY_RE.match(key):
+            return None, f"invalid setting in undo op: {ns}.{key}"
+        if t == "setting-put":
+            val_q = shlex.quote(str(op.get("val", "")))
+            return f"settings put {ns} {key} {val_q}", f"settings {ns}.{key} -> {op.get('val', '')}"
+        return f"settings delete {ns} {key}", f"delete {ns}.{key}"
+
     if t == "device-config-del":
-        return f"$ADB_CMD shell device_config delete {op['ns']} {op['key']}"
+        ns = str(op.get("ns") or "").strip()
+        key = str(op.get("key") or "").strip()
+        if ns not in ALLOWED_DEVICE_CONFIG_NS or not SAFE_SETTING_KEY_RE.match(key):
+            return None, f"invalid device_config in undo op: {ns}.{key}"
+        return f"device_config delete {ns} {key}", f"device_config delete {ns}.{key}"
+
     if t == "dpi-reset":
-        return "$ADB_CMD shell wm density reset"
+        return "wm density reset", "wm density reset"
+
     if t == "dpi-set":
-        return f"$ADB_CMD shell wm density {int(op['dpi'])}"
-    if t == "disable-user":
-        return f'$ADB_CMD shell "pm disable-user --user 0 {op["pkg"]} >/dev/null 2>&1 || true"'
-    return "# unknown op"
+        try:
+            dpi_int = int(op["dpi"])
+        except Exception:
+            return None, f"invalid dpi in undo op: {op.get('dpi')!r}"
+        if not (120 <= dpi_int <= 800):
+            return None, f"dpi out of range: {dpi_int}"
+        return f"wm density {dpi_int}", f"wm density {dpi_int}"
+
+    return None, f"unsupported undo op: {t}"
+
+
+def _undo_op_to_sh(op: dict[str, Any]) -> str:
+    cmd, _label = _undo_op_to_shell_cmd(op)
+    if not cmd:
+        return "# skipped invalid undo op"
+    return f"$ADB_CMD shell {shlex.quote(f'({cmd}) >/dev/null 2>&1 || true')}"
 
 
 def _run_undo_op(op: dict[str, Any], serial: str | None) -> tuple[bool, str]:
-    t = op.get("type")
-    if t == "enable":
-        rc, out = run_adb(["shell", "pm", "enable", op["pkg"]], serial=serial)
-        return rc == 0, f"enable {op['pkg']}: {out}"
-    if t == "unsuspend":
-        rc, out = run_adb(["shell", "pm", "unsuspend", "--user", "0", op["pkg"]], serial=serial)
-        return rc == 0, f"unsuspend {op['pkg']}: {out}"
-    if t == "install-existing":
-        rc, out = run_adb(["shell", "cmd", "package", "install-existing", "--user", "0", op["pkg"]], serial=serial)
-        return rc == 0, f"install-existing {op['pkg']}: {out}"
-    if t == "allow-bg":
-        p = op["pkg"]
-        cmd = (
-            f"cmd appops set {p} RUN_IN_BACKGROUND allow 2>/dev/null || true; "
-            f"cmd appops set {p} RUN_ANY_IN_BACKGROUND allow 2>/dev/null || true; "
-            f"cmd appops set {p} WAKE_LOCK allow 2>/dev/null || true; "
-            f"am set-standby-bucket {p} active 2>/dev/null || true"
+    cmd, label = _undo_op_to_shell_cmd(op)
+    if not cmd:
+        return False, label
+    rc, out = run_adb(["shell", cmd], serial=serial)
+    return rc == 0, f"{label}{(': ' + out) if out else ''}"
+
+
+def inspect_rollback_file(filename: str) -> dict[str, Any]:
+    """Read-only inspection of a local rollback-*.json or legacy .sh bundle for UI preview."""
+    if not SAFE_ROLLBACK_RE.match(filename):
+        return {"ok": False, "error": "Invalid rollback filename", "status": 400}
+    target = (SNAP_DIR / filename).resolve()
+    if target.parent != SNAP_DIR.resolve() or not target.exists():
+        return {"ok": False, "error": "Rollback file not found", "status": 404}
+
+    try:
+        if target.suffix == ".json":
+            data = json.loads(target.read_text(encoding="utf-8"))
+            raw_ops = list(reversed(data.get("ops") or []))
+            ops_out: list[dict[str, Any]] = []
+            for op in raw_ops:
+                cmd, label = _undo_op_to_shell_cmd(op)
+                ops_out.append({
+                    **op,
+                    "label": label,
+                    "commandPreview": f"adb shell {cmd}" if cmd else "",
+                })
+            return {
+                "ok": True,
+                "file": filename,
+                "kind": data.get("kind", "session"),
+                "model": data.get("model", ""),
+                "createdAt": data.get("createdAt", ""),
+                "summary": data.get("summary") or filename,
+                "commandsCount": len(ops_out),
+                "ops": ops_out,
+            }
+
+        lines = target.read_text(encoding="utf-8", errors="ignore").splitlines()
+        ops_out = []
+        for l in lines:
+            s = l.strip()
+            if s.startswith("$ADB_CMD shell "):
+                scmd = s[len("$ADB_CMD shell "):].strip().strip('"').strip("'")
+                ops_out.append({"type": "shell", "label": scmd[:80], "commandPreview": f"adb shell {scmd}"})
+        return {
+            "ok": True,
+            "file": filename,
+            "kind": "legacy-sh",
+            "model": "",
+            "createdAt": datetime.datetime.fromtimestamp(target.stat().st_mtime).strftime("%Y-%m-%d %H:%M:%S"),
+            "summary": filename,
+            "commandsCount": len(ops_out),
+            "ops": ops_out,
+        }
+    except Exception as exc:
+        return {"ok": False, "error": f"Failed to parse rollback file: {exc}", "status": 500}
+
+
+def _package_cmd_preview(act: str, pkg: str) -> str:
+    if act == "freeze":
+        return f"adb shell pm disable-user --user 0 {pkg}"
+    if act == "auto":
+        return f"adb shell pm disable-user --user 0 {pkg}  # fallback: appops + standby-bucket restricted"
+    if act == "limit":
+        return f"adb shell cmd appops set {pkg} RUN_ANY_IN_BACKGROUND ignore && am set-standby-bucket {pkg} restricted"
+    if act == "suspend":
+        return f"adb shell pm suspend --user 0 {pkg}"
+    if act == "mute":
+        return f"adb shell pm revoke --user 0 {pkg} android.permission.POST_NOTIFICATIONS"
+    if act == "uninstall":
+        return f"adb shell pm uninstall --user 0 {pkg}"
+    if act == "restore":
+        return f"adb shell pm enable {pkg} && cmd appops set {pkg} RUN_ANY_IN_BACKGROUND allow"
+    return ""
+
+
+def _build_pkg_batch_script(chunk: list[tuple[int, str, str]]) -> str:
+    """Compile a validated chunk of (idx, pkg, act) into a POSIX sh script emitting @@CYD markers."""
+    lines: list[str] = []
+    for idx, pkg, act in chunk:
+        if act == "freeze":
+            lines.append(
+                f'_o=$(pm disable-user --user 0 {pkg} 2>&1); _rc=$?; '
+                f'_o=$(printf "%s" "$_o" | tr "\\r\\n" "  "); '
+                f'case "$_o" in *"new state: default"*) printf "@@CYD|{idx}|PROTECTED|%s\\n" "$_o" ;; '
+                f'*) if [ $_rc -eq 0 ]; then printf "@@CYD|{idx}|FROZEN|%s\\n" "$_o"; '
+                f'else printf "@@CYD|{idx}|FAIL|%s\\n" "$_o"; fi ;; esac'
+            )
+        elif act == "auto":
+            lines.append(
+                f'_o=$(pm disable-user --user 0 {pkg} 2>&1); _rc=$?; '
+                f'_o=$(printf "%s" "$_o" | tr "\\r\\n" "  "); '
+                f'case "$_o" in *"new state: default"*) '
+                f'_o2=$( {{ cmd appops set {pkg} RUN_IN_BACKGROUND ignore && '
+                f'cmd appops set {pkg} RUN_ANY_IN_BACKGROUND ignore && '
+                f'(cmd appops set {pkg} WAKE_LOCK ignore 2>/dev/null || true) && '
+                f'(am set-standby-bucket {pkg} restricted 2>/dev/null || true) && '
+                f'am force-stop {pkg}; }} 2>&1 ); _rc2=$?; '
+                f'_o2=$(printf "%s" "$_o2" | tr "\\r\\n" "  "); '
+                f'if [ $_rc2 -eq 0 ]; then printf "@@CYD|{idx}|AUTO_LIMITED|%s\\n" "$_o2"; '
+                f'else printf "@@CYD|{idx}|FAIL|%s\\n" "$_o2"; fi ;; '
+                f'*) if [ $_rc -eq 0 ]; then printf "@@CYD|{idx}|FROZEN|%s\\n" "$_o"; '
+                f'else printf "@@CYD|{idx}|FAIL|%s\\n" "$_o"; fi ;; esac'
+            )
+        elif act == "limit":
+            lines.append(
+                f'_o=$( {{ cmd appops set {pkg} RUN_IN_BACKGROUND ignore && '
+                f'cmd appops set {pkg} RUN_ANY_IN_BACKGROUND ignore && '
+                f'(cmd appops set {pkg} WAKE_LOCK ignore 2>/dev/null || true) && '
+                f'(am set-standby-bucket {pkg} restricted 2>/dev/null || true) && '
+                f'am force-stop {pkg}; }} 2>&1 ); _rc=$?; '
+                f'_o=$(printf "%s" "$_o" | tr "\\r\\n" "  "); '
+                f'if [ $_rc -eq 0 ]; then printf "@@CYD|{idx}|LIMITED|%s\\n" "$_o"; '
+                f'else printf "@@CYD|{idx}|FAIL|%s\\n" "$_o"; fi'
+            )
+        elif act == "suspend":
+            lines.append(
+                f'_o=$(pm suspend --user 0 {pkg} 2>&1); _rc=$?; '
+                f'_o=$(printf "%s" "$_o" | tr "\\r\\n" "  "); '
+                f'if [ $_rc -eq 0 ]; then printf "@@CYD|{idx}|SUSPENDED|%s\\n" "$_o"; '
+                f'else printf "@@CYD|{idx}|FAIL|%s\\n" "$_o"; fi'
+            )
+        elif act == "mute":
+            lines.append(
+                f'_o=$( {{ pm revoke --user 0 {pkg} android.permission.POST_NOTIFICATIONS 2>/dev/null || true; '
+                f'pm set-permission-flags --user 0 {pkg} android.permission.POST_NOTIFICATIONS user-set user-fixed 2>/dev/null || true; }} 2>&1 ); _rc=$?; '
+                f'_o=$(printf "%s" "$_o" | tr "\\r\\n" "  "); '
+                f'if [ $_rc -eq 0 ]; then printf "@@CYD|{idx}|MUTED|%s\\n" "$_o"; '
+                f'else printf "@@CYD|{idx}|FAIL|%s\\n" "$_o"; fi'
+            )
+        elif act == "uninstall":
+            lines.append(
+                f'_o=$(pm uninstall --user 0 {pkg} 2>&1); _rc=$?; '
+                f'_o=$(printf "%s" "$_o" | tr "\\r\\n" "  "); '
+                f'case "$_o" in *"Success"*) printf "@@CYD|{idx}|UNINSTALLED|%s\\n" "$_o" ;; '
+                f'*"only root can delete system app"*) printf "@@CYD|{idx}|PROTECTED_SYS|%s\\n" "$_o" ;; '
+                f'*) printf "@@CYD|{idx}|FAIL|%s\\n" "$_o" ;; esac'
+            )
+        elif act == "restore":
+            lines.append(
+                f'(cmd package install-existing --user 0 {pkg} >/dev/null 2>&1 || true; '
+                f'pm unsuspend --user 0 {pkg} >/dev/null 2>&1 || true; '
+                f'pm enable {pkg} >/dev/null 2>&1 || true; '
+                f'cmd appops set {pkg} RUN_IN_BACKGROUND allow >/dev/null 2>&1 || true; '
+                f'cmd appops set {pkg} RUN_ANY_IN_BACKGROUND allow >/dev/null 2>&1 || true; '
+                f'cmd appops set {pkg} WAKE_LOCK allow >/dev/null 2>&1 || true; '
+                f'am set-standby-bucket {pkg} active >/dev/null 2>&1 || true; '
+                f'pm clear-permission-flags --user 0 {pkg} android.permission.POST_NOTIFICATIONS user-fixed >/dev/null 2>&1 || true); '
+                f'printf "@@CYD|{idx}|RESTORED|OK\\n"'
+            )
+    return "\n".join(lines)
+
+
+def build_plan_preview(
+    plan: dict[str, Any],
+    catalog: dict[str, Any],
+    device: dict[str, Any] | None,
+) -> dict[str, Any]:
+    """
+    Deterministic, zero-ADB-mutation dry-run diff preview for any execution plan.
+    Evaluates all 4 redline layers, installed/disabled state, setting deltas, and estimated RAM impact.
+    """
+    static_redline = {r["pkg"] for r in (catalog.get("redline") or [])} or load_static_redline()
+    has_cellular = bool(device.get("hasCellular", True)) if device else True
+    dynamic_guards = set((device or {}).get("dynamicGuards") or [])
+    installed_set = set((device or {}).get("installedPackages") or [])
+    disabled_set = set((device or {}).get("disabledPackages") or [])
+    protected_appops = (device or {}).get("protectedAppops") or {}
+    running_mb = (device or {}).get("runningMb") or {}
+    cur_settings = (device or {}).get("settings") or {}
+    is_oplus = bool((device or {}).get("isOplus", True))
+    physical_dpi = int((device or {}).get("physicalDpi") or 420)
+    current_dpi = int((device or {}).get("currentDpi") or physical_dpi)
+    peak_hz = float(((device or {}).get("display") or {}).get("refreshHz") or 120)
+    peak_hz_str = f"{max(90.0, peak_hz):.1f}"
+
+    pkg_meta_map: dict[str, dict[str, Any]] = {}
+    for mod in catalog.get("modules") or []:
+        for p in mod.get("packages") or []:
+            pkg_meta_map[p["pkg"]] = {**p, "moduleId": mod.get("id", ""), "moduleTitle": mod.get("title", "")}
+
+    tool_action = str(plan.get("toolAction") or "").strip()
+    if tool_action in {"restore-all", "reapply"}:
+        specs = PRESET_PROFILE_SPECS["aggressive" if tool_action == "restore-all" else "conservative"]
+        raw_pkg_ops = [
+            {"pkg": pkg, "action": "restore" if tool_action == "restore-all" else act, "module": fname[:2]}
+            for act, fname in specs
+            for pkg in _parse_profile_pkgs(fname)
+        ]
+    else:
+        raw_pkg_ops = list(plan.get("packageOps") or [])
+
+    package_diffs: list[dict[str, Any]] = []
+    blocked_redline: list[dict[str, str]] = []
+    commands_preview: list[str] = []
+    will_run = 0
+    skipped = 0
+    blocked_cnt = 0
+    est_ram_mb = 0
+
+    for entry in raw_pkg_ops:
+        pkg = str(entry.get("pkg", "")).strip()
+        act = str(entry.get("action", "skip")).strip()
+        mod_id = str(entry.get("module") or (pkg_meta_map.get(pkg) or {}).get("moduleId") or "")
+        if not pkg or act == "skip" or not STRICT_PKG_RE.match(pkg):
+            continue
+        meta = pkg_meta_map.get(pkg) or {}
+        live_ram = int(running_mb.get(pkg, 0))
+        note_ram = int(meta.get("estRamMb") or 0)
+        ram_hint = live_ram if live_ram > 0 else note_ram
+        cmd_str = _package_cmd_preview(act, pkg)
+
+        if act != "restore":
+            is_red, reason = is_package_redlined(pkg, static_redline, dynamic_guards, has_cellular)
+            if is_red:
+                blocked_cnt += 1
+                blocked_redline.append({"pkg": pkg, "reason": reason})
+                package_diffs.append({
+                    "pkg": pkg,
+                    "module": mod_id,
+                    "label": meta.get("label") or pkg,
+                    "labelEn": meta.get("labelEn") or pkg,
+                    "action": act,
+                    "effectiveAction": "blocked",
+                    "status": "blocked-redline",
+                    "reason": reason,
+                    "runningMb": live_ram,
+                    "estRamMb": 0,
+                    "commandPreview": "",
+                })
+                continue
+            if device and device.get("connected") and pkg not in installed_set:
+                skipped += 1
+                package_diffs.append({
+                    "pkg": pkg,
+                    "module": mod_id,
+                    "label": meta.get("label") or pkg,
+                    "labelEn": meta.get("labelEn") or pkg,
+                    "action": act,
+                    "effectiveAction": "skip",
+                    "status": "not-installed",
+                    "reason": "not installed on device",
+                    "runningMb": 0,
+                    "estRamMb": 0,
+                    "commandPreview": "",
+                })
+                continue
+            if act in {"freeze", "auto"} and pkg in disabled_set:
+                skipped += 1
+                package_diffs.append({
+                    "pkg": pkg,
+                    "module": mod_id,
+                    "label": meta.get("label") or pkg,
+                    "labelEn": meta.get("labelEn") or pkg,
+                    "action": act,
+                    "effectiveAction": "noop",
+                    "status": "already-applied",
+                    "reason": "already disabled",
+                    "runningMb": live_ram,
+                    "estRamMb": 0,
+                    "commandPreview": "",
+                })
+                continue
+            if act == "limit" and "ignore" in str(protected_appops.get(pkg, "")) and live_ram == 0:
+                skipped += 1
+                package_diffs.append({
+                    "pkg": pkg,
+                    "module": mod_id,
+                    "label": meta.get("label") or pkg,
+                    "labelEn": meta.get("labelEn") or pkg,
+                    "action": act,
+                    "effectiveAction": "noop",
+                    "status": "already-applied",
+                    "reason": "already limited",
+                    "runningMb": 0,
+                    "estRamMb": 0,
+                    "commandPreview": "",
+                })
+                continue
+
+        will_run += 1
+        if act != "restore":
+            est_ram_mb += ram_hint
+        commands_preview.append(cmd_str)
+        package_diffs.append({
+            "pkg": pkg,
+            "module": mod_id,
+            "label": meta.get("label") or pkg,
+            "labelEn": meta.get("labelEn") or pkg,
+            "action": act,
+            "effectiveAction": act,
+            "status": "will-apply",
+            "reason": "",
+            "runningMb": live_ram,
+            "estRamMb": ram_hint if act != "restore" else 0,
+            "commandPreview": cmd_str,
+        })
+
+    # Quick App Shield diffs
+    quickapp_diffs: list[dict[str, Any]] = []
+    qa_mode = str(plan.get("quickAppMode") or "").strip()
+    if tool_action in {"quickapp-off", "quickapp-off-all", "quickapp-on"}:
+        qa_mode = "all" if tool_action == "quickapp-off-all" else ("safe" if tool_action == "quickapp-off" else "on")
+    if qa_mode in {"safe", "all", "on"}:
+        for qa in (device or {}).get("quickApps") or []:
+            pkg = qa["pkg"]
+            if qa_mode == "on":
+                will_run += 1
+                cmd_str = f"adb shell pm unsuspend --user 0 {pkg} && pm enable {pkg}"
+                commands_preview.append(cmd_str)
+                quickapp_diffs.append({**qa, "action": "unsuspend", "status": "will-apply", "commandPreview": cmd_str})
+            else:
+                if qa_mode == "safe" and not qa.get("safeDefault", True):
+                    skipped += 1
+                    quickapp_diffs.append({**qa, "action": "keep", "status": "kept-safe-default", "commandPreview": ""})
+                elif qa.get("suspended") or qa.get("disabled"):
+                    skipped += 1
+                    quickapp_diffs.append({**qa, "action": "suspend", "status": "already-applied", "commandPreview": ""})
+                else:
+                    will_run += 1
+                    est_ram_mb += int(qa.get("runningMb") or 0)
+                    cmd_str = f"adb shell pm suspend --user 0 {pkg} && am force-stop {pkg}"
+                    commands_preview.append(cmd_str)
+                    quickapp_diffs.append({**qa, "action": "suspend", "status": "will-apply", "commandPreview": cmd_str})
+
+    # Settings / Tweaks + DNS diffs
+    setting_diffs: list[dict[str, Any]] = []
+    for tw_id in (plan.get("tweaks") or []):
+        if tw_id == "force-peak-hz":
+            pairs = [("system", "peak_refresh_rate", peak_hz_str, "120.0"), ("system", "min_refresh_rate", peak_hz_str, "0.0")]
+        else:
+            pairs = tweak_pairs_for(tw_id, is_oplus)
+        for ns, key, target, _ in pairs:
+            cur = cur_settings.get(f"{ns}.{key}", "")
+            changed = (cur != target)
+            cmd_str = f"adb shell settings put {ns} {key} {shlex.quote(target)}"
+            if changed:
+                will_run += 1
+                commands_preview.append(cmd_str)
+            else:
+                skipped += 1
+            setting_diffs.append({
+                "ns": ns,
+                "key": key,
+                "current": cur or "(unset)",
+                "target": target,
+                "tweakId": tw_id,
+                "changed": changed,
+                "commandPreview": cmd_str,
+            })
+        if tw_id == "phantom":
+            will_run += 1
+            cmd_str = "adb shell device_config put activity_manager max_phantom_processes 2147483647"
+            commands_preview.append(cmd_str)
+            setting_diffs.append({
+                "ns": "device_config",
+                "key": "activity_manager.max_phantom_processes",
+                "current": "default (32)",
+                "target": "2147483647",
+                "tweakId": "phantom",
+                "changed": True,
+                "commandPreview": cmd_str,
+            })
+
+    dns_val = str(plan.get("dns") or "").strip()
+    if dns_val:
+        dns_pairs = (
+            [("global", "private_dns_mode", "opportunistic")]
+            if dns_val == "auto"
+            else ([("global", "private_dns_mode", "off")] if dns_val == "off" else [("global", "private_dns_mode", "hostname"), ("global", "private_dns_specifier", dns_val)])
         )
-        rc, out = run_adb(["shell", cmd], serial=serial)
-        return rc == 0, f"allow-bg {p}"
-    if t == "unmute":
-        p = op["pkg"]
-        cmd = (
-            f"pm clear-permission-flags --user 0 {p} android.permission.POST_NOTIFICATIONS user-fixed 2>/dev/null || true; "
-            f"pm grant --user 0 {p} android.permission.POST_NOTIFICATIONS 2>/dev/null || true"
-        )
-        rc, out = run_adb(["shell", cmd], serial=serial)
-        return rc == 0, f"unmute {p}"
-    if t == "setting-put":
-        rc, out = run_adb(["shell", "settings", "put", op["ns"], op["key"], str(op["val"])], serial=serial)
-        return rc == 0, f"settings {op['ns']}.{op['key']} -> {op['val']}"
-    if t == "setting-del":
-        rc, out = run_adb(["shell", "settings", "delete", op["ns"], op["key"]], serial=serial)
-        return rc == 0, f"delete {op['ns']}.{op['key']}"
-    if t == "device-config-del":
-        rc, out = run_adb(["shell", "device_config", "delete", op["ns"], op["key"]], serial=serial)
-        return rc == 0, f"device_config delete {op['ns']}.{op['key']}"
-    if t == "dpi-reset":
-        rc, out = run_adb(["shell", "wm", "density", "reset"], serial=serial)
-        return rc == 0, "wm density reset"
-    if t == "dpi-set":
-        rc, out = run_adb(["shell", "wm", "density", str(int(op["dpi"]))], serial=serial)
-        return rc == 0, f"wm density {op['dpi']}"
-    if t == "disable-user":
-        rc, out = run_adb(["shell", "pm", "disable-user", "--user", "0", op["pkg"]], serial=serial)
-        return rc == 0, f"disable {op['pkg']}: {out}"
-    return False, f"unsupported undo op: {t}"
+        for ns, key, target in dns_pairs:
+            cur = cur_settings.get(f"{ns}.{key}", "")
+            changed = (cur != target)
+            cmd_str = f"adb shell settings put {ns} {key} {shlex.quote(target)}"
+            if changed:
+                will_run += 1
+                commands_preview.append(cmd_str)
+            else:
+                skipped += 1
+            setting_diffs.append({
+                "ns": ns,
+                "key": key,
+                "current": cur or "(unset)",
+                "target": target,
+                "tweakId": "dns",
+                "changed": changed,
+                "commandPreview": cmd_str,
+            })
+
+    # Misc diffs (DPI, GMS, maintain, cleanApks, installApps, wireless)
+    misc_diffs: dict[str, Any] = {}
+    dpi_val = str(plan.get("dpi") or "").strip()
+    if dpi_val:
+        if dpi_val in {"default", "reset"}:
+            target_dpi = physical_dpi
+            cmd_str = "adb shell wm density reset"
+        elif dpi_val == "compact":
+            target_dpi = round((physical_dpi * 0.905) / 10) * 10
+            cmd_str = f"adb shell wm density {target_dpi}"
+        elif dpi_val == "large":
+            target_dpi = round((physical_dpi * 1.095) / 10) * 10
+            cmd_str = f"adb shell wm density {target_dpi}"
+        elif dpi_val.isdigit() and 240 <= int(dpi_val) <= 640:
+            target_dpi = int(dpi_val)
+            cmd_str = f"adb shell wm density {target_dpi}"
+        else:
+            target_dpi = physical_dpi
+            cmd_str = "adb shell wm density reset"
+        will_run += 1
+        commands_preview.append(cmd_str)
+        misc_diffs["dpi"] = {"current": current_dpi, "target": target_dpi, "physical": physical_dpi, "commandPreview": cmd_str}
+
+    gms_val = str(plan.get("gms") or "").strip()
+    if gms_val in {"on", "off"}:
+        will_run += 1
+        cmd_str = "adb shell pm enable com.google.android.gms" if gms_val == "on" else "adb shell pm disable-user --user 0 com.google.android.gms"
+        commands_preview.append(cmd_str)
+        misc_diffs["gms"] = {"target": gms_val, "commandPreview": cmd_str}
+
+    if plan.get("maintain"):
+        will_run += 1
+        cmds = ["adb shell pm art cleanup", "adb shell sm fstrim", "adb shell pm trim-caches 4096G"]
+        if plan.get("maintainDexopt"):
+            cmds.append("adb shell cmd package bg-dexopt-job")
+        commands_preview.extend(cmds)
+        misc_diffs["maintain"] = {"dexopt": bool(plan.get("maintainDexopt")), "commands": cmds}
+
+    if plan.get("cleanApks"):
+        will_run += 1
+        cmd_str = "adb shell find /sdcard/Download -maxdepth 2 -type f -name '*.apk' -delete"
+        commands_preview.append(cmd_str)
+        misc_diffs["cleanApks"] = {"count": int(((device or {}).get("downloadApks") or {}).get("count") or 0), "commandPreview": cmd_str}
+
+    install_ids = list(plan.get("installApps") or [])
+    if install_ids:
+        apps_map = {a["id"]: a for a in (catalog.get("recommendedApps") or [])}
+        inst_list = []
+        for aid in install_ids:
+            app = apps_map.get(aid)
+            if not app:
+                continue
+            already = app["pkg"] in installed_set
+            if already:
+                skipped += 1
+            else:
+                will_run += 1
+                commands_preview.append(f"adb install -r <{app['id']}.apk>")
+            inst_list.append({"id": aid, "pkg": app["pkg"], "name": app["name"], "status": "already-applied" if already else "will-apply"})
+        misc_diffs["installApps"] = inst_list
+
+    if tool_action == "wireless":
+        will_run += 1
+        commands_preview.append("adb tcpip 5555")
+        misc_diffs["wireless"] = {"wifiIp": (device or {}).get("wifiIp", ""), "commandPreview": "adb tcpip 5555"}
+
+    return {
+        "ok": True,
+        "summary": {
+            "willRunCount": will_run,
+            "skippedCount": skipped,
+            "blockedCount": blocked_cnt,
+            "totalSteps": will_run,
+            "estRamMb": est_ram_mb,
+        },
+        "packageDiffs": package_diffs,
+        "quickAppDiffs": quickapp_diffs,
+        "settingDiffs": setting_diffs,
+        "miscDiffs": misc_diffs,
+        "blockedRedline": blocked_redline,
+        "commandsPreview": commands_preview[:120],
+    }
 
 
 def _resolve_recommended_download(app: dict[str, Any]) -> tuple[str, str]:
@@ -1334,15 +1965,55 @@ def execute_plan_native(
     serial: str | None,
     emit: Callable[[str, int], None],
     dry_run: bool = False,
+    cancel_event: threading.Event | None = None,
+    preloaded_device: dict[str, Any] | None = None,
+    event_cb: Callable[[dict[str, Any]], None] | None = None,
 ) -> dict[str, Any]:
     """
-    Pure-Python cross-platform execution engine for approved plans.
-    Runs natively on Windows, macOS, and Linux, producing ONE atomic rollback file.
+    Pure-Python cross-platform batched streaming execution engine for approved plans.
+    Runs natively on Windows, macOS, and Linux, producing ONE accurate atomic rollback file.
     """
-    device = collect_live_device_state(serial=serial)
+    started = time.monotonic()
+
+    def _emit(
+        line: str,
+        pct: int,
+        phase: str = "exec",
+        step: int | None = None,
+        total_steps: int | None = None,
+        pkg: str = "",
+        status: str = "info",
+        level: str = "info",
+    ) -> None:
+        emit(line, pct)
+        if event_cb is not None:
+            ev: dict[str, Any] = {
+                "type": "log",
+                "line": line,
+                "pct": pct,
+                "phase": phase,
+                "status": status,
+                "level": level,
+                "elapsedMs": int((time.monotonic() - started) * 1000),
+            }
+            if step is not None:
+                ev["step"] = step
+                ev["stepIndex"] = step
+            if total_steps is not None:
+                ev["totalSteps"] = total_steps
+                ev["stepTotal"] = total_steps
+            if pkg:
+                ev["pkg"] = pkg
+                ev["target"] = pkg
+            event_cb(ev)
+
+    def _is_cancelled() -> bool:
+        return cancel_event is not None and cancel_event.is_set()
+
+    device = preloaded_device if (preloaded_device and preloaded_device.get("connected")) else collect_live_device_state(serial=serial)
     if not device.get("connected"):
-        emit("[ERROR] No authorized ADB device connected.", 100)
-        return {"ok": False, "rollbackFiles": []}
+        _emit("[ERROR] No authorized ADB device connected.", 100, phase="init", status="fail", level="error")
+        return {"ok": False, "cancelled": False, "rollbackFiles": []}
 
     target_serial = device["activeSerial"]
     model = device.get("props", {}).get("model", "device")
@@ -1352,69 +2023,118 @@ def execute_plan_native(
     installed_set = set(device.get("installedPackages") or [])
     disabled_set = set(device.get("disabledPackages") or [])
     running_mb = device.get("runningMb") or {}
-    cur_settings = device.get("settings") or {}
+    cur_settings = dict(device.get("settings") or {})
     physical_dpi = int(device.get("physicalDpi") or 420)
     current_dpi = int(device.get("currentDpi") or physical_dpi)
 
     undo_ops: list[dict[str, Any]] = []
     ok_all = True
+    cancelled = False
 
     def record_undo(op: dict[str, Any]) -> None:
         undo_ops.append(op)
 
-    emit(f"Target: {device.get('props', {}).get('brand', '')} {model} ({device.get('formFactor')}) | Serial: {target_serial}", 10)
+    def _persist_rollback(kind_label: str) -> list[str]:
+        if dry_run or not undo_ops:
+            return []
+        kind_clean = re.sub(r"[^a-zA-Z0-9_-]", "", kind_label) or "session"
+        summary = f"{kind_clean} ({len(undo_ops)} undo ops)"
+        rb_json, rb_sh = _write_atomic_rollback(kind_clean, model, undo_ops, summary)
+        _emit(f"Atomic rollback saved: {rb_json} (Unix mirror: {rb_sh})", 95, phase="rollback-save", status="ok", level="success")
+        return [rb_json]
+
+    _emit(
+        f"Target: {device.get('props', {}).get('brand', '')} {model} ({device.get('formFactor')}) | Serial: {target_serial}",
+        10,
+        phase="init",
+    )
     if not dry_run:
-        emit("Creating pre-execution baseline snapshot...", 14)
+        _emit("Creating pre-execution baseline snapshot...", 14, phase="snapshot")
         snap = create_snapshot(serial=target_serial)
         if snap.get("ok"):
-            emit(f"Snapshot saved: {snap['prefix']}", 18)
+            _emit(f"Snapshot saved: {snap['prefix']}", 18, phase="snapshot", status="ok", level="success")
 
     # 1. Handle standalone tool actions
     tool_action = plan.get("toolAction") or ""
     if tool_action == "wireless":
         ip = device.get("wifiIp", "")
-        emit(f"=== [wireless] Device Wi-Fi IP: {ip or 'not connected'} ===", 40)
+        _emit(f"=== [wireless] Device Wi-Fi IP: {ip or 'not connected'} ===", 40, phase="wireless")
         if not dry_run:
             rc, out = run_adb(["tcpip", "5555"], serial=target_serial)
             ok_all = rc == 0
-            emit(f"adb tcpip 5555 -> {out or 'OK'}", 85)
+            _emit(f"adb tcpip 5555 -> {out or 'OK'}", 85, phase="wireless", status="ok" if ok_all else "fail")
             if ip:
-                emit(f"Ready! Run: adb connect {ip}:5555", 92)
-        return {"ok": ok_all, "rollbackFiles": []}
+                _emit(f"Ready! Run: adb connect {ip}:5555", 92, phase="wireless", status="ok")
+        return {"ok": ok_all, "cancelled": False, "rollbackFiles": []}
 
     if tool_action in {"quickapp-off", "quickapp-off-all", "quickapp-on"}:
         qa_list = device.get("quickApps") or []
         if not qa_list:
-            emit("No Quick App components detected on this device.", 90)
-            return {"ok": True, "rollbackFiles": []}
-        emit(f"=== [{tool_action}] Quick App Shield ({len(qa_list)} detected) ===", 25)
+            _emit("No Quick App components detected on this device.", 90, phase="quickapp", status="skip")
+            return {"ok": True, "cancelled": False, "rollbackFiles": []}
+        _emit(f"=== [{tool_action}] Quick App Shield ({len(qa_list)} detected) ===", 25, phase="quickapp")
+        batch_lines: list[str] = []
+        batch_meta: dict[int, dict[str, Any]] = {}
+        qa_total = len(qa_list)
+        qa_done = 0
         for idx, qa in enumerate(qa_list, 1):
             pkg = qa["pkg"]
-            pct = min(90, 25 + int((idx / len(qa_list)) * 62))
+            if not STRICT_PKG_RE.match(pkg):
+                continue
+            if tool_action == "quickapp-off" and not qa.get("safeDefault", True):
+                qa_done += 1
+                pct = min(90, 25 + int((qa_done / qa_total) * 62))
+                _emit(f"  [KEPT FOR FEED PARCELS] {pkg} ({qa['name']})", pct, phase="quickapp", step=qa_done, total_steps=qa_total, pkg=pkg, status="skip")
+                continue
+            if dry_run:
+                qa_done += 1
+                pct = min(90, 25 + int((qa_done / qa_total) * 62))
+                verb = "unsuspend" if tool_action == "quickapp-on" else "suspend + force-stop"
+                _emit(f"  [DRY-RUN] {verb} {pkg}", pct, phase="quickapp", step=qa_done, total_steps=qa_total, pkg=pkg, status="skip")
+                continue
+            batch_meta[idx] = qa
             if tool_action == "quickapp-on":
-                if dry_run:
-                    emit(f"  [DRY-RUN] unsuspend {pkg}", pct)
-                else:
-                    rc, out = run_adb(["shell", f"pm unsuspend --user 0 {pkg} 2>/dev/null || true; pm enable {pkg} 2>/dev/null || true"], serial=target_serial)
-                    emit(f"  [{'OK - RESTORED' if rc == 0 else 'WARN'}] {pkg} ({qa['name']})", pct)
+                batch_lines.append(
+                    f'_o=$( {{ pm unsuspend --user 0 {pkg} 2>/dev/null || true; pm enable {pkg} 2>/dev/null || true; }} 2>&1 ); _rc=$?; '
+                    f'_o=$(printf "%s" "$_o" | tr "\\r\\n" "  "); '
+                    f'if [ $_rc -eq 0 ]; then printf "@@CYD|{idx}|RESTORED|%s\\n" "$_o"; else printf "@@CYD|{idx}|WARN|%s\\n" "$_o"; fi'
+                )
             else:
-                if tool_action == "quickapp-off" and not qa.get("safeDefault", True):
-                    emit(f"  [KEPT FOR FEED PARCELS] {pkg} ({qa['name']})", pct)
-                    continue
-                if dry_run:
-                    emit(f"  [DRY-RUN] suspend + force-stop {pkg}", pct)
-                else:
+                batch_lines.append(
+                    f'_o=$( {{ pm suspend --user 0 {pkg} && am force-stop {pkg}; }} 2>&1 ); _rc=$?; '
+                    f'_o=$(printf "%s" "$_o" | tr "\\r\\n" "  "); '
+                    f'if [ $_rc -eq 0 ]; then printf "@@CYD|{idx}|SUSPENDED|%s\\n" "$_o"; else printf "@@CYD|{idx}|WARN|%s\\n" "$_o"; fi'
+                )
+        if batch_lines and not dry_run:
+            def _on_qa_line(line: str) -> None:
+                nonlocal qa_done, ok_all
+                if not line.startswith("@@CYD|"):
+                    return
+                parts = line.split("|", 3)
+                if len(parts) < 4 or not parts[1].isdigit():
+                    return
+                qidx, st, detail = int(parts[1]), parts[2], parts[3]
+                qa = batch_meta.get(qidx)
+                if not qa:
+                    return
+                pkg = qa["pkg"]
+                qa_done += 1
+                pct = min(90, 25 + int((qa_done / qa_total) * 62))
+                if st == "SUSPENDED":
                     record_undo({"type": "unsuspend", "pkg": pkg})
-                    rc, out = run_adb(["shell", f"pm suspend --user 0 {pkg} && am force-stop {pkg}"], serial=target_serial)
-                    if rc != 0:
-                        ok_all = False
-                    emit(f"  [{'OK - SUSPENDED' if rc == 0 else 'WARN'}] {pkg} ({qa['name']}): {out[:100]}", pct)
-        rollback_files: list[str] = []
-        if not dry_run and undo_ops:
-            rb_json, rb_sh = _write_atomic_rollback(tool_action, model, undo_ops, f"{tool_action} ({len(undo_ops)} quickapp undo ops)")
-            rollback_files.append(rb_json)
-            emit(f"Atomic rollback saved: {rb_json} (Unix mirror: {rb_sh})", 95)
-        return {"ok": ok_all, "rollbackFiles": rollback_files}
+                    _emit(f"  [OK - SUSPENDED] {pkg} ({qa['name']})", pct, phase="quickapp", step=qa_done, total_steps=qa_total, pkg=pkg, status="ok", level="success")
+                elif st == "RESTORED":
+                    _emit(f"  [OK - RESTORED] {pkg} ({qa['name']})", pct, phase="quickapp", step=qa_done, total_steps=qa_total, pkg=pkg, status="ok", level="success")
+                else:
+                    ok_all = False
+                    _emit(f"  [WARN] {pkg} ({qa['name']}): {detail[:100]}", pct, phase="quickapp", step=qa_done, total_steps=qa_total, pkg=pkg, status="warn", level="warn")
+
+            _rc, _lines, was_cancelled = run_adb_shell_stream("\n".join(batch_lines), serial=target_serial, timeout=60, on_line=_on_qa_line, cancel_event=cancel_event)
+            if was_cancelled:
+                cancelled = True
+                ok_all = False
+        rollback_files = _persist_rollback(tool_action)
+        return {"ok": ok_all and not cancelled, "cancelled": cancelled, "rollbackFiles": rollback_files}
 
     if tool_action in {"restore-all", "reapply"}:
         specs = PRESET_PROFILE_SPECS["aggressive" if tool_action == "restore-all" else "conservative"]
@@ -1427,7 +2147,6 @@ def execute_plan_native(
         pkg_ops = list(plan.get("packageOps") or [])
         only_revived = False
 
-    # Count total work units for smooth progress bar
     tweaks = list(plan.get("tweaks") or [])
     install_ids = list(plan.get("installApps") or [])
     qa_mode = str(plan.get("quickAppMode") or "").strip()
@@ -1455,167 +2174,282 @@ def execute_plan_native(
     def step_pct() -> int:
         return min(92, 18 + int((done_units / total_units) * 72))
 
-    def apply_limit(pkg: str) -> tuple[bool, str]:
-        record_undo({"type": "allow-bg", "pkg": pkg})
-        cmd = (
-            f"cmd appops set {pkg} RUN_IN_BACKGROUND ignore && "
-            f"cmd appops set {pkg} RUN_ANY_IN_BACKGROUND ignore && "
-            f"(cmd appops set {pkg} WAKE_LOCK ignore 2>/dev/null || true) && "
-            f"(am set-standby-bucket {pkg} restricted 2>/dev/null || true) && "
-            f"am force-stop {pkg}"
-        )
-        rc, out = run_adb(["shell", cmd], serial=target_serial)
-        return rc == 0, out
-
-    # 2. Package operations
+    # 2. Package operations (pre-filtered against 4-layer redlines, then batched in streaming chunks)
+    runnable_pkg_ops: list[tuple[int, str, str]] = []
     for entry in pkg_ops:
-        done_units += 1
         pkg = str(entry.get("pkg", "")).strip()
         act = str(entry.get("action", "skip")).strip()
         if not pkg or act == "skip" or not STRICT_PKG_RE.match(pkg):
+            done_units += 1
             continue
 
         if act != "restore":
             blocked, reason = is_package_redlined(pkg, static_redline, dynamic_guards, has_cellular)
             if blocked:
-                emit(f"  [BLOCKED - REDLINE] {pkg} ({reason})", step_pct())
+                done_units += 1
+                _emit(f"  [BLOCKED - REDLINE] {pkg} ({reason})", step_pct(), phase="packages", step=done_units, total_steps=total_units, pkg=pkg, status="blocked", level="warn")
                 continue
             if pkg not in installed_set:
-                emit(f"  [SKIP - NOT INSTALLED] {pkg}", step_pct())
+                done_units += 1
+                _emit(f"  [SKIP - NOT INSTALLED] {pkg}", step_pct(), phase="packages", step=done_units, total_steps=total_units, pkg=pkg, status="skip")
                 continue
-
-        if only_revived:
             if act in {"freeze", "auto"} and pkg in disabled_set:
-                emit(f"  [OK - ALREADY FROZEN] {pkg}", step_pct())
+                done_units += 1
+                _emit(f"  [OK - ALREADY FROZEN] {pkg}", step_pct(), phase="packages", step=done_units, total_steps=total_units, pkg=pkg, status="skip")
                 continue
             if act == "limit" and running_mb.get(pkg, 0) == 0:
                 op_st = (device.get("protectedAppops") or {}).get(pkg, "")
                 if "ignore" in op_st:
-                    emit(f"  [OK - ALREADY LIMITED] {pkg}", step_pct())
+                    done_units += 1
+                    _emit(f"  [OK - ALREADY LIMITED] {pkg}", step_pct(), phase="packages", step=done_units, total_steps=total_units, pkg=pkg, status="skip")
                     continue
 
         if dry_run:
-            emit(f"  [DRY-RUN] {act} {pkg}", step_pct())
+            done_units += 1
+            _emit(f"  [DRY-RUN] {act} {pkg}", step_pct(), phase="packages", step=done_units, total_steps=total_units, pkg=pkg, status="skip")
             continue
 
-        if act in {"auto", "freeze"}:
-            record_undo({"type": "enable", "pkg": pkg})
-            rc, out = run_adb(["shell", "pm", "disable-user", "--user", "0", pkg], serial=target_serial)
-            if rc == 0 and "new state: default" in out:
-                if act == "auto":
-                    ok2, out2 = apply_limit(pkg)
-                    emit(f"  [AUTO-LIMIT] {pkg} ({'OK' if ok2 else out2})", step_pct())
-                    if not ok2:
-                        ok_all = False
+        runnable_pkg_ops.append((len(runnable_pkg_ops), pkg, act))
+
+    if runnable_pkg_ops and not dry_run:
+        _emit(f"=== [packages] Executing {len(runnable_pkg_ops)} package ops in fast batches ===", step_pct(), phase="packages")
+        idx_map = {idx: (pkg, act) for idx, pkg, act in runnable_pkg_ops}
+        for start in range(0, len(runnable_pkg_ops), BATCH_CHUNK_SIZE):
+            if _is_cancelled():
+                cancelled = True
+                break
+            chunk = runnable_pkg_ops[start : start + BATCH_CHUNK_SIZE]
+            script = _build_pkg_batch_script(chunk)
+            seen_chunk: set[int] = set()
+
+            def _on_pkg_line(line: str) -> None:
+                nonlocal done_units, ok_all
+                if not line.startswith("@@CYD|"):
+                    return
+                parts = line.split("|", 3)
+                if len(parts) < 4 or not parts[1].isdigit():
+                    return
+                cidx, st, detail = int(parts[1]), parts[2], parts[3]
+                if cidx not in idx_map or cidx in seen_chunk:
+                    return
+                seen_chunk.add(cidx)
+                pkg, _act = idx_map[cidx]
+                done_units += 1
+                pct = step_pct()
+                if st == "FROZEN":
+                    record_undo({"type": "enable", "pkg": pkg})
+                    _emit(f"  [OK - FROZEN] {pkg}", pct, phase="packages", step=done_units, total_steps=total_units, pkg=pkg, status="ok", level="success")
+                elif st == "AUTO_LIMITED":
+                    record_undo({"type": "allow-bg", "pkg": pkg})
+                    _emit(f"  [AUTO-LIMIT] {pkg} (OK)", pct, phase="packages", step=done_units, total_steps=total_units, pkg=pkg, status="ok", level="success")
+                elif st == "LIMITED":
+                    record_undo({"type": "allow-bg", "pkg": pkg})
+                    _emit(f"  [OK - LIMITED] {pkg}", pct, phase="packages", step=done_units, total_steps=total_units, pkg=pkg, status="ok", level="success")
+                elif st == "SUSPENDED":
+                    record_undo({"type": "unsuspend", "pkg": pkg})
+                    _emit(f"  [OK - SUSPENDED] {pkg}", pct, phase="packages", step=done_units, total_steps=total_units, pkg=pkg, status="ok", level="success")
+                elif st == "MUTED":
+                    record_undo({"type": "unmute", "pkg": pkg})
+                    _emit(f"  [OK - MUTED] {pkg}", pct, phase="packages", step=done_units, total_steps=total_units, pkg=pkg, status="ok", level="success")
+                elif st == "UNINSTALLED":
+                    record_undo({"type": "install-existing", "pkg": pkg})
+                    _emit(f"  [OK - UNINSTALLED] {pkg}", pct, phase="packages", step=done_units, total_steps=total_units, pkg=pkg, status="ok", level="success")
+                elif st == "RESTORED":
+                    _emit(f"  [OK - RESTORED] {pkg}", pct, phase="packages", step=done_units, total_steps=total_units, pkg=pkg, status="ok", level="success")
+                elif st == "PROTECTED":
+                    _emit(f"  [PROTECTED] {pkg} -> use 'auto' or 'limit'", pct, phase="packages", step=done_units, total_steps=total_units, pkg=pkg, status="warn", level="warn")
+                elif st == "PROTECTED_SYS":
+                    _emit(f"  [PROTECTED] {pkg} (system partition)", pct, phase="packages", step=done_units, total_steps=total_units, pkg=pkg, status="warn", level="warn")
                 else:
-                    emit(f"  [PROTECTED] {pkg} -> use 'auto' or 'limit'", step_pct())
-            elif rc == 0:
-                emit(f"  [OK - FROZEN] {pkg}", step_pct())
-            else:
-                ok_all = False
-                emit(f"  [FAIL] {pkg}: {out}", step_pct())
-        elif act == "limit":
-            ok2, out2 = apply_limit(pkg)
-            emit(f"  [{'OK - LIMITED' if ok2 else 'FAIL'}] {pkg} {'' if ok2 else out2}", step_pct())
-            if not ok2:
-                ok_all = False
-        elif act == "suspend":
-            record_undo({"type": "unsuspend", "pkg": pkg})
-            rc, out = run_adb(["shell", "pm", "suspend", "--user", "0", pkg], serial=target_serial)
-            emit(f"  [{'OK - SUSPENDED' if rc == 0 else 'FAIL'}] {pkg}", step_pct())
-            if rc != 0:
-                ok_all = False
-        elif act == "mute":
-            record_undo({"type": "unmute", "pkg": pkg})
-            cmd = (
-                f"pm revoke --user 0 {pkg} android.permission.POST_NOTIFICATIONS 2>/dev/null || true; "
-                f"pm set-permission-flags --user 0 {pkg} android.permission.POST_NOTIFICATIONS user-set user-fixed 2>/dev/null || true"
-            )
-            rc, _ = run_adb(["shell", cmd], serial=target_serial)
-            emit(f"  [{'OK - MUTED' if rc == 0 else 'FAIL'}] {pkg}", step_pct())
-        elif act == "uninstall":
-            record_undo({"type": "install-existing", "pkg": pkg})
-            rc, out = run_adb(["shell", "pm", "uninstall", "--user", "0", pkg], serial=target_serial)
-            if "Success" in out:
-                emit(f"  [OK - UNINSTALLED] {pkg}", step_pct())
-            elif "only root can delete system app" in out:
-                emit(f"  [PROTECTED] {pkg} (system partition)", step_pct())
-            else:
-                ok_all = False
-                emit(f"  [FAIL] {pkg}: {out}", step_pct())
-        elif act == "restore":
-            cmd = (
-                f"cmd package install-existing --user 0 {pkg} >/dev/null 2>&1 || true; "
-                f"pm unsuspend --user 0 {pkg} >/dev/null 2>&1 || true; "
-                f"pm enable {pkg} >/dev/null 2>&1 || true; "
-                f"cmd appops set {pkg} RUN_IN_BACKGROUND allow >/dev/null 2>&1 || true; "
-                f"cmd appops set {pkg} RUN_ANY_IN_BACKGROUND allow >/dev/null 2>&1 || true; "
-                f"cmd appops set {pkg} WAKE_LOCK allow >/dev/null 2>&1 || true; "
-                f"am set-standby-bucket {pkg} active >/dev/null 2>&1 || true; "
-                f"pm clear-permission-flags --user 0 {pkg} android.permission.POST_NOTIFICATIONS user-fixed >/dev/null 2>&1 || true"
-            )
-            rc, _ = run_adb(["shell", cmd], serial=target_serial)
-            emit(f"  [{'OK - RESTORED' if rc == 0 else 'FAIL'}] {pkg}", step_pct())
+                    ok_all = False
+                    _emit(f"  [FAIL] {pkg}: {detail[:120]}", pct, phase="packages", step=done_units, total_steps=total_units, pkg=pkg, status="fail", level="error")
 
-    # 2b. Optional unified Quick App Shield suspension
-    for qa in qa_targets:
-        done_units += 1
-        pkg = qa["pkg"]
-        if dry_run:
-            emit(f"  [DRY-RUN] suspend Quick App {pkg}", step_pct())
-            continue
-        record_undo({"type": "unsuspend", "pkg": pkg})
-        rc, out = run_adb(["shell", f"pm suspend --user 0 {pkg} && am force-stop {pkg}"], serial=target_serial)
-        if rc != 0:
-            ok_all = False
-        emit(f"  [{'OK - QA SUSPENDED' if rc == 0 else 'WARN'}] {pkg} ({qa.get('name', '')})", step_pct())
+            rc_b, _lines_b, was_cancelled = run_adb_shell_stream(
+                script, serial=target_serial, timeout=90, on_line=_on_pkg_line, cancel_event=cancel_event
+            )
+            if was_cancelled:
+                cancelled = True
+                break
+            if rc_b != 0 and len(seen_chunk) < len(chunk):
+                ok_all = False
+                for cidx, pkg, _act in chunk:
+                    if cidx not in seen_chunk:
+                        done_units += 1
+                        _emit(f"  [FAIL] {pkg}: batch interrupted (rc={rc_b})", step_pct(), phase="packages", step=done_units, total_steps=total_units, pkg=pkg, status="fail", level="error")
 
-    # 3. System Experience Tweaks
-    def put_setting(ns: str, key: str, val: str) -> None:
-        cur = cur_settings.get(f"{ns}.{key}", "")
-        if not cur:
-            _, cur = run_adb(["shell", "settings", "get", ns, key], serial=target_serial)
+    # 2b. Optional unified Quick App Shield suspension (batched)
+    if qa_targets and not cancelled:
         if dry_run:
-            emit(f"  [DRY-RUN] settings {ns}.{key}: {cur} -> {val}", step_pct())
-            return
-        if not cur or cur == "null":
-            record_undo({"type": "setting-del", "ns": ns, "key": key})
+            for qa in qa_targets:
+                done_units += 1
+                _emit(f"  [DRY-RUN] suspend Quick App {qa['pkg']}", step_pct(), phase="quickapp", step=done_units, total_steps=total_units, pkg=qa["pkg"], status="skip")
         else:
-            record_undo({"type": "setting-put", "ns": ns, "key": key, "val": cur})
-        rc, out = run_adb(["shell", "settings", "put", ns, key, val], serial=target_serial)
-        emit(f"  [{'OK' if rc == 0 else 'FAIL'}] {ns}.{key}: {cur} -> {val}", step_pct())
+            qa_batch_lines: list[str] = []
+            qa_map: dict[int, dict[str, Any]] = {}
+            for qidx, qa in enumerate(qa_targets):
+                pkg = qa["pkg"]
+                if not STRICT_PKG_RE.match(pkg):
+                    continue
+                qa_map[qidx] = qa
+                qa_batch_lines.append(
+                    f'_o=$( {{ pm suspend --user 0 {pkg} && am force-stop {pkg}; }} 2>&1 ); _rc=$?; '
+                    f'_o=$(printf "%s" "$_o" | tr "\\r\\n" "  "); '
+                    f'if [ $_rc -eq 0 ]; then printf "@@CYD|{qidx}|OK|%s\\n" "$_o"; else printf "@@CYD|{qidx}|WARN|%s\\n" "$_o"; fi'
+                )
+            if qa_batch_lines:
+                def _on_qa2_line(line: str) -> None:
+                    nonlocal done_units, ok_all
+                    if not line.startswith("@@CYD|"):
+                        return
+                    parts = line.split("|", 3)
+                    if len(parts) < 4 or not parts[1].isdigit():
+                        return
+                    qidx, st, _detail = int(parts[1]), parts[2], parts[3]
+                    qa = qa_map.get(qidx)
+                    if not qa:
+                        return
+                    done_units += 1
+                    pkg = qa["pkg"]
+                    if st == "OK":
+                        record_undo({"type": "unsuspend", "pkg": pkg})
+                        _emit(f"  [OK - QA SUSPENDED] {pkg} ({qa.get('name', '')})", step_pct(), phase="quickapp", step=done_units, total_steps=total_units, pkg=pkg, status="ok", level="success")
+                    else:
+                        ok_all = False
+                        _emit(f"  [WARN] {pkg} ({qa.get('name', '')})", step_pct(), phase="quickapp", step=done_units, total_steps=total_units, pkg=pkg, status="warn", level="warn")
 
+                _rc, _l, was_cancelled = run_adb_shell_stream("\n".join(qa_batch_lines), serial=target_serial, timeout=45, on_line=_on_qa2_line, cancel_event=cancel_event)
+                if was_cancelled:
+                    cancelled = True
+
+    # 3. System Experience Tweaks + Private DNS (batched settings get + single batched streaming put)
     is_oplus = bool(device.get("isOplus", True))
     peak_hz = float((device.get("display") or {}).get("refreshHz") or 120)
     peak_hz_str = f"{max(90.0, peak_hz):.1f}"
+
+    pending_settings: list[tuple[str, str, str, str]] = []  # (label_group, ns, key, target)
+    need_phantom_dc = False
     for tw_id in tweaks:
-        done_units += 1
         if tw_id == "force-peak-hz":
-            emit(f"=== [tweak] force-peak-hz ({peak_hz_str} Hz) ===", step_pct())
-            put_setting("system", "peak_refresh_rate", peak_hz_str)
-            put_setting("system", "min_refresh_rate", peak_hz_str)
+            pending_settings.append((f"force-peak-hz ({peak_hz_str} Hz)", "system", "peak_refresh_rate", peak_hz_str))
+            pending_settings.append((f"force-peak-hz ({peak_hz_str} Hz)", "system", "min_refresh_rate", peak_hz_str))
             continue
         pairs = tweak_pairs_for(tw_id, is_oplus)
-        if not pairs:
-            continue
-        emit(f"=== [tweak] {tw_id} ===", step_pct())
         for ns, key, target, _ in pairs:
-            put_setting(ns, key, target)
-        if tw_id == "phantom" and not dry_run:
-            record_undo({"type": "device-config-del", "ns": "activity_manager", "key": "max_phantom_processes"})
-            run_adb(["shell", "device_config", "put", "activity_manager", "max_phantom_processes", "2147483647"], serial=target_serial)
-            emit("  [OK] device_config activity_manager.max_phantom_processes = 2147483647", step_pct())
+            pending_settings.append((tw_id, ns, key, target))
+        if tw_id == "phantom":
+            need_phantom_dc = True
+
+    dns_val = str(plan.get("dns") or "").strip()
+    if dns_val:
+        if dns_val == "auto":
+            pending_settings.append(("dns", "global", "private_dns_mode", "opportunistic"))
+        elif dns_val == "off":
+            pending_settings.append(("dns", "global", "private_dns_mode", "off"))
+        else:
+            pending_settings.append(("dns", "global", "private_dns_mode", "hostname"))
+            pending_settings.append(("dns", "global", "private_dns_specifier", dns_val))
+
+    if (pending_settings or need_phantom_dc) and not cancelled:
+        # One batched settings get for any keys not already in cur_settings
+        missing_keys = [
+            (ns, key)
+            for _grp, ns, key, _val in pending_settings
+            if f"{ns}.{key}" not in cur_settings and ns in ALLOWED_SETTING_NS and SAFE_SETTING_KEY_RE.match(key)
+        ]
+        if missing_keys and not dry_run:
+            get_script = "\n".join(
+                f'printf "%s=%s\\n" {shlex.quote(f"{ns}.{key}")} "$(settings get {ns} {key} 2>/dev/null | tr "\\r\\n" " ")"'
+                for ns, key in dict.fromkeys(missing_keys)
+            )
+            rc_g, raw_g = run_adb(["shell", get_script], serial=target_serial, timeout=15)
+            if rc_g == 0:
+                for line in raw_g.splitlines():
+                    if "=" in line:
+                        k, v = line.split("=", 1)
+                        cur_settings[k.strip()] = v.strip()
+
+        if dry_run:
+            seen_grps: set[str] = set()
+            for grp, ns, key, target in pending_settings:
+                if grp not in seen_grps:
+                    seen_grps.add(grp)
+                    done_units += 1
+                    _emit(f"=== [tweak] {grp} ===", step_pct(), phase="tweaks")
+                cur = cur_settings.get(f"{ns}.{key}", "")
+                _emit(f"  [DRY-RUN] settings {ns}.{key}: {cur} -> {target}", step_pct(), phase="tweaks", pkg=f"{ns}.{key}", status="skip")
+            if need_phantom_dc:
+                _emit("  [DRY-RUN] device_config activity_manager.max_phantom_processes = 2147483647", step_pct(), phase="tweaks", status="skip")
+        else:
+            set_lines: list[str] = []
+            set_meta: dict[int, tuple[str, str, str, str, str]] = {}
+            for sidx, (grp, ns, key, target) in enumerate(pending_settings):
+                if ns not in ALLOWED_SETTING_NS or not SAFE_SETTING_KEY_RE.match(key):
+                    continue
+                cur = cur_settings.get(f"{ns}.{key}", "")
+                set_meta[sidx] = (grp, ns, key, cur, target)
+                val_q = shlex.quote(str(target))
+                set_lines.append(
+                    f'_o=$(settings put {ns} {key} {val_q} 2>&1); _rc=$?; '
+                    f'_o=$(printf "%s" "$_o" | tr "\\r\\n" "  "); '
+                    f'if [ $_rc -eq 0 ]; then printf "@@CYD|{sidx}|OK|%s\\n" "$_o"; else printf "@@CYD|{sidx}|FAIL|%s\\n" "$_o"; fi'
+                )
+            dc_idx = len(pending_settings)
+            if need_phantom_dc:
+                set_lines.append(
+                    f'_o=$(device_config put activity_manager max_phantom_processes 2147483647 2>&1); _rc=$?; '
+                    f'_o=$(printf "%s" "$_o" | tr "\\r\\n" "  "); '
+                    f'if [ $_rc -eq 0 ]; then printf "@@CYD|{dc_idx}|DC_OK|%s\\n" "$_o"; else printf "@@CYD|{dc_idx}|FAIL|%s\\n" "$_o"; fi'
+                )
+
+            seen_grps_live: set[str] = set()
+
+            def _on_set_line(line: str) -> None:
+                nonlocal done_units, ok_all
+                if not line.startswith("@@CYD|"):
+                    return
+                parts = line.split("|", 3)
+                if len(parts) < 4 or not parts[1].isdigit():
+                    return
+                sidx, st, detail = int(parts[1]), parts[2], parts[3]
+                if st == "DC_OK":
+                    record_undo({"type": "device-config-del", "ns": "activity_manager", "key": "max_phantom_processes"})
+                    _emit("  [OK] device_config activity_manager.max_phantom_processes = 2147483647", step_pct(), phase="tweaks", status="ok", level="success")
+                    return
+                meta = set_meta.get(sidx)
+                if not meta:
+                    return
+                grp, ns, key, cur, target = meta
+                if grp not in seen_grps_live:
+                    seen_grps_live.add(grp)
+                    done_units += 1
+                    _emit(f"=== [tweak] {grp} ===", step_pct(), phase="tweaks", step=done_units, total_steps=total_units)
+                if st == "OK":
+                    if not cur or cur == "null":
+                        record_undo({"type": "setting-del", "ns": ns, "key": key})
+                    else:
+                        record_undo({"type": "setting-put", "ns": ns, "key": key, "val": cur})
+                    _emit(f"  [OK] {ns}.{key}: {cur} -> {target}", step_pct(), phase="tweaks", pkg=f"{ns}.{key}", status="ok", level="success")
+                else:
+                    ok_all = False
+                    _emit(f"  [FAIL] {ns}.{key}: {detail[:100]}", step_pct(), phase="tweaks", pkg=f"{ns}.{key}", status="fail", level="error")
+
+            if set_lines:
+                _rc_s, _l_s, was_cancelled = run_adb_shell_stream("\n".join(set_lines), serial=target_serial, timeout=45, on_line=_on_set_line, cancel_event=cancel_event)
+                if was_cancelled:
+                    cancelled = True
 
     # 4. Relative / Explicit DPI
     dpi_val = str(plan.get("dpi") or "").strip()
-    if dpi_val:
+    if dpi_val and not cancelled:
         done_units += 1
         if dpi_val in {"default", "reset"}:
             if not dry_run:
-                if current_dpi != physical_dpi:
+                rc, out = run_adb(["shell", "wm", "density", "reset"], serial=target_serial)
+                if rc == 0 and current_dpi != physical_dpi:
                     record_undo({"type": "dpi-set", "dpi": current_dpi})
-                run_adb(["shell", "wm", "density", "reset"], serial=target_serial)
-            emit(f"  [OK] DPI reset -> {physical_dpi}", step_pct())
+                elif rc != 0:
+                    ok_all = False
+            _emit(f"  [{'DRY-RUN' if dry_run else 'OK'}] DPI reset -> {physical_dpi}", step_pct(), phase="display", step=done_units, total_steps=total_units, status="ok")
         else:
             if dpi_val == "compact":
                 target_dpi = round((physical_dpi * 0.905) / 10) * 10
@@ -1626,147 +2460,234 @@ def execute_plan_native(
             else:
                 target_dpi = physical_dpi
             if not dry_run:
-                record_undo({"type": "dpi-reset"} if current_dpi == physical_dpi else {"type": "dpi-set", "dpi": current_dpi})
-                run_adb(["shell", "wm", "density", str(target_dpi)], serial=target_serial)
-            emit(f"  [OK] DPI -> {target_dpi} (physical: {physical_dpi})", step_pct())
+                rc, _ = run_adb(["shell", "wm", "density", str(target_dpi)], serial=target_serial)
+                if rc == 0:
+                    record_undo({"type": "dpi-reset"} if current_dpi == physical_dpi else {"type": "dpi-set", "dpi": current_dpi})
+                else:
+                    ok_all = False
+            _emit(f"  [{'DRY-RUN' if dry_run else 'OK'}] DPI -> {target_dpi} (physical: {physical_dpi})", step_pct(), phase="display", step=done_units, total_steps=total_units, status="ok")
 
     # 5. GMS Toggle
     gms_val = str(plan.get("gms") or "").strip()
-    if gms_val in {"on", "off"}:
+    if gms_val in {"on", "off"} and not cancelled:
         done_units += 1
         if not dry_run:
             if gms_val == "on":
-                record_undo({"type": "disable-user", "pkg": "com.google.android.gms"})
-                run_adb(["shell", "pm", "enable", "com.google.android.gms"], serial=target_serial)
+                rc, _ = run_adb(["shell", "pm", "enable", "com.google.android.gms"], serial=target_serial)
+                if rc == 0:
+                    record_undo({"type": "disable-user", "pkg": "com.google.android.gms"})
+                else:
+                    ok_all = False
             else:
-                record_undo({"type": "enable", "pkg": "com.google.android.gms"})
-                run_adb(["shell", "pm", "disable-user", "--user", "0", "com.google.android.gms"], serial=target_serial)
-        emit(f"  [OK] GMS -> {gms_val}", step_pct())
+                rc, _ = run_adb(["shell", "pm", "disable-user", "--user", "0", "com.google.android.gms"], serial=target_serial)
+                if rc == 0:
+                    record_undo({"type": "enable", "pkg": "com.google.android.gms"})
+                else:
+                    ok_all = False
+        _emit(f"  [{'DRY-RUN' if dry_run else 'OK'}] GMS -> {gms_val}", step_pct(), phase="gms", step=done_units, total_steps=total_units, pkg="com.google.android.gms", status="ok")
 
-    # 6. Private DNS
-    dns_val = str(plan.get("dns") or "").strip()
-    if dns_val:
+    # 6. Maintenance & Leftover APK cleanup (batched)
+    if plan.get("maintain") and not cancelled:
         done_units += 1
-        if dns_val == "auto":
-            put_setting("global", "private_dns_mode", "opportunistic")
-        elif dns_val == "off":
-            put_setting("global", "private_dns_mode", "off")
-        else:
-            put_setting("global", "private_dns_mode", "hostname")
-            put_setting("global", "private_dns_specifier", dns_val)
-
-    # 7. Maintenance & Leftover APK cleanup
-    if plan.get("maintain"):
-        done_units += 1
-        emit("=== [maintain] ART cleanup + fstrim + trim-caches ===", step_pct())
+        _emit("=== [maintain] ART cleanup + fstrim + trim-caches ===", step_pct(), phase="maintain", step=done_units, total_steps=total_units)
         if not dry_run:
-            run_adb(["shell", "pm", "art", "cleanup"], serial=target_serial, timeout=45)
-            run_adb(["shell", "sm", "fstrim"], serial=target_serial, timeout=45)
-            run_adb(["shell", "pm", "trim-caches", "4096G"], serial=target_serial, timeout=45)
-            if plan.get("maintainDexopt"):
-                emit("  [RUN] bg-dexopt-job (this takes several minutes)...", step_pct())
-                run_adb(["shell", "cmd", "package", "bg-dexopt-job"], serial=target_serial, timeout=600)
-            emit("  [OK] Maintenance complete", step_pct())
+            maint_script = "pm art cleanup 2>/dev/null || true; sm fstrim 2>/dev/null || true; pm trim-caches 4096G 2>/dev/null || true"
+            _rc, _l, was_cancelled = run_adb_shell_stream(maint_script, serial=target_serial, timeout=90, cancel_event=cancel_event)
+            if was_cancelled:
+                cancelled = True
+            elif plan.get("maintainDexopt") and not _is_cancelled():
+                _emit("  [RUN] bg-dexopt-job (this takes several minutes)...", step_pct(), phase="maintain")
+                _rc2, _l2, was_cancelled2 = run_adb_shell_stream("cmd package bg-dexopt-job", serial=target_serial, timeout=600, cancel_event=cancel_event)
+                if was_cancelled2:
+                    cancelled = True
+            if not cancelled:
+                _emit("  [OK] Maintenance complete", step_pct(), phase="maintain", status="ok", level="success")
 
-    if plan.get("cleanApks"):
+    if plan.get("cleanApks") and not cancelled:
         done_units += 1
         if not dry_run:
             run_adb(["shell", "find /sdcard/Download -maxdepth 2 -type f -name '*.apk' -delete 2>/dev/null"], serial=target_serial)
-        emit("  [OK] Cleaned leftover Download APKs", step_pct())
+        _emit("  [OK] Cleaned leftover Download APKs", step_pct(), phase="maintain", step=done_units, total_steps=total_units, status="ok")
 
-    # 8. Curated Open-Source App Installs
-    if install_ids:
+    # 7. Curated Open-Source App Installs
+    if install_ids and not cancelled:
         apps_file = PROFILES_DIR / "recommended-apps.json"
         apps_map = {a["id"]: a for a in json.loads(apps_file.read_text(encoding="utf-8"))} if apps_file.exists() else {}
         cache_dir = SNAP_DIR / "apk-cache"
         cache_dir.mkdir(parents=True, exist_ok=True)
         for app_id in install_ids:
+            if _is_cancelled():
+                cancelled = True
+                break
             done_units += 1
             app = apps_map.get(app_id)
             if not app:
                 continue
             if app["pkg"] in installed_set:
-                emit(f"  [OK - ALREADY INSTALLED] {app['name']}", step_pct())
+                _emit(f"  [OK - ALREADY INSTALLED] {app['name']}", step_pct(), phase="install", step=done_units, total_steps=total_units, pkg=app["pkg"], status="skip")
                 continue
             if dry_run:
-                emit(f"  [DRY-RUN] install {app['name']}", step_pct())
+                _emit(f"  [DRY-RUN] install {app['name']}", step_pct(), phase="install", step=done_units, total_steps=total_units, pkg=app["pkg"], status="skip")
                 continue
             try:
                 url, fname = _resolve_recommended_download(app)
                 dest = cache_dir / fname
                 if not dest.exists():
-                    emit(f"  [DOWNLOAD] {app['name']}...", step_pct())
+                    _emit(f"  [DOWNLOAD] {app['name']}...", step_pct(), phase="install", pkg=app["pkg"])
                     req = urllib.request.Request(url, headers={"User-Agent": "cleanyourdroid"})
                     with urllib.request.urlopen(req, timeout=120) as resp, open(dest, "wb") as f:
                         while chunk := resp.read(65536):
                             f.write(chunk)
-                emit(f"  [INSTALL] {app['name']}...", step_pct())
+                _emit(f"  [INSTALL] {app['name']}...", step_pct(), phase="install", pkg=app["pkg"])
                 rc, out = run_adb(["install", "-r", str(dest)], serial=target_serial, timeout=120)
                 if rc == 0 and "Success" in out:
-                    emit(f"  [OK - INSTALLED] {app['name']}", step_pct())
+                    _emit(f"  [OK - INSTALLED] {app['name']}", step_pct(), phase="install", step=done_units, total_steps=total_units, pkg=app["pkg"], status="ok", level="success")
                 else:
                     ok_all = False
-                    emit(f"  [FAIL] {app['name']}: {out}", step_pct())
+                    _emit(f"  [FAIL] {app['name']}: {out}", step_pct(), phase="install", step=done_units, total_steps=total_units, pkg=app["pkg"], status="fail", level="error")
             except Exception as exc:
                 ok_all = False
-                emit(f"  [FAIL] {app['name']}: {exc}", step_pct())
+                _emit(f"  [FAIL] {app['name']}: {exc}", step_pct(), phase="install", step=done_units, total_steps=total_units, pkg=app["pkg"], status="fail", level="error")
 
-    # 9. Persist SINGLE atomic rollback bundle for this session
-    rollback_files: list[str] = []
-    if not dry_run and undo_ops:
-        kind = tool_action or (plan.get("preset") or "plan")
-        kind = re.sub(r"[^a-zA-Z0-9_-]", "", kind) or "session"
-        summary = f"{kind} ({len(undo_ops)} undo ops)"
-        rb_json, rb_sh = _write_atomic_rollback(kind, model, undo_ops, summary)
-        rollback_files.append(rb_json)
-        emit(f"Atomic rollback saved: {rb_json} (Unix mirror: {rb_sh})", 95)
+    if cancelled:
+        _emit("[CANCELLED] Execution cancelled by user; preserving rollback for completed operations.", 93, phase="cancel", status="warn", level="warn")
 
-    return {"ok": ok_all, "rollbackFiles": rollback_files}
+    # 8. Persist SINGLE atomic rollback bundle for this session (even if cancelled mid-run!)
+    rollback_files = _persist_rollback(tool_action or (plan.get("preset") or "plan"))
+    return {"ok": ok_all and not cancelled, "cancelled": cancelled, "rollbackFiles": rollback_files}
 
 
 def execute_rollback_native(
     filename: str,
     serial: str | None,
     emit: Callable[[str, int], None],
+    dry_run: bool = False,
+    cancel_event: threading.Event | None = None,
+    event_cb: Callable[[dict[str, Any]], None] | None = None,
 ) -> dict[str, Any]:
-    """Cross-platform rollback runner supporting both atomic .json and legacy .sh snapshots."""
+    """Cross-platform batched streaming rollback runner supporting both atomic .json and legacy .sh snapshots."""
+    started = time.monotonic()
+
+    def _emit(line: str, pct: int, step: int | None = None, total: int | None = None, status: str = "info", level: str = "info") -> None:
+        emit(line, pct)
+        if event_cb is not None:
+            ev: dict[str, Any] = {
+                "type": "log",
+                "line": line,
+                "pct": pct,
+                "phase": "rollback",
+                "status": status,
+                "level": level,
+                "elapsedMs": int((time.monotonic() - started) * 1000),
+            }
+            if step is not None:
+                ev["step"] = step
+                ev["stepIndex"] = step
+            if total is not None:
+                ev["totalSteps"] = total
+                ev["stepTotal"] = total
+            event_cb(ev)
+
     if not SAFE_ROLLBACK_RE.match(filename):
-        emit("[ERROR] Invalid rollback filename.", 100)
-        return {"ok": False}
+        _emit("[ERROR] Invalid rollback filename.", 100, status="fail", level="error")
+        return {"ok": False, "cancelled": False}
     target = (SNAP_DIR / filename).resolve()
     if target.parent != SNAP_DIR.resolve() or not target.exists():
-        emit("[ERROR] Rollback file not found.", 100)
-        return {"ok": False}
+        _emit("[ERROR] Rollback file not found.", 100, status="fail", level="error")
+        return {"ok": False, "cancelled": False}
 
     if target.suffix == ".json":
         data = json.loads(target.read_text(encoding="utf-8"))
         ops = list(reversed(data.get("ops") or []))
         total = max(1, len(ops))
         ok_all = True
-        emit(f"=== Atomic Rollback: {filename} ({len(ops)} steps) ===", 15)
-        for idx, op in enumerate(ops, 1):
-            ok, msg = _run_undo_op(op, serial)
-            if not ok:
-                ok_all = False
-            emit(f"  [{'OK' if ok else 'WARN'}] {msg}", min(94, 15 + int((idx / total) * 78)))
-        return {"ok": ok_all}
+        cancelled = False
+        _emit(f"=== Atomic Rollback: {filename} ({len(ops)} steps) ===", 15)
 
-    # Legacy .sh fallback (works on macOS/Linux; on Windows parses $ADB_CMD shell lines directly!)
+        compiled: list[tuple[int, str, str]] = []
+        done = 0
+        for idx, op in enumerate(ops, 1):
+            cmd, label = _undo_op_to_shell_cmd(op)
+            if not cmd:
+                done += 1
+                ok_all = False
+                _emit(f"  [WARN] {label}", min(94, 15 + int((done / total) * 78)), step=done, total=total, status="warn", level="warn")
+                continue
+            if dry_run:
+                done += 1
+                _emit(f"  [DRY-RUN] {label}  ({cmd})", min(94, 15 + int((done / total) * 78)), step=done, total=total, status="skip")
+                continue
+            compiled.append((idx, cmd, label))
+
+        label_map = {idx: label for idx, _cmd, label in compiled}
+        for start in range(0, len(compiled), BATCH_CHUNK_SIZE):
+            if cancel_event is not None and cancel_event.is_set():
+                cancelled = True
+                break
+            chunk = compiled[start : start + BATCH_CHUNK_SIZE]
+            script = "\n".join(
+                f'_o=$( {{ {cmd}; }} 2>&1 ); _rc=$?; '
+                f'_o=$(printf "%s" "$_o" | tr "\\r\\n" "  "); '
+                f'if [ $_rc -eq 0 ]; then printf "@@CYD|{idx}|OK|%s\\n" "$_o"; else printf "@@CYD|{idx}|WARN|%s\\n" "$_o"; fi'
+                for idx, cmd, _label in chunk
+            )
+
+            def _on_rb_line(line: str) -> None:
+                nonlocal done, ok_all
+                if not line.startswith("@@CYD|"):
+                    return
+                parts = line.split("|", 3)
+                if len(parts) < 4 or not parts[1].isdigit():
+                    return
+                ridx, st, detail = int(parts[1]), parts[2], parts[3]
+                lbl = label_map.get(ridx)
+                if not lbl:
+                    return
+                done += 1
+                pct = min(94, 15 + int((done / total) * 78))
+                if st == "OK":
+                    _emit(f"  [OK] {lbl}", pct, step=done, total=total, status="ok", level="success")
+                else:
+                    ok_all = False
+                    _emit(f"  [WARN] {lbl}: {detail[:100]}", pct, step=done, total=total, status="warn", level="warn")
+
+            _rc, _l, was_cancelled = run_adb_shell_stream(script, serial=serial, timeout=90, on_line=_on_rb_line, cancel_event=cancel_event)
+            if was_cancelled:
+                cancelled = True
+                break
+
+        return {"ok": ok_all and not cancelled, "cancelled": cancelled}
+
+    # Legacy .sh fallback (works on macOS/Linux/Windows by parsing $ADB_CMD shell lines)
     lines = target.read_text(encoding="utf-8", errors="ignore").splitlines()
     shell_cmds = []
     for l in lines:
         s = l.strip()
         if s.startswith("$ADB_CMD shell "):
-            shell_cmds.append(s[len("$ADB_CMD shell "):].strip().strip('"'))
+            raw_cmd = s[len("$ADB_CMD shell "):].strip()
+            try:
+                toks = shlex.split(raw_cmd)
+                scmd = " ".join(toks) if len(toks) > 1 else (toks[0] if toks else raw_cmd)
+            except ValueError:
+                scmd = raw_cmd.strip('"').strip("'")
+            shell_cmds.append(scmd)
     total = max(1, len(shell_cmds))
     ok_all = True
-    emit(f"=== Legacy Rollback: {filename} ({len(shell_cmds)} commands) ===", 15)
+    cancelled = False
+    _emit(f"=== Legacy Rollback: {filename} ({len(shell_cmds)} commands) ===", 15)
     for idx, scmd in enumerate(shell_cmds, 1):
-        rc, out = run_adb(["shell", scmd], serial=serial)
+        if cancel_event is not None and cancel_event.is_set():
+            cancelled = True
+            break
+        pct = min(94, 15 + int((idx / total) * 78))
+        if dry_run:
+            _emit(f"  [DRY-RUN] {scmd[:100]}", pct, step=idx, total=total, status="skip")
+            continue
+        rc, _out = run_adb(["shell", scmd], serial=serial)
         if rc != 0:
             ok_all = False
-        emit(f"  [{'OK' if rc == 0 else 'WARN'}] {scmd[:80]}", min(94, 15 + int((idx / total) * 78)))
-    return {"ok": ok_all}
+        _emit(f"  [{'OK' if rc == 0 else 'WARN'}] {scmd[:80]}", pct, step=idx, total=total, status="ok" if rc == 0 else "warn")
+    return {"ok": ok_all and not cancelled, "cancelled": cancelled}
 
 
 def build_anonymized_device_report(serial: str | None = None) -> dict[str, Any]:
@@ -1879,8 +2800,10 @@ def match_device_packages(serial: str | None = None, pkg_file: str | None = None
         d = collect_live_device_state(serial=serial)
         if not d.get("connected"):
             return {"ok": False, "error": d.get("error") or "No authorized Android device connected"}
-        rc, out = run_adb(["shell", "pm list packages --user 0 -s | sed 's/^package://'"], serial=d["activeSerial"], timeout=10)
-        sys_pkgs = sorted({l.strip() for l in out.splitlines() if l.strip()}) if rc == 0 else sorted(d.get("installedPackages") or [])
+        sys_pkgs = sorted(d.get("systemPackages") or [])
+        if not sys_pkgs:
+            rc, out = run_adb(["shell", "pm list packages --user 0 -s | sed 's/^package://'"], serial=d["activeSerial"], timeout=10)
+            sys_pkgs = sorted({l.strip() for l in out.splitlines() if l.strip()}) if rc == 0 else sorted(d.get("installedPackages") or [])
         dynamic_guards = set(d.get("dynamicGuards") or [])
         has_cellular = bool(d.get("hasCellular", True))
         disabled_set = set(d.get("disabledPackages") or [])
@@ -1964,3 +2887,469 @@ def match_device_packages(serial: str | None = None, pkg_file: str | None = None
         "suspectReview": suspect_hits,
         "markdown": "\n".join(lines),
     }
+
+
+def build_demo_devices(catalog: dict[str, Any]) -> list[dict[str, Any]]:
+    """
+    Build 6 curated, 100% anonymized multi-brand simulated device payloads matching the exact
+    /api/state `device` schema for zero-backend Interactive Demo Mode (e.g. GitHub Pages).
+    """
+    mods_by_scope: dict[str, list[dict[str, Any]]] = {}
+    for mod in catalog.get("modules") or []:
+        scope = mod.get("vendorScope") or "oplus"
+        mods_by_scope.setdefault(scope, []).append(mod)
+
+    def _scope_pkgs(scopes: list[str], include_caution: bool = True) -> list[dict[str, Any]]:
+        out: list[dict[str, Any]] = []
+        for sc in scopes:
+            for mod in mods_by_scope.get(sc, []):
+                for p in mod.get("packages") or []:
+                    if not include_caution and p.get("caution"):
+                        continue
+                    out.append(p)
+        return out
+
+    specs = [
+        {
+            "id": "demo-oplus-pad-mini",
+            "label": "OPPO Pad Mini · ColorOS 17",
+            "labelEn": "OPPO Pad Mini · ColorOS 17",
+            "serial": "demo-oplus-pad-mini",
+            "scopes": ["oplus", "universal"],
+            "vendorFamily": "oplus",
+            "isOplus": True,
+            "isFlagship": True,
+            "formFactor": "wifi-tablet",
+            "hasCellular": False,
+            "osDisplay": "ColorOS V17.0.0",
+            "permUnlocked": True,
+            "props": {
+                "market_name": "OPPO Pad Mini",
+                "brand": "OPPO",
+                "manufacturer": "OPPO",
+                "model": "OPD2515",
+                "device": "OP6548L1",
+                "android": "17",
+                "sdk": "37",
+                "coloros": "V17.0.0",
+                "build": "OPD2515_17.0.1.201(CN01)",
+                "locale": "zh-CN",
+                "perm_monitor": "false",
+                "soc": "SM8845P",
+            },
+            "soc": "SM8845P",
+            "memory": {"totalMb": 11520, "availableMb": 5420},
+            "disk": {"size": "228G", "used": "68G", "avail": "160G", "pct": "30%"},
+            "battery": {"level": 86, "tempC": 31.2, "charging": True, "soh": 99, "chargeCounterMah": 5720, "voltageMv": 4310, "currentMa": 1850, "powerW": 8.0},
+            "display": {"size": "1680x2520", "physicalDpi": 420, "dpi": 420, "smallestDp": 640, "refreshHz": 144},
+            "roles": {
+                "launcher": "com.android.launcher",
+                "browser": "com.microsoft.emmx",
+                "ime": "com.sohu.inputmethod.sogou",
+                "webview": "com.google.android.webview",
+            },
+            "disabledSample": ["com.android.egg", "com.android.traceur"],
+            "activeTweaks": [],
+            "thirdParty": [
+                ("com.microsoft.emmx", 248),
+                ("tv.danmaku.bili", 312),
+                ("md.obsidian", 164),
+                ("org.localsend.localsend_app", 42),
+                ("com.termux", 86),
+                ("org.koreader.launcher", 58),
+            ],
+            "qaPrefix": ("com.oppo.instant", "com.nearme.instant"),
+            "downloadApks": {"count": 3, "sizeMb": 184},
+            "uptimeSec": 194400,
+        },
+        {
+            "id": "demo-xiaomi-15",
+            "label": "Xiaomi 15 · HyperOS 2",
+            "labelEn": "Xiaomi 15 · HyperOS 2",
+            "serial": "demo-xiaomi-15",
+            "scopes": ["xiaomi", "universal"],
+            "vendorFamily": "xiaomi",
+            "isOplus": False,
+            "isFlagship": False,
+            "formFactor": "phone",
+            "hasCellular": True,
+            "osDisplay": "HyperOS OS2.0.104",
+            "permUnlocked": True,
+            "props": {
+                "market_name": "Xiaomi 15",
+                "brand": "Xiaomi",
+                "manufacturer": "Xiaomi",
+                "model": "24129PN74C",
+                "device": "dada",
+                "android": "15",
+                "sdk": "35",
+                "hyperos": "OS2.0.104.0.VOCCNXM",
+                "build": "UKQ1.240912.001",
+                "locale": "zh-CN",
+                "soc": "SM8750",
+            },
+            "soc": "SM8750 (Snapdragon 8 Elite)",
+            "memory": {"totalMb": 15360, "availableMb": 6840},
+            "disk": {"size": "465G", "used": "142G", "avail": "323G", "pct": "31%"},
+            "battery": {"level": 74, "tempC": 33.6, "charging": False, "soh": 98, "chargeCounterMah": 3980, "voltageMv": 4090, "currentMa": -420, "powerW": 1.7},
+            "display": {"size": "1200x2670", "physicalDpi": 480, "dpi": 480, "smallestDp": 400, "refreshHz": 120},
+            "roles": {
+                "launcher": "com.miui.home",
+                "browser": "com.android.chrome",
+                "dialer": "com.android.contacts",
+                "sms": "com.android.mms",
+                "ime": "com.sohu.inputmethod.sogou",
+                "webview": "com.google.android.webview",
+            },
+            "disabledSample": ["com.miui.bugreport"],
+            "activeTweaks": [],
+            "thirdParty": [
+                ("com.tencent.mm", 418),
+                ("com.eg.android.AlipayGphone", 286),
+                ("com.android.chrome", 230),
+                ("com.xingin.xhs", 195),
+                ("com.coolapk.market", 112),
+                ("moe.shizuku.privileged.api", 24),
+            ],
+            "qaPrefix": ("com.miui.hybrid",),
+            "downloadApks": {"count": 4, "sizeMb": 260},
+            "uptimeSec": 312000,
+        },
+        {
+            "id": "demo-samsung-s25u",
+            "label": "Galaxy S25 Ultra · One UI 7",
+            "labelEn": "Galaxy S25 Ultra · One UI 7",
+            "serial": "demo-samsung-s25u",
+            "scopes": ["samsung", "universal"],
+            "vendorFamily": "samsung",
+            "isOplus": False,
+            "isFlagship": False,
+            "formFactor": "phone",
+            "hasCellular": True,
+            "osDisplay": "One UI 7.0",
+            "permUnlocked": True,
+            "props": {
+                "market_name": "Galaxy S25 Ultra",
+                "brand": "samsung",
+                "manufacturer": "samsung",
+                "model": "SM-S938B",
+                "device": "pa3q",
+                "android": "15",
+                "sdk": "35",
+                "oneui": "70000",
+                "build": "AP3A.240905.015.A2",
+                "locale": "en-US",
+                "soc": "SM8750",
+            },
+            "soc": "SM8750 (Snapdragon 8 Elite)",
+            "memory": {"totalMb": 11840, "availableMb": 5120},
+            "disk": {"size": "460G", "used": "188G", "avail": "272G", "pct": "41%"},
+            "battery": {"level": 68, "tempC": 32.1, "charging": False, "soh": 100, "chargeCounterMah": 3400, "voltageMv": 4010, "currentMa": -360, "powerW": 1.4},
+            "display": {"size": "1440x3120", "physicalDpi": 600, "dpi": 600, "smallestDp": 384, "refreshHz": 120},
+            "roles": {
+                "launcher": "com.sec.android.app.launcher",
+                "browser": "com.android.chrome",
+                "dialer": "com.samsung.android.dialer",
+                "sms": "com.google.android.apps.messaging",
+                "ime": "com.google.android.inputmethod.latin",
+                "webview": "com.google.android.webview",
+            },
+            "disabledSample": [],
+            "activeTweaks": ["anim"],
+            "thirdParty": [
+                ("com.android.chrome", 290),
+                ("com.spotify.music", 184),
+                ("org.telegram.messenger", 172),
+                ("com.openai.chatgpt", 148),
+                ("com.notion.id", 136),
+                ("org.videolan.vlc", 44),
+            ],
+            "qaPrefix": (),
+            "downloadApks": {"count": 2, "sizeMb": 96},
+            "uptimeSec": 258000,
+        },
+        {
+            "id": "demo-vivo-x200p",
+            "label": "vivo X200 Pro · OriginOS 5",
+            "labelEn": "vivo X200 Pro · OriginOS 5",
+            "serial": "demo-vivo-x200p",
+            "scopes": ["vivo", "universal"],
+            "vendorFamily": "vivo",
+            "isOplus": False,
+            "isFlagship": False,
+            "formFactor": "phone",
+            "hasCellular": True,
+            "osDisplay": "OriginOS 5",
+            "permUnlocked": True,
+            "props": {
+                "market_name": "vivo X200 Pro",
+                "brand": "vivo",
+                "manufacturer": "vivo",
+                "model": "V2405A",
+                "device": "PD2405",
+                "android": "15",
+                "sdk": "35",
+                "vivo_os": "15.0",
+                "build": "PD2405_A_15.0.18.2",
+                "locale": "zh-CN",
+                "soc": "MT6991",
+            },
+            "soc": "Dimensity 9400 (MT6991)",
+            "memory": {"totalMb": 15600, "availableMb": 7410},
+            "disk": {"size": "468G", "used": "116G", "avail": "352G", "pct": "25%"},
+            "battery": {"level": 91, "tempC": 30.4, "charging": True, "soh": 99, "chargeCounterMah": 5460, "voltageMv": 4380, "currentMa": 2100, "powerW": 9.2},
+            "display": {"size": "1260x2800", "physicalDpi": 480, "dpi": 480, "smallestDp": 420, "refreshHz": 120},
+            "roles": {
+                "launcher": "com.bbk.launcher2",
+                "browser": "com.microsoft.emmx",
+                "dialer": "com.android.dialer",
+                "sms": "com.android.mms",
+                "ime": "com.bytedance.android.doubaoime",
+                "webview": "com.google.android.webview",
+            },
+            "disabledSample": [],
+            "activeTweaks": [],
+            "thirdParty": [
+                ("com.tencent.mm", 390),
+                ("com.ss.android.ugc.aweme", 340),
+                ("com.microsoft.emmx", 210),
+                ("com.tencent.weread", 128),
+                ("com.lark.feishu", 264),
+            ],
+            "qaPrefix": ("com.vivo.hybrid",),
+            "downloadApks": {"count": 1, "sizeMb": 64},
+            "uptimeSec": 145000,
+        },
+        {
+            "id": "demo-honor-magic7",
+            "label": "Honor Magic7 Pro · MagicOS 9",
+            "labelEn": "Honor Magic7 Pro · MagicOS 9",
+            "serial": "demo-honor-magic7",
+            "scopes": ["honor-meizu", "universal"],
+            "vendorFamily": "honor",
+            "isOplus": False,
+            "isFlagship": False,
+            "formFactor": "phone",
+            "hasCellular": True,
+            "osDisplay": "MagicOS 9.0",
+            "permUnlocked": True,
+            "props": {
+                "market_name": "Honor Magic7 Pro",
+                "brand": "HONOR",
+                "manufacturer": "HONOR",
+                "model": "PTP-AN10",
+                "device": "HNPTP",
+                "android": "15",
+                "sdk": "35",
+                "magicos": "9.0.0.156",
+                "build": "PTP-AN10 9.0.0.156(C00E155R4P1)",
+                "locale": "zh-CN",
+                "soc": "SM8750",
+            },
+            "soc": "SM8750 (Snapdragon 8 Elite)",
+            "memory": {"totalMb": 15480, "availableMb": 7120},
+            "disk": {"size": "466G", "used": "124G", "avail": "342G", "pct": "27%"},
+            "battery": {"level": 82, "tempC": 31.8, "charging": False, "soh": 99, "chargeCounterMah": 4790, "voltageMv": 4210, "currentMa": -390, "powerW": 1.6},
+            "display": {"size": "1280x2800", "physicalDpi": 480, "dpi": 480, "smallestDp": 427, "refreshHz": 120},
+            "roles": {
+                "launcher": "com.hihonor.android.launcher",
+                "browser": "com.android.chrome",
+                "dialer": "com.android.contacts",
+                "sms": "com.android.mms",
+                "ime": "com.sohu.inputmethod.sogou",
+                "webview": "com.google.android.webview",
+            },
+            "disabledSample": [],
+            "activeTweaks": [],
+            "thirdParty": [
+                ("com.tencent.mm", 362),
+                ("com.eg.android.AlipayGphone", 240),
+                ("com.android.chrome", 218),
+                ("com.zhihu.android", 174),
+                ("org.localsend.localsend_app", 38),
+            ],
+            "qaPrefix": ("com.hihonor.quickengine", "com.huawei.fastapp"),
+            "downloadApks": {"count": 2, "sizeMb": 112},
+            "uptimeSec": 218400,
+        },
+        {
+            "id": "demo-android-tv",
+            "label": "Google TV / Android TV Box",
+            "labelEn": "Google TV / Android TV Box",
+            "serial": "demo-android-tv",
+            "scopes": ["tv", "universal"],
+            "vendorFamily": "aosp",
+            "isOplus": False,
+            "isFlagship": False,
+            "formFactor": "tv",
+            "hasCellular": False,
+            "osDisplay": "Android TV 14",
+            "permUnlocked": True,
+            "props": {
+                "market_name": "Google TV Streamer 4K",
+                "brand": "Google",
+                "manufacturer": "Google",
+                "model": "GTV-4K",
+                "device": "kirkwood",
+                "android": "14",
+                "sdk": "34",
+                "build": "UTT3.240625.001",
+                "locale": "en-US",
+                "characteristics": "tv",
+                "soc": "MT8696",
+            },
+            "soc": "MT8696 (Quad-Core 4K HDR)",
+            "memory": {"totalMb": 3840, "availableMb": 1480},
+            "disk": {"size": "24G", "used": "11G", "avail": "13G", "pct": "46%"},
+            "battery": {"level": None, "tempC": 41.5, "charging": True, "soh": None, "chargeCounterMah": None, "voltageMv": None, "currentMa": None, "powerW": None},
+            "display": {"size": "1920x1080", "physicalDpi": 320, "dpi": 320, "smallestDp": 540, "refreshHz": 60},
+            "roles": {
+                "launcher": "com.google.android.apps.tv.launcherx",
+                "ime": "com.google.android.inputmethod.latin",
+                "webview": "com.google.android.webview",
+            },
+            "disabledSample": [],
+            "activeTweaks": [],
+            "thirdParty": [
+                ("com.google.android.youtube", 268),
+                ("com.netflix.mediaclient", 224),
+                ("org.videolan.vlc", 96),
+                ("tv.danmaku.bili", 192),
+            ],
+            "qaPrefix": (),
+            "downloadApks": {"count": 1, "sizeMb": 48},
+            "uptimeSec": 604800,
+        },
+    ]
+
+    demo_list: list[dict[str, Any]] = []
+    for sp in specs:
+        scope_pkgs = _scope_pkgs(sp["scopes"], include_caution=True)
+        # Deterministic realistic subset of installed packages (all brand-scoped + first 6 universal)
+        brand_pkgs = [p for p in _scope_pkgs([sp["scopes"][0]], include_caution=True)]
+        univ_pkgs = [p for p in _scope_pkgs(["universal"], include_caution=False)[:6]]
+        chosen_pkgs = brand_pkgs + univ_pkgs
+        sys_pkg_names = sorted({p["pkg"] for p in chosen_pkgs} | set(sp["roles"].values()) | {"android", "com.android.systemui", "com.android.settings"})
+        tp_names = [pkg for pkg, _mb in sp["thirdParty"]]
+        installed_all = sorted(set(sys_pkg_names) | set(tp_names) | {"com.google.android.gms"})
+        disabled_set = sorted(p for p in sp["disabledSample"] if p in installed_all)
+
+        # Deterministic running RAM map for resident bloat packages + third-party apps
+        running_mb: dict[str, int] = {}
+        for idx, p in enumerate(chosen_pkgs):
+            if p["pkg"] in disabled_set:
+                continue
+            hint = int(p.get("estRamMb") or 0)
+            if hint > 0:
+                running_mb[p["pkg"]] = hint
+            elif idx % 3 == 0:
+                running_mb[p["pkg"]] = 42 + ((idx * 17) % 110)
+        for pkg, mb in sp["thirdParty"]:
+            running_mb[pkg] = mb
+
+        dynamic_guards = sorted({v for v in sp["roles"].values() if v})
+        cellular_guards = sorted(CELLULAR_PROTECTED) if sp["hasCellular"] else []
+
+        qas: list[dict[str, Any]] = []
+        for item in QUICKAPP_CATALOG:
+            if any(item["pkg"].startswith(pref) for pref in sp["qaPrefix"]):
+                qas.append({
+                    **item,
+                    "suspended": False,
+                    "disabled": False,
+                    "runningMb": running_mb.get(item["pkg"], 36),
+                    "appopsLimited": False,
+                })
+
+        third_party_apps = [
+            {
+                "pkg": pkg,
+                "name": friendly_third_party_name(pkg),
+                "runningMb": mb,
+                "protected": pkg in dynamic_guards,
+            }
+            for pkg, mb in sp["thirdParty"]
+        ]
+
+        settings_map: dict[str, str] = {
+            "global.window_animation_scale": "0.5" if "anim" in sp["activeTweaks"] else "1.0",
+            "global.transition_animation_scale": "0.5" if "anim" in sp["activeTweaks"] else "1.0",
+            "global.animator_duration_scale": "0.5" if "anim" in sp["activeTweaks"] else "1.0",
+            "global.wifi_scan_always_enabled": "1",
+            "global.ble_scan_always_enabled": "1",
+            "global.mobile_data_always_on": "1",
+            "global.cached_apps_freezer": "default",
+            "global.private_dns_mode": "opportunistic",
+            "system.peak_refresh_rate": str(sp["display"]["refreshHz"]),
+        }
+
+        demo_list.append({
+            "demoId": sp["id"],
+            "demoLabel": sp["label"],
+            "demoLabelEn": sp["labelEn"],
+            "connected": True,
+            "demo": True,
+            "adbReady": True,
+            "adbBin": "demo-adb",
+            "connectionStatus": "connected",
+            "unauthorizedCount": 0,
+            "hostOs": "web-demo",
+            "devices": [{"serial": sp["serial"], "model": sp["props"]["model"], "device": sp["props"]["device"], "transport": "usb"}],
+            "activeSerial": sp["serial"],
+            "props": sp["props"],
+            "formFactor": sp["formFactor"],
+            "hasCellular": sp["hasCellular"],
+            "isOplus": sp["isOplus"],
+            "vendorFamily": sp["vendorFamily"],
+            "osDisplay": sp["osDisplay"],
+            "permUnlocked": sp["permUnlocked"],
+            "isFlagship": sp["isFlagship"],
+            "isTargetModel": sp["isFlagship"],
+            "roles": sp["roles"],
+            "dynamicGuards": dynamic_guards,
+            "cellularGuards": cellular_guards,
+            "counts": {
+                "total": len(installed_all),
+                "system": len(sys_pkg_names),
+                "third_party": len(tp_names),
+                "disabled": len(disabled_set),
+                "enabled": max(0, len(installed_all) - len(disabled_set)),
+            },
+            "memory": sp["memory"],
+            "disk": sp["disk"],
+            "battery": sp["battery"],
+            "display": sp["display"],
+            "soc": sp["soc"],
+            "uptimeSec": sp["uptimeSec"],
+            "procCount": 248,
+            "crashCount": 0,
+            "disabledPackages": disabled_set,
+            "installedPackages": installed_all,
+            "systemPackages": sys_pkg_names,
+            "installedCount": len(installed_all),
+            "installedRecommended": [],
+            "thirdPartyApps": third_party_apps,
+            "gmsEnabled": True,
+            "currentDpi": sp["display"]["dpi"],
+            "physicalDpi": sp["display"]["physicalDpi"],
+            "wifiIp": "192.168.1.42",
+            "privateDnsSpecifier": "",
+            "downloadApks": sp["downloadApks"],
+            "runningMb": running_mb,
+            "settings": settings_map,
+            "activeTweaks": list(sp["activeTweaks"]),
+            "protectedAppops": {},
+            "quickApps": qas,
+            "snapshots": [
+                {
+                    "file": f"baseline-{sp['props']['model']}-initial-disabled.txt",
+                    "kind": "baseline",
+                    "canRollback": False,
+                    "createdAt": "Initial Factory Baseline",
+                    "commands": len(disabled_set),
+                    "summary": f"Baseline snapshot ({sp['props']['model']})",
+                }
+            ],
+            "hasPendingPlan": False,
+        })
+    return demo_list

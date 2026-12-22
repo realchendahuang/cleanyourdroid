@@ -1,29 +1,40 @@
-# 12 · 小米 / Redmi / POCO（HyperOS & MIUI）资讯流与自带冗余应用（L2 按需清理）
-# 停用自带浏览器前请确认已安装第三方浏览器；不用小爱同学、小米视频/音乐/商店时推荐勾选。
-com.miui.personalassistant                # 小米智能助理（国行负一屏）
-com.mi.globalminusscreen                  # App Vault（国际版负一屏）
-com.miui.newhome                          # 桌面内容中心（上滑资讯流）
-com.android.browser                       # 小米国行自带浏览器
-com.mi.globalbrowser                      # 小米国际版浏览器
-com.miui.video                            # 小米视频（国行）
-com.miui.videoplayer                      # 小米视频（国际版）
-com.miui.player                           # 小米音乐
-com.miui.voiceassist                      # 小爱同学语音助手
-com.miui.voicetrigger                     # 小爱语音唤醒
-com.xiaomi.aiasst.vision                  # 小爱视觉识屏
-com.xiaomi.aiasst.service                 # 小爱通话 / AI 助理后台
-com.xiaomi.gamecenter                     # 小米游戏中心
-com.xiaomi.gamecenter.sdk.service         # 小米游戏中心 SDK 后台
-com.xiaomi.shop                           # 小米商城
-com.miui.nextpay                          # 小米钱包支付组件
-com.mipay.wallet                          # 小米钱包（用 NFC 门禁/交通卡请取消勾选）
-com.xiaomi.midrop                         # 小米快传 / ShareMe
-com.xiaomi.scanner                        # 自带扫一扫
-com.miui.compass                          # 指南针
-com.miui.fm                               # 收音机
-com.miui.virtualsim                       # 全球上网虚拟卡
-com.miui.huanji                           # 小米换机
-com.miui.contentextension                 # 传送门（Taplus）
-com.miui.smarttravel                      # 智能出行卡片
-com.miui.carlink                          # CarWith 车联（不用车机可停）
-com.miui.newmidrive                       # 小米云盘独立客户端
+# 12 · 小米 / Redmi / POCO（HyperOS & MIUI）资讯流、自带商店与冗余应用（L2 按需清理）
+# 停用自带浏览器前请确认已安装第三方浏览器；NFC 门禁/交通卡与系统更新组件默认标记 [谨慎]。
+
+com.miui.personalassistant                # 小米智能助理（国行负一屏） | Mi Assistant (CN Feed) — Left-most home news & card feed
+com.mi.globalminusscreen                  # App Vault（国际版负一屏） | App Vault (Global) — Global minus-one feed & widgets
+com.miui.newhome                          # 桌面内容中心（上滑资讯流） | Content Center — Swipe-up home news feed
+com.android.browser                       # 小米国行自带浏览器 | Mi Browser (CN) — Stock China ROM browser (install another first)
+com.mi.globalbrowser                      # 小米国际版浏览器 | Mi Browser (Global) — Stock global browser with feeds
+com.miui.video                            # 小米视频（国行） | Mi Video (CN) — Stock streaming video player with ads
+com.miui.videoplayer                      # 小米视频（国际版） | Mi Video (Global) — Global stock video player
+com.miui.player                           # 小米音乐 | Mi Music — Stock music player with online ads
+com.miui.voiceassist                      # 小爱同学语音助手 | XiaoAi Assistant — Built-in voice assistant
+com.miui.voicetrigger                     # 小爱语音唤醒 | XiaoAi Voice Wake — Always-on hotword listener
+com.xiaomi.mibrain.speech                 # 小爱语音识别引擎 | MiBrain Speech — On-device voice recognition engine
+com.xiaomi.aiasst.vision                  # 小爱视觉识屏 | XiaoAi Vision — Camera & screen AI scanner
+com.xiaomi.aiasst.service                 # 小爱通话 / AI 助理后台 | XiaoAi AI Service — AI call screening & assistant daemon
+com.xiaomi.gamecenter                     # 小米游戏中心 | Mi Game Center — Stock game store & promotions
+com.xiaomi.gamecenter.sdk.service         # 小米游戏中心 SDK 后台 | Game Center SDK — Background game account service
+com.xiaomi.shop                           # 小米商城 | Mi Store — Official e-commerce preload
+com.xiaomi.mipicks                        # GetApps 国际应用商店 | GetApps Store — Global Xiaomi app store
+com.xiaomi.payment                        # 米币支付（不用内购可停） | Mi Coin Payment — Xiaomi in-app billing service
+com.miui.touchassistant                   # 悬浮球 | Quick Ball — Floating on-screen shortcut ball
+com.miui.greenguard                       # 家庭守护（不用家长控制可停） | Family Guard — Parental control & screen-time guard
+com.duokan.reader                         # 多看阅读（国行预装书城） | Duokan Reader — Preinstalled e-book store
+com.mi.health                             # 小米运动健康（不用小米穿戴可停） | Mi Fitness — Wearable & health companion preload
+com.xiaomi.midrop                         # 小米快传 / ShareMe | ShareMe / MiDrop — Built-in file sharing app
+com.xiaomi.scanner                        # 自带扫一扫 | Mi Scanner — Stock QR & document scanner
+com.miui.compass                          # 指南针 | Mi Compass — Built-in compass utility
+com.miui.fm                               # 收音机 | FM Radio — Legacy FM radio app
+com.miui.virtualsim                       # 全球上网虚拟卡 | Mi Roaming — Virtual roaming eSIM store
+com.miui.huanji                           # 小米换机 | Mi Mover — Old-to-new phone migration tool
+com.miui.contentextension                 # 传送门（Taplus） | Taplus Portal — Long-press text & image pop-up
+com.miui.smarttravel                      # 智能出行卡片 | Smart Travel — Flight & train card assistant
+com.miui.carlink                          # CarWith 车联（不用车机可停） | Mi CarWith — Car infotainment projection app
+com.miui.newmidrive                       # 小米云盘独立客户端 | Mi Drive — Standalone Xiaomi cloud drive app
+
+# --- 谨慎项（默认不勾选，影响 NFC 门禁或自带应用更新） ---
+# com.xiaomi.discover                     # [谨慎] 系统应用更新器（停用后无法自动更新系统内置应用） | System Apps Updater — Updates stock HyperOS apps; keep for security patches
+# com.mipay.wallet                        # [谨慎] 小米钱包（使用 NFC 门禁/交通卡/车钥匙请勿勾选） | Mi Wallet — Powers NFC transit, access & car keys
+# com.miui.nextpay                        # [谨慎] 小米钱包支付底层组件（与 NFC 支付关联） | Mi NextPay — Payment companion for Mi Wallet

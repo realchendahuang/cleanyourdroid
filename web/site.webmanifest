@@ -1,7 +1,9 @@
 {
   "name": "CleanYourDroid",
   "short_name": "CleanYourDroid",
-  "start_url": "/",
+  "description": "Zero-root, 100% reversible cross-brand Android debloat, speed & privacy studio.",
+  "start_url": "./",
+  "scope": "./",
   "display": "standalone",
   "background_color": "#f7f7f5",
   "theme_color": "#1a1a17",

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-14",
+  "updatedAt": "2026-12-22",
   "legend": {
     "evidence": {
       "real-device-verified": "Tested end-to-end on physical hardware with live ADB telemetry, reboot/crash check, and rollback verification.",
@@ -42,7 +42,7 @@
       "verifiedAt": null,
       "profiles": ["10", "11", "12"],
       "reportPath": "docs/vendor-guides.md#xiaomi",
-      "notes": "54 curated CN/Global packages split into L1 Ads/QuickApp + L2 Feeds/Stock Apps; hard-locks com.miui.securitycenter, com.miui.cloudservice, com.xiaomi.account, and com.tencent.soter.soterserver."
+      "notes": "58 curated CN/Global packages (23 L1 Ads/QuickApp/Carousel + 35 L2 Feeds/Apps); hard-locks com.miui.securitycenter, com.miui.system, com.miui.cloudservice, com.xiaomi.account, and com.tencent.soter.soterserver; Joyose, Updater, and Mi Wallet marked opt-in caution."
     },
     {
       "id": "baseline-samsung-oneui",
@@ -58,7 +58,7 @@
       "verifiedAt": null,
       "profiles": ["10", "13", "14"],
       "reportPath": "docs/vendor-guides.md#samsung",
-      "notes": "61 curated packages split into L1 Telemetry/Carrier + L2 Bixby/AR/Suite; hard-locks One UI Home, Knox, Samsung Pass, and Device Care (com.samsung.android.lool); GOS opt-in with caution."
+      "notes": "66 curated packages (31 L1 Telemetry/DynamicLock/Carrier + 35 L2 Bixby/AR/Suite); hard-locks One UI Home, Knox/Knox Guard, Samsung Pass, S Pen Air Command, and Device Care (com.samsung.android.lool); GOS, OMC, Samsung Pay, Notes, and Routines marked opt-in caution."
     },
     {
       "id": "baseline-vivo-originos",
@@ -74,7 +74,7 @@
       "verifiedAt": null,
       "profiles": ["10", "15"],
       "reportPath": "docs/vendor-guides.md#vivo",
-      "notes": "27 curated packages including com.vivo.hybrid Quick App shield; hard-locks com.bbk.launcher2, com.vivo.permissionmanager, com.vivo.pem, and push service."
+      "notes": "32 curated packages including com.vivo.hybrid Quick App shield & Lockscreen Magazine; hard-locks com.bbk.launcher2, com.vivo.permissionmanager, com.vivo.pem, Secure IME, and push service; Wallet, Cloud, Store, and Browser marked opt-in caution."
     },
     {
       "id": "baseline-honor-meizu",
@@ -90,7 +90,23 @@
       "verifiedAt": null,
       "profiles": ["10", "16"],
       "reportPath": "docs/vendor-guides.md#honor-meizu",
-      "notes": "29 curated packages covering Quick App engines, ads, feeds, and lockscreen magazines; hard-locks Honor System Manager, MagicRing synergy, and Flyme core."
+      "notes": "34 curated packages covering Quick App engines, Honor Ads/HiView/BD telemetry, feeds, and lockscreen magazines; hard-locks Honor System Manager, MagicRing synergy, OTA, and Flyme core; Wallets, Cloud, and Stores marked opt-in caution."
+    },
+    {
+      "id": "baseline-pixel-aosp",
+      "brand": "Google Pixel / Nothing / Motorola / Sony",
+      "model": "Pixel 7–10, Nothing Phone & Generic AOSP",
+      "modelCode": "*",
+      "codename": "*",
+      "vendorFamily": "aosp",
+      "os": "Android 13–17 (Stock / Near-AOSP)",
+      "formFactor": "phone",
+      "coverage": "baseline",
+      "evidence": "community-baseline",
+      "verifiedAt": null,
+      "profiles": ["10"],
+      "reportPath": "docs/vendor-guides.md#pixel-aosp",
+      "notes": "41 universal packages separating 25 safe OEM/Meta/carrier/Glance/Digital Turbine stubs from 16 opt-in caution Play Store preloads; hard-locks Pixel/Nothing/Moto/Sony launchers, VPN dialogs, Credential Manager, and GMS."
     },
     {
       "id": "baseline-android-tv",
@@ -106,7 +122,7 @@
       "verifiedAt": null,
       "profiles": ["10", "17"],
       "reportPath": "docs/vendor-guides.md#android-tv",
-      "notes": "31 TV ad/recommendation/Samba ACR packages; hard-locks stock TV launchers, Settings, TV tuner, and Chromecast."
+      "notes": "37 TV ad/recommendation/Samba ACR/VIDAA/TCL packages; hard-locks stock TV launchers (Google/Fire/Mi TV), Settings, TV tuner, and Chromecast; Mi TV Updater, TV Manager, and Google TV Assistant marked opt-in caution."
     }
   ]
 }

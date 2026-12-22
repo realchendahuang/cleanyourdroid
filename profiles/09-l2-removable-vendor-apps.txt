@@ -1,23 +1,23 @@
 # [L2 可选 — 用户分区预装] 无需 ADB，可直接在桌面长按卸载或通过 uninstall 批量移除
 # 说明：以下 15 个厂商自带工具位于 /data/app 用户分区（非只读系统分区），
-# 默认全部以 # 注释，请按个人需要取消注释后使用 `./scripts/apply.sh uninstall profiles/09-l2-removable-vendor-apps.txt --execute`
-# （卸载后如需找回，可在欢太商店或「设置 -> 系统应用恢复」中重新安装）
+# 默认全部以 # 注释（界面中默认未勾选），按个人需要勾选卸载即可；
+# 卸载后如需找回，可在系统设置的「系统应用恢复」或欢太商店中随时重新安装。
 
 # --- 推荐可删的推广/低频预装 ---
-# com.oplus.tips                # 使用技巧（8MB）
-# com.heytap.health             # 欢太健康
-# com.oplus.melody              # 无线耳机（不用 OPPO/一加耳机可删）
-# com.oplus.wpslauncher         # PC 级 WPS 启动器
-# com.oplus.phonemanagerlite    # 管家轻量化组件
-# com.heytap.themestore         # 主题商店（用户分区版）
+# com.oplus.tips                # 使用技巧（8MB） | Tips — Built-in usage guide & feature tips (8MB)
+# com.heytap.health             # 欢太健康 | HeyTap Health — Fitness & wearable companion app
+# com.oplus.melody              # 无线耳机（不用 OPPO/一加耳机可删） | Wireless Earphones — Enco/Buds companion app
+# com.oplus.wpslauncher         # PC 级 WPS 启动器 | WPS Launcher — Tablet PC-grade WPS Office shortcut
+# com.oplus.phonemanagerlite    # 管家轻量化组件 | Phone Manager Lite — Lightweight system cleaner shortcut
+# com.heytap.themestore         # 主题商店（用户分区版） | Theme Store — Wallpaper & theme marketplace
 
 # --- 基础系统工具（多数人建议保留，有第三方替代再删） ---
-# andes.oplus.documentsreader   # 文档查看器
-# com.coloros.alarmclock        # 时钟
-# com.coloros.calculator        # 计算器
-# com.coloros.calendar          # 日历
-# com.coloros.filemanager       # 文件管理
-# com.coloros.note              # 便签
-# com.coloros.ocrscanner        # 扫描/卡包
-# com.coloros.soundrecorder     # 录音
-# com.coloros.weather2          # 天气
+# andes.oplus.documentsreader   # 文档查看器 | Docs Viewer — Built-in Office/PDF file viewer
+# com.coloros.alarmclock        # 时钟 | Clock — Built-in alarm, timer & stopwatch
+# com.coloros.calculator        # 计算器 | Calculator — Built-in calculator app
+# com.coloros.calendar          # 日历 | Calendar — Built-in calendar app
+# com.coloros.filemanager       # 文件管理 | File Manager — Built-in file browser
+# com.coloros.note              # 便签 | Notes — Built-in notes & sketch app
+# com.coloros.ocrscanner        # 扫描/卡包 | Scanner — Document OCR & card scanner
+# com.coloros.soundrecorder     # 录音 | Recorder — Built-in voice recorder
+# com.coloros.weather2          # 天气 | Weather — Built-in weather widget & forecast

@@ -2,7 +2,7 @@
 # 底层引擎在执行任何 freeze / disable / limit / uninstall 操作前都会强制校验此清单，
 # 一旦命中将自动拦截并报警，防止误操作导致卡开机（卡米）、黑屏、生物认证崩溃或设置闪退。
 
-# 1. Android / AOSP 核心框架与安全底层
+# 1. Android / AOSP 核心框架与安全底层 | Android / AOSP Core Framework & Security
 android
 com.android.systemui
 com.android.settings
@@ -21,10 +21,18 @@ com.google.android.webview
 com.android.externalstorage
 com.android.documentsui
 com.android.keychain
+com.android.certinstaller
+com.android.vpndialogs
+com.android.companiondevicemanager
+com.android.credentialmanager
+com.android.dynsystem
+com.android.localtransport
+com.android.wallpaperbackup
 com.android.nfc
 com.android.bluetooth
 com.android.se
 com.android.vending
+com.google.android.gms
 com.google.android.gsf
 com.google.android.permissioncontroller
 com.google.android.packageinstaller
@@ -36,12 +44,19 @@ com.google.android.modulemetadata
 com.google.android.captiveportallogin
 com.android.networkstack
 com.google.android.networkstack
+com.google.android.apps.nexuslauncher
+com.nothing.launcher
+com.motorola.launcher3
+com.sonymobile.home
 
-# 2. 国行通用支付鉴权与核心生物识别（切勿误删，否则 HyperOS 2 / ColorOS 易卡开机或指纹支付失效）
+# 2. 国行通用支付鉴权与核心生物识别 | Biometric Payment & Soter Authentication
 com.tencent.soter.soterserver
 
-# 3. OPPO / 一加 / 真我（ColorOS & OxygenOS）核心系统与外设依赖
+# 3. OPPO / 一加 / 真我（ColorOS & OxygenOS）核心系统与外设依赖 | Oplus (ColorOS / OxygenOS) Core & Peripherals
 com.android.launcher
+com.oneplus.launcher
+com.oppo.launcher
+com.oplus.gesture
 com.oplus.battery
 com.oplus.athena
 com.oplus.appplatform
@@ -55,6 +70,14 @@ com.oplus.sau
 com.oplus.account
 com.oplus.screenshot
 com.oplus.smartengine
+com.oplus.wallpapers
+com.oplus.uxdesign
+com.oplus.camera
+com.oplus.olc
+com.oplus.healthservice
+com.qti.qcc
+com.oplus.smartmediacontroller
+com.oplus.colorx
 com.coloros.activation
 com.coloros.phonemanager
 com.coloros.securityguard
@@ -64,26 +87,35 @@ com.oplus.globalcollect
 com.oplus.pcengine
 com.globaldrag.dragplugin
 
-# 4. Xiaomi / Redmi / POCO（HyperOS 1/2/3 & MIUI）核心防卡米红线
+# 4. Xiaomi / Redmi / POCO（HyperOS & MIUI）核心防卡米红线 | Xiaomi (HyperOS / MIUI) Anti-Bootloop Core
 com.miui.securitycenter
+com.miui.securityadd
 com.miui.home
 com.miui.core
 com.miui.rom
+com.miui.system
 com.miui.securitycore
 com.miui.powerkeeper
 com.miui.cloudservice
 com.miui.cloudbackup
 com.miui.guardprovider
 com.miui.packageinstaller
+com.miui.global.packageinstaller
 com.miui.notification
 com.miui.freeform
+com.miui.miwallpaper
+com.miui.aod
+com.android.updater
 com.xiaomi.xmsf
+com.xiaomi.xmsfkeeper
 com.xiaomi.account
 com.xiaomi.finddevice
 com.xiaomi.misettings
+com.xiaomi.mi_connect_service
+com.xiaomi.bluetooth
 com.lbe.security.miui
 
-# 5. Samsung Galaxy（One UI 6/7/8）核心防砖与 Knox / 生物认证红线
+# 5. Samsung Galaxy（One UI）核心防砖与 Knox / 生物认证红线 | Samsung Galaxy (One UI) Core, Knox & Biometrics
 com.sec.android.app.launcher
 com.samsung.android.honeyboard
 com.samsung.android.incallui
@@ -91,27 +123,41 @@ com.samsung.android.dialer
 com.samsung.android.messaging
 com.samsung.android.knox.containercore
 com.samsung.android.knox.attestation
+com.samsung.android.knox.kpecore
+com.samsung.android.kgclient
 com.samsung.android.biometrics.app.setting
+com.samsung.android.biometrics.service
 com.samsung.android.authfw
 com.samsung.android.samsungpass
 com.samsung.android.samsungpassautofill
 com.samsung.android.lool
 com.samsung.android.mobileservice
+com.samsung.android.service.aircommand
+com.samsung.android.app.aodservice
+com.samsung.android.themecenter
+com.samsung.android.fmm
+com.wssyncmldm
+com.sec.android.soagent
 com.sec.android.sdhms
 
-# 6. vivo / iQOO（OriginOS & FuntouchOS）核心防砖红线
+# 6. vivo / iQOO（OriginOS & FuntouchOS）核心防砖红线 | vivo / iQOO (OriginOS / FuntouchOS) Core
 com.bbk.launcher2
+com.bbk.updater
 com.vivo.permissionmanager
 com.vivo.upslide
 com.vivo.pushservice
 com.vivo.pem
 com.vivo.faceui
 com.vivo.fingerprintui
+com.vivo.biometrics
+com.vivo.secime.service
+com.vivo.vms
+com.vivo.systemuiplugin
 com.vivo.systemblur.server
 com.bbk.account
 com.iqoo.secure
 
-# 7. Honor / Huawei（MagicOS & HarmonyOS）核心防砖与协同红线
+# 7. Honor / Huawei（MagicOS & HarmonyOS）核心防砖与协同红线 | Honor / Huawei (MagicOS) Core & Synergy
 com.hihonor.android.launcher
 com.hihonor.systemmanager
 com.hihonor.permissionmanager
@@ -119,24 +165,32 @@ com.hihonor.pushagent
 com.hihonor.id
 com.hihonor.synergy
 com.hihonor.multiscreen
+com.hihonor.secime
+com.hihonor.biometrics
+com.hihonor.controlcenter
+com.hihonor.android.hwouc
 com.huawei.android.launcher
 com.huawei.systemmanager
 com.huawei.android.pushagent
 com.huawei.hwid
+com.huawei.android.hwouc
 
-# 8. Meizu（Flyme）核心防砖红线
+# 8. Meizu（Flyme）核心防砖红线 | Meizu (Flyme) Core
 com.meizu.flyme.launcher
 com.meizu.safe
 com.meizu.account
 com.meizu.cloud
 com.meizu.flyme.input
 
-# 9. Android TV / Google TV / 小米电视核心防黑屏红线
+# 9. Android TV / Google TV / 小米电视核心防黑屏红线 | Android TV / Google TV / Smart TV Core
 com.android.tv
 com.android.tv.settings
+com.google.android.tv
 com.google.android.tvlauncher
 com.google.android.apps.tv.launcherx
 com.google.android.apps.mediashell
+com.amazon.tv.launcher
+com.sony.dtv.tvx
 com.mitv.tvhome
 com.xiaomi.mitv.settings
 com.xiaomi.mitv.systemui

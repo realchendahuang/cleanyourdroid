@@ -197,6 +197,6 @@ OPPO 将以下 15 个自带工具装在用户分区（`pm list packages -3`）�
 
 - [x] 已采集实机 378 个系统包完整脱敏基线（`data/opd2515-coloros17-system-packages.txt`）
 - [x] 已完成 UAD-ng + 真机 `dumpsys` + 实机内存排行 + ColorOS 17 新增包身份核验
-- [x] 已拆分为 `profiles/01~09` 共 9 个功能模块 + `redline-do-not-touch.txt`（40 个红线包）
-- [x] 已实机跑通 `conservative` 方案（18 冻结 + 5 限后台，零崩溃，累计释放 ~377 MB 可用内存）
-- [x] 已完成最佳实践文档 [docs/best-practices.md](best-practices.md)（含三套预设与动画/DNS 调优）
+- [x] 已拆分为 `profiles/01~17` 共 17 个双语模块（354 个精选包，其中 `01~09` 为 Oplus 旗舰模块）+ `redline-do-not-touch.txt`（176 个全品牌红线包）
+- [x] 已实机跑通 `conservative` 方案（OPD2515 零崩溃，累计释放 ~377 MB 可用内存）
+- [x] 已完成最佳实践文档 [docs/best-practices.md](best-practices.md) 与全品牌避坑手册 [docs/vendor-guides.md](vendor-guides.md)

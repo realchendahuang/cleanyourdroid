@@ -1,31 +1,36 @@
-# [L1 推荐必选] 遥测、众测日志与纯 Wi-Fi 平板无用通话残留（18 个，已真机实测冻结成功）
+# [L1 推荐必选] 遥测、广告画报、众测日志与纯 Wi-Fi 平板无用通话残留（ColorOS / OxygenOS）
 # 推荐动作：freeze（pm disable-user --user 0）
-# 风险等级：极低（不涉及任何日常功能、推送、支付、手写笔、多窗口与桌面组件）
-# 实机验证：OPD2515_17.0.1.201(CN01) 全部 18/18 冻结成功，零崩溃
+# 风险等级：极低（不涉及任何日常功能、推送、支付、手写笔、多窗口与桌面组件；手机与蜂窝平板自动锁死通话项）
+# 实机验证：OPD2515_17.0.1.201(CN01) 实测冻结零崩溃
 
-# --- 1. 遥测与用户行为采集 (2) ---
-com.oplus.statistics.rom        # 数据基础服务（用户体验计划遥测，常驻 ~114MB）
-com.oplus.metis                 # 智慧决策服务（用户行为收集，39MB，常驻 ~145MB）
+# --- 1. 遥测、广告追踪与用户行为采集 ---
+com.oplus.statistics.rom        # 数据基础服务（用户体验计划遥测，常驻 ~114MB） | UX Telemetry — ColorOS usage analytics (~114MB resident)
+com.oplus.metis                 # 智慧决策服务（用户行为收集，39MB，常驻 ~145MB） | Behavior Analytics — On-device behavior collector (~145MB resident)
+com.oplus.commercial            # 商业化广告服务（部分 ColorOS 手机预装） | Oplus Commercial Ads — System ad delivery service on Oplus phones
+com.oplus.stdid                 # 广告设备标识服务（ColorOS 14–16 OAID） | Standard Ad ID — Device advertising identifier (OAID) service
+com.heytap.pictorial            # 乐划锁屏画报（锁屏广告推广流） | Lockscreen Magazine — HeyTap lockscreen ad carousel
+com.coloros.pictorial           # ColorOS 锁屏画报（旧版包名） | ColorOS Pictorial — Legacy lockscreen magazine ads
 
-# --- 2. 众测、后台日志与开发诊断 (8) ---
-com.oplus.logtrial              # OS 众测（内测反馈包，36MB）
-com.oplus.onetrace              # OneTrace 反馈抓日志工具
-com.oplus.obrain                # OBrain 国行日志收集组件
-com.oplus.powermonitor          # 耗电监控日志上报（常驻 ~99MB）
-com.oplus.qualityprotect        # QualityProtect 系统使用质量日志
-com.oplus.lfeh                  # OplusLFEHer 日志辅助
-com.android.traceur             # AOSP 系统跟踪（开发者调试工具）
-com.android.egg                 # Android 版本彩蛋
+# --- 2. 众测、后台日志与开发诊断 ---
+com.oplus.logtrial              # OS 众测（内测反馈包，36MB） | OS Beta Feedback — Beta testing log collector (36MB)
+com.oplus.onetrace              # OneTrace 反馈抓日志工具 | OneTrace Logger — Diagnostic trace collector
+com.oplus.obrain                # OBrain 国行日志收集组件 | OBrain Logger — Background system telemetry logger
+com.oplus.powermonitor          # 耗电监控日志上报（常驻 ~99MB） | Power Log Reporter — Battery usage telemetry uploader (~99MB resident)
+com.oplus.qualityprotect        # QualityProtect 系统使用质量日志 | Quality Protect — System quality diagnostic reporter
+com.oplus.lfeh                  # OplusLFEHer 日志辅助 | LFEH Diagnostics — Low-frequency event log helper
+com.oplus.crashbox              # 崩溃日志自动上报服务 | CrashBox Logger — Automatic crash dump uploader
+com.android.traceur             # AOSP 系统跟踪（开发者调试工具） | System Tracing — AOSP developer profiling tool
+com.android.egg                 # Android 版本彩蛋 | Android Easter Egg — System version Easter egg
 
-# --- 3. 一次性引导与快应用派发 (4) ---
-com.oplus.upgradeguide          # 升级指南（升级后介绍新特性，38MB）
-com.coloros.operationManual     # 帮助与反馈（26MB）
-com.coloros.bootreg             # 开机注册向导（首次激活后不再需要，多项目实测安全）
-com.oppo.instant.local.service  # 快应用本地派发（DeliverServer）
+# --- 3. 一次性引导与快应用派发 ---
+com.oplus.upgradeguide          # 升级指南（升级后介绍新特性，38MB） | Upgrade Guide — Post-OTA feature tour (38MB)
+com.coloros.operationManual     # 帮助与反馈（26MB） | Help & Manual — Offline user manual and feedback app (26MB)
+com.coloros.bootreg             # 开机注册向导（首次激活后不再需要） | Setup Wizard — Post-setup registration wizard
+com.oppo.instant.local.service  # 快应用本地派发（DeliverServer） | Quick App Dispatch — Local Quick App jump dispatcher
 
-# --- 4. 纯 Wi-Fi 平板无用的手机通话/运营商残留 (5) ---
-com.ted.number                  # 智能识别陌生号码（24MB）
-com.oppo.ctautoregist           # 中国电信自注册（CTAutoRegist）
-com.oplus.beidouservice         # 泛北斗消息服务
-com.oplus.voice.crs             # 视频彩铃开关（CrsVcrbtSwitch）
-com.coloros.remoteguardservice  # 远程守护服务
+# --- 4. 纯 Wi-Fi 平板无用的手机通话/运营商残留（手机与蜂窝平板由引擎自动锁死跳过） ---
+com.ted.number                  # 智能识别陌生号码（24MB） | Caller ID Lookup — Unknown number lookup (auto-locked on phones)
+com.oppo.ctautoregist           # 中国电信自注册（CTAutoRegist） | Carrier Auto-Reg — China Telecom SIM auto-registration
+com.oplus.beidouservice         # 泛北斗消息服务 | Beidou Messaging — Satellite SMS component (unused on Wi-Fi tablets)
+com.oplus.voice.crs             # 视频彩铃开关（CrsVcrbtSwitch） | Video Ringback — Carrier video ringback toggle
+com.coloros.remoteguardservice  # 远程守护服务 | Remote Guard — Family remote guard telemetry service

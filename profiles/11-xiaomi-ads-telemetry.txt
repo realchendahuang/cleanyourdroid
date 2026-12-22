@@ -1,29 +1,28 @@
 # 11 · 小米 / Redmi / POCO（HyperOS 1/2/3 & MIUI）广告、遥测与快应用（L1 安全必清）
 # 严格保护安全中心、桌面、小米云/账号、小米推送与 Soter 生物鉴权（防 HyperOS 2 卡米）。
-com.miui.msa.global                       # MIUI 系统广告核心（国际版 MSA）
-com.miui.systemAdSolution                 # MIUI 系统广告方案（国行广告核心）
-com.miui.analytics                        # 小米行为分析与广告统计
-com.miui.daemon                           # MIUI 后台日志守护
-com.miui.bugreport                        # 用户反馈与错误日志上报
-com.miui.miservice                        # 服务与反馈
-com.miui.hybrid                           # 小米快应用服务框架
-com.miui.hybrid.accessory                 # 小米快应用辅助组件
-com.miui.yellowpage                       # 小米黄页（通话推广）
-com.xiaomi.ab                             # 小米 A/B 实验遥测
-com.xiaomi.glgm                           # 游戏服务推广组件
-com.xiaomi.discover                       # 系统应用更新推广
-com.xiaomi.payment                        # 米币支付（不用内购可停）
-com.xiaomi.mipicks                        # GetApps 国际应用商店
-com.xiaomi.vipaccount                     # 小米社区 / VIP 服务
-com.xiaomi.mirecycle                      # 小米换新回收服务
-com.xiaomi.market.feedback                # 应用商店反馈上报
-com.miui.phrase                           # 常用语推广
-com.miui.touchassistant                   # 悬浮球
-com.miui.userguide                        # 玩机手册 / 用户指南
-com.miui.thirdappassistant                # 第三方应用推广助手
-com.miui.greenguard                       # 家庭守护（不用家长控制可停）
-com.miui.translation.kingsoft             # 金山词霸内置插件
-com.miui.translation.xmcloud              # 小米云翻译插件
-com.miui.translation.youdao               # 有道翻译内置插件
-com.miui.translationservice               # 翻译后台插件
-com.xiaomi.joyose                         # Joyose 云控统计（重度手游控温玩家可取消勾选）
+
+com.miui.msa.global                       # MIUI 系统广告核心（国际版 MSA） | MIUI System Ads (Global) — Core global ad delivery daemon
+com.miui.systemAdSolution                 # MIUI 系统广告方案（国行广告核心） | System Ad Solution (CN) — Core China ROM system ad engine
+com.miui.analytics                        # 小米行为分析与广告统计 | Miui Analytics — Usage telemetry & ad attribution tracker
+com.miui.daemon                           # MIUI 后台日志守护 | Miui Daemon — Background diagnostic & analytics collector
+com.miui.bugreport                        # 用户反馈与错误日志上报 | Bug Report — Automatic diagnostic log uploader
+com.miui.miservice                        # 服务与反馈 | Services & Feedback — Support & telemetry submission app
+com.miui.hybrid                           # 小米快应用服务框架 | Xiaomi Quick App — Instant app runtime & hap:// redirector
+com.miui.hybrid.accessory                 # 小米快应用辅助组件 | Quick App Accessory — Background Quick App launcher helper
+com.miui.android.fashiongallery           # 小米画报 / 锁屏壁纸轮播（锁屏广告重灾区） | Wallpaper Carousel — Sponsored lockscreen ad gallery
+com.miui.yellowpage                       # 小米黄页（通话推广） | Mi Yellow Pages — Commercial caller ID & ad directory
+com.xiaomi.ab                             # 小米 A/B 实验遥测 | Xiaomi A/B Telemetry — Remote feature experiment tracker
+com.xiaomi.glgm                           # 游戏服务推广组件 | Xiaomi Game Promo — Background game promotion service
+com.xiaomi.vipaccount                     # 小米社区 / VIP 服务 | Mi Community / VIP — Promotional community portal
+com.xiaomi.mirecycle                      # 小米换新回收服务 | Mi Recycle — Trade-in promo entry
+com.xiaomi.market.feedback                # 应用商店反馈上报 | Market Feedback — App store analytics uploader
+com.miui.phrase                           # 常用语推广 | Frequent Phrases — Promotional input phrase plugin
+com.miui.userguide                        # 玩机手册 / 用户指南 | User Guide — Offline onboarding manual
+com.miui.thirdappassistant                # 第三方应用推广助手 | Third-Party Promo Helper — Preload promotion assistant
+com.miui.translation.kingsoft             # 金山词霸内置插件 | Kingsoft Translate Plugin — Bundled dictionary plugin
+com.miui.translation.xmcloud              # 小米云翻译插件 | Mi Cloud Translate — Bundled cloud translation plugin
+com.miui.translation.youdao               # 有道翻译内置插件 | Youdao Translate Plugin — Bundled dictionary plugin
+com.miui.translationservice               # 翻译后台插件 | Translation Service — Background text translation broker
+
+# --- 谨慎项（默认不勾选，按需手动启用） ---
+# com.xiaomi.joyose                       # [谨慎] Joyose 云控与游戏温控调度（重度手游控温玩家建议保留） | Joyose Cloud Control — Game thermal & cloud scheduler; opt-in with caution

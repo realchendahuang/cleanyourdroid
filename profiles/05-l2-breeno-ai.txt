@@ -1,17 +1,17 @@
-# [L2 按需] 小布语音助手与 OPPO AI 套件（9 个启用，1 个核心底座默认注释保留）
+# [L2 按需] 小布语音助手与 OPPO AI 套件（10 个启用，1 个核心底座默认注释保留）
 # 推荐动作：freeze
 # 说明：如果你平时使用独立 AI App（如 ChatGPT / Gemini / Claude / 豆包等）而不用系统小布，可整组冻结。
 
-com.heytap.speechassist         # 小布助手（119MB）
-com.oplus.ovoicemanager         # 语音核心服务
-com.oplus.ovoicemanager.wakeup  # 语音唤醒后台常驻（实测常驻 ~108MB）
-com.coloros.colordirectservice  # 小布识屏（54MB）
-com.coloros.sceneservice        # 数据服务平台 / 小布建议（55MB）
-com.oplus.aimemory              # 小布记忆 Mind Space（77MB）
-com.oplus.aipaint               # AI 妙绘（38MB，实测常驻 ~110MB）
-com.oplus.aiwriter              # AI 写作（15MB）
-com.oplus.aiwidgets             # 智慧控件（4MB）
-com.oplus.deepthinker           # 深度思考 / AI 习惯学习引擎（实测常驻 ~118MB）
+com.heytap.speechassist         # 小布助手（119MB） | Breeno Assistant — Built-in voice assistant (119MB)
+com.oplus.ovoicemanager         # 语音核心服务 | Voice Core — Background voice recognition service
+com.oplus.ovoicemanager.wakeup  # 语音唤醒后台常驻（实测常驻 ~108MB） | Voice Wake-up — Always-on hotword wake daemon (~108MB resident)
+com.coloros.colordirectservice  # 小布识屏（54MB） | Breeno Touch — Long-press screen recognition service (54MB)
+com.coloros.sceneservice        # 数据服务平台 / 小布建议（55MB） | Breeno Advice — Context-aware suggestion cards (55MB)
+com.oplus.aimemory              # 小布记忆 Mind Space（77MB） | AI Memory — Mind Space AI capture & summary hub (77MB)
+com.oplus.aipaint               # AI 妙绘（38MB，实测常驻 ~110MB） | AI Paint — Built-in generative doodle tool (~110MB resident)
+com.oplus.aiwriter              # AI 写作（15MB） | AI Writer — Input field AI writing popup (15MB)
+com.oplus.aiwidgets             # 智慧控件（4MB） | AI Widgets — Dynamic AI home widgets (4MB)
+com.oplus.deepthinker           # 深度思考 / AI 习惯学习引擎（实测常驻 ~118MB） | DeepThinker — On-device user habit profiling engine (~118MB resident)
 
 # [谨慎项 — 默认保留] 若需要相册 AI 消除、本地识图 OCR 或系统文档摘要，请保持下面这行注释：
-# com.oplus.aiunit              # AI 服务底座（113MB，常驻 ~123MB）
+# com.oplus.aiunit              # [谨慎] AI 服务底座（113MB，常驻 ~123MB，相册 AI 消除与本地识图依赖） | AI Unit Core — Shared AI runtime (~123MB); keep for Gallery AI Eraser & OCR

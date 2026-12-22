@@ -1,29 +1,38 @@
 # 15 · vivo / iQOO（OriginOS & FuntouchOS）广告、快应用与冗余预装（MIT 原创分层清单）
 # 严格保护原子桌面、权限中心、电池管理（com.vivo.pem）、vivo 推送与生物认证。
-com.vivo.hybrid                           # vivo 快应用引擎
-com.vivo.daemonService                    # vivo 后台日志收集服务
-com.vivo.abe                              # vivo 后台行为分析引擎
-com.vivo.feedback                         # 意见反馈与日志上报
-com.vivo.hiboard                          # 智慧桌面（负一屏资讯流）
-com.vivo.globalsearch                     # 桌面全局热搜
-com.vivo.browser                          # vivo 自带浏览器（请先装第三方浏览器）
-com.vivo.assistant                        # Jovi 语音助手
-com.vivo.agent                            # Jovi 智慧建议引擎
-com.vivo.aiengine                         # Jovi AI 推荐服务
-com.vivo.game                             # vivo 游戏中心
-com.vivo.gamecube                         # 游戏魔盒（重度手游玩家可取消勾选）
-com.vivo.Tips                             # 玩机技巧推送
-com.vivo.magazine                         # 阅图锁屏画报
-com.vivo.vivokaraoke                      # K 歌耳返
-com.bbk.appstore                          # vivo 应用商店（按需）
-com.vivo.appfilter                        # 安装云端扫描推荐
-com.vivo.wallet                           # vivo 钱包（用 NFC 门禁/交通卡请取消勾选）
-com.vivo.space                            # vivo 官网商城
-com.vivo.easyshare                        # 互传换机助手
-com.vivo.video.floating                   # 视频悬浮窗推荐
-com.android.bbkmusic                      # i 音乐
-com.android.VideoPlayer                   # i 视频
-com.vivo.weather                          # 自带天气（按需）
-com.vivo.cloud                            # vivo 云服务（使用云同步请取消勾选）
-com.vivo.email                            # 自带电子邮件
-com.vivo.compass                          # 指南针
+# 钱包 NFC、云服务、应用商店与自带浏览器默认标记 [谨慎]，避免影响日常核心体验。
+
+com.vivo.hybrid                           # vivo 快应用引擎（广告跳转重灾区） | vivo Quick App — Instant app runtime & hap:// redirector
+com.vivo.daemonService                    # vivo 后台日志收集服务 | vivo Daemon Logger — Background system telemetry service
+com.vivo.abe                              # vivo 后台行为分析引擎 | Behavior Analytics (ABE) — User habit & telemetry collector
+com.vivo.feedback                         # 意见反馈与日志上报 | vivo Feedback — Bug report & log uploader
+com.vivo.hiboard                          # 智慧桌面（负一屏资讯流） | Jovi Smart Feed — Left-most home news & card feed
+com.vivo.globalsearch                     # 桌面全局热搜 | Global Search — Pull-down hot-search & ad recommendations
+com.vivo.assistant                        # Jovi 语音助手 | Jovi Assistant — Built-in voice assistant
+com.vivo.agent                            # Jovi 智慧建议引擎 | Jovi Suggestions — Contextual card & promo engine
+com.vivo.aiengine                         # Jovi AI 推荐服务 | Jovi AI Engine — Background AI recommendation service
+com.vivo.game                             # vivo 游戏中心 | vivo Game Center — Stock game store & promotions
+com.vivo.Tips                             # 玩机技巧推送 | vivo Tips — Feature guide & promo tips
+com.vivo.magazine                         # 阅图锁屏画报（锁屏广告流） | Lockscreen Magazine — Sponsored lockscreen wallpaper ads
+com.vivo.vivokaraoke                      # K 歌耳返 | Karaoke Ear-Return — Low-latency karaoke audio monitor
+com.vivo.appfilter                        # 安装云端扫描推荐 | App Install Scanner — Cloud APK pre-scan & promo prompts
+com.vivo.space                            # vivo 官网商城 | vivo Store — Official e-commerce preload
+com.vivo.website                          # vivo 官网快捷入口 | vivo Website — Promotional web shortcut
+com.vivo.unionpay                         # vivo 银联推广组件 | vivo UnionPay Promo — Promotional payment stub
+com.vivo.floatingball                     # 悬浮球 | Assistive Ball — Floating on-screen shortcut button
+com.vivo.health                           # vivo 健康（不用手表手环可停） | vivo Health — Fitness & wearable companion preload
+com.chaozh.iReader                        # vivo 电子书 / 掌阅预装 | vivo iReader — Preinstalled e-book store
+com.vivo.easyshare                        # 互传换机助手 | EasyShare — Phone migration & file transfer utility
+com.vivo.video.floating                   # 视频悬浮窗推荐 | Floating Video — Video overlay recommendation plugin
+com.android.bbkmusic                      # i 音乐 | i Music — Stock music player with online feeds
+com.android.VideoPlayer                   # i 视频 | i Video — Stock video player with streaming ads
+com.vivo.weather                          # 自带天气（按需） | vivo Weather — Built-in weather app with ad cards
+com.vivo.email                            # 自带电子邮件 | vivo Email — Stock email client
+com.vivo.compass                          # 指南针 | vivo Compass — Built-in compass utility
+
+# --- 谨慎项（默认不勾选，影响 NFC 刷卡、云同步或自带商店/浏览器） ---
+# com.vivo.browser                        # [谨慎] vivo 自带浏览器（请先确认已安装第三方浏览器） | vivo Browser — Stock browser; install another browser first
+# com.bbk.appstore                        # [谨慎] vivo 应用商店（更新系统自带应用需要） | vivo App Store — Official store for stock app updates
+# com.vivo.gamecube                       # [谨慎] 游戏魔盒（重度手游玩家建议保留侧边栏） | Ultra Game Mode — In-game performance & sidebar overlay
+# com.vivo.wallet                         # [谨慎] vivo 钱包（使用 NFC 门禁/交通卡请勿勾选） | vivo Wallet — NFC transit, access & payment wallet
+# com.vivo.cloud                          # [谨慎] vivo 云服务（使用云备份/同步请勿勾选） | vivo Cloud — Cloud backup & gallery sync

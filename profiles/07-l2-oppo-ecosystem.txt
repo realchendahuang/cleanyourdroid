@@ -1,16 +1,17 @@
-# [L2 按需] OPPO 云服务与多端生态互联（9 个）
+# [L2 按需] OPPO 云服务与多端生态互联
 # 推荐动作：freeze
 # 重要提醒：
 # - 如果你是 OPPO / 一加手机用户，且常用「跨屏互联」「通信共享」「靠近快连」「O+ 远控电脑」，
 #   请跳过本模块或只取消不需要的单条。
 # - 如果平板完全独立使用（无其他 OPPO 生态设备），冻结本组可释放 400MB+ 后台常驻内存。
 
-com.heytap.cloud                # OPPO 云服务（32MB）
-com.coloros.findmyphone         # 查找设备（冻结前建议先在系统设置中关闭“查找设备”）
-com.oplus.vip                   # 我的 OPPO 会员中心
-com.oplus.remotecontrol         # 远程控制电脑（40MB）
-com.oplus.owork                 # 网页端访问本机 / 随身工作台（17MB）
-com.oplus.padconnect            # 跨屏互联（实测常驻 ~144MB）
-com.heytap.accessory            # 设备快连框架（实测双进程常驻 ~272MB）
-com.oplus.devicehub             # 三方设备管理（35MB）
-com.oplus.linker                # 跨端协同服务（OPSynergy）
+com.heytap.cloud                # OPPO 云服务（32MB） | Oplus Cloud — Cloud backup & gallery sync (32MB)
+com.coloros.findmyphone         # 查找设备（冻结前建议先在系统设置中关闭“查找设备”） | Find My Device — Disable in Settings before freezing
+com.oplus.vip                   # 我的 OPPO 会员中心 | My OPPO — Membership & community portal
+com.oplus.remotecontrol         # 远程控制电脑（40MB） | Remote PC — O+ remote desktop client (40MB)
+com.oplus.owork                 # 网页端访问本机 / 随身工作台（17MB） | OWork — Browser-based device file portal (17MB)
+com.oplus.padconnect            # 跨屏互联（实测常驻 ~144MB） | Multi-Screen Connect — Phone-tablet screen mirroring (~144MB resident)
+com.heytap.accessory            # 设备快连框架（实测双进程常驻 ~272MB） | Quick Connect — Nearby Oplus device pairing daemon (~272MB resident)
+com.oplus.devicehub             # 三方设备管理（35MB） | Device Hub — Connected IoT & accessory manager (35MB)
+com.oplus.linker                # 跨端协同服务（OPSynergy） | Oplus Linker — Cross-device clipboard & handoff daemon
+# com.finshell.wallet           # [谨慎] 欢太钱包 / NFC 门禁与交通卡（使用 NFC 刷卡请勿勾选） | FinShell Wallet — NFC transit & access card wallet; keep if using NFC

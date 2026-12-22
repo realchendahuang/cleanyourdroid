@@ -4,6 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>CleanYourDroid</title>
+  <meta name="description" content="Zero-root, 100% reversible cross-brand Android debloat, speed &amp; privacy studio with interactive multi-brand demo." />
   <meta name="theme-color" content="#f7f7f5" media="(prefers-color-scheme: light)" />
   <meta name="theme-color" content="#111110" media="(prefers-color-scheme: dark)" />
   <link rel="icon" href="./favicon.ico" sizes="48x48" />
@@ -16,11 +17,11 @@
   <link rel="stylesheet" href="./fonts/tone-fonts.css?v=2" />
   <link rel="stylesheet" href="./fonts/tone-fonts-cjk-misans.css?v=2" />
   <link rel="stylesheet" href="./tone.css?v=5" />
-  <link rel="stylesheet" href="./app.css?v=11" />
+  <link rel="stylesheet" href="./app.css?v=12" />
 </head>
 <body class="tone-app">
   <div class="app-shell">
-    <!-- Left Sidebar: Exact ToneNote Flat Vertical Rail -->
+    <!-- Left Sidebar: ToneNote Flat Vertical Rail -->
     <aside class="app-sidebar tone-vt-persist-sidebar" aria-label="Primary Modules">
       <div class="sidebar-top">
         <button type="button" class="brand-group tone-focus" onclick="switchView('overview')">
@@ -65,18 +66,30 @@
         </div>
         <div class="sdc-os" id="sidebarOs">ColorOS V17.0.0</div>
         <select id="deviceSelect" class="tone-input device-select hidden" aria-label="Target ADB Device" onchange="switchDeviceSerial(this.value)"></select>
-        <button id="setupGuideBtn" type="button" class="tone-btn sdc-guide-btn hidden" data-variant="secondary" data-size="sm" onclick="openGuideModal()"></button>
+        <select id="demoDeviceSelect" class="tone-input device-select hidden" aria-label="Simulated Device" onchange="switchDemoDevice(this.value)"></select>
+        <div class="sdc-action-stack">
+          <button id="resetDemoBtn" type="button" class="tone-btn sdc-guide-btn hidden" data-variant="ghost" data-size="sm" onclick="resetDemoState()"></button>
+          <button id="toggleDemoBtn" type="button" class="tone-btn sdc-guide-btn hidden" data-variant="ghost" data-size="sm" onclick="toggleLocalDemoSandbox()"></button>
+          <button id="setupGuideBtn" type="button" class="tone-btn sdc-guide-btn hidden" data-variant="secondary" data-size="sm" onclick="openGuideModal()"></button>
+        </div>
       </div>
     </aside>
 
     <!-- Right Workspace Column -->
     <div class="app-main">
-      <!-- ToneNote Minimalist Sticky Command Header -->
+      <!-- Minimalist Sticky Command Header -->
       <header class="app-topbar tone-glass-bar tone-vt-persist-header">
         <div class="topbar-left">
           <span class="topbar-status" id="topbarStatus"></span>
+          <select id="mobileDeviceSelect" class="tone-input mobile-device-select hidden" aria-label="Device Selector" onchange="handleMobileDeviceSelect(this.value)"></select>
         </div>
         <div class="topbar-actions">
+          <button id="topbarSearchBtn" type="button" class="tone-btn topbar-search-btn" data-variant="ghost" data-size="sm" onclick="openCmdPalette()" aria-label="Search">
+            <svg class="svg-ico svg-ico-xs" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+            <span class="topbar-search-lbl" id="topbarSearchLbl"></span>
+            <kbd class="tone-kbd topbar-kbd">/</kbd>
+          </button>
+          <button id="topbarLogBtn" type="button" class="tone-btn hidden" data-variant="ghost" data-size="sm" onclick="toggleActivityDrawer()" aria-expanded="false"></button>
           <button id="topbarGuideBtn" type="button" class="tone-btn hidden" data-variant="ghost" data-size="sm" onclick="openGuideModal()"></button>
           <button id="refreshBtn" type="button" class="tone-btn hidden" data-variant="ghost" data-size="icon-sm" onclick="runSmartScan()" aria-label="Rescan">
             <svg class="svg-ico" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.64-6.36"></path><polyline points="21 3 21 9 15 9"></polyline></svg>
@@ -89,7 +102,8 @@
           <button id="themeToggleBtn" type="button" class="tone-btn" data-variant="ghost" data-size="icon-sm" onclick="toggleTheme()" aria-label="Theme">
             <svg id="themeIcon" class="svg-ico" viewBox="0 0 24 24"></svg>
           </button>
-          <button id="topbarAiBtn" type="button" class="tone-btn" data-variant="primary" data-size="sm" onclick="handleSmartAiAction()"></button>
+          <!-- Demoted to secondary per Tone UI P0-05 Single Focus -->
+          <button id="topbarAiBtn" type="button" class="tone-btn" data-variant="secondary" data-size="sm" onclick="handleSmartAiAction()"></button>
         </div>
       </header>
 
@@ -156,10 +170,11 @@
                       <div class="device-glass-sheen" aria-hidden="true"></div>
                     </div>
                   </div>
+                  <span class="device-tv-stand" aria-hidden="true"></span>
                 </div>
               </div>
               <div class="stage-mini-bar">
-                <button id="demoFormBtn" type="button" class="tone-btn hidden" data-variant="ghost" data-size="sm" onclick="cycleDemoFormFactor()"></button>
+                <button id="demoFormBtn" type="button" class="tone-btn hidden" data-variant="ghost" data-size="sm" onclick="cycleDemoDevice()"></button>
                 <button id="rotateChassisBtn" type="button" class="tone-btn" data-variant="ghost" data-size="sm" onclick="toggleChassisOrientation()"></button>
                 <button id="screenSyncBtn" type="button" class="tone-btn hidden" data-variant="ghost" data-size="sm" onclick="toggleScreenSync()"></button>
               </div>
@@ -193,11 +208,13 @@
           <div id="cleanDrawerSystem" class="disclosure-drawer hidden">
             <div class="drawer-head">
               <h2 class="section-heading inline" id="hModules"></h2>
-              <div class="section-tools">
+              <div class="section-tools filter-toolbar">
                 <div class="inline-search">
                   <svg class="svg-ico svg-ico-sm" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
                   <input id="pkgSearchInput" type="search" class="tone-input inline-search-input" />
                 </div>
+                <select id="pkgBrandSelect" class="tone-input filter-select" aria-label="Brand filter" onchange="setPkgBrand(this.value)"></select>
+                <select id="pkgRiskSelect" class="tone-input filter-select" aria-label="Risk tier filter" onchange="setPkgRisk(this.value)"></select>
                 <div class="tone-segmented" id="pkgFilterPills" role="radiogroup" aria-label="Package filter"></div>
               </div>
             </div>
@@ -273,7 +290,7 @@
               <h2 class="section-heading inline" id="hTweaks"></h2>
               <div class="section-tools">
                 <button id="selectRecTweaksBtn" type="button" class="tone-btn" data-variant="ghost" data-size="sm" onclick="selectRecommendedTweaks()"></button>
-                <button id="applyCustomTweaksBtn" type="button" class="tone-btn" data-variant="primary" data-size="sm" onclick="handleScopedRun('boost')"></button>
+                <button id="applyCustomTweaksBtn" type="button" class="tone-btn" data-variant="secondary" data-size="sm" onclick="handleScopedRun('boost')"></button>
               </div>
             </div>
             <div class="grid-3" id="tweakGrid"></div>
@@ -322,7 +339,8 @@
               <h2 class="score-headline tone-tabular" id="toolsHeroHeadline"></h2>
             </div>
             <div class="module-hero-right">
-              <button id="toolsRestoreBtn" type="button" class="tone-btn" data-variant="secondary" data-size="md" onclick="confirmToolAction('restore-all', t('tRestore'))"></button>
+              <button id="toolsRedlineBtn" type="button" class="tone-btn" data-variant="secondary" data-size="md" onclick="openRedlineModal()"></button>
+              <button id="toolsRestoreBtn" type="button" class="tone-btn" data-variant="primary" data-size="md" onclick="confirmToolAction('restore-all', t('tRestore'))"></button>
             </div>
           </div>
 
@@ -339,10 +357,29 @@
           <div class="flat-list" id="snapshotTimeline"></div>
         </section>
       </main>
+
+      <!-- Persistent Collapsible Execution & Activity Log Drawer -->
+      <section id="activityDrawer" class="activity-drawer hidden" aria-label="Execution Activity Logs">
+        <div class="activity-drawer-head">
+          <div class="activity-drawer-title">
+            <span id="activityDrawerTitle"></span>
+            <span class="plain-meta tone-tabular" id="activityDrawerMeta"></span>
+          </div>
+          <div class="activity-drawer-actions">
+            <button id="activityRollbackBtn" type="button" class="tone-btn hidden" data-variant="secondary" data-size="sm" onclick="rollbackFromActivityDrawer()"></button>
+            <button id="activityCopyBtn" type="button" class="tone-btn" data-variant="ghost" data-size="sm" onclick="copyActivityLogs()"></button>
+            <button id="activityClearBtn" type="button" class="tone-btn" data-variant="ghost" data-size="sm" onclick="clearActivityLogs()"></button>
+            <button type="button" class="tone-overlay-close tone-focus" data-dialog-close="true" aria-label="关闭" onclick="toggleActivityDrawer(false)">
+              <svg class="svg-ico svg-ico-xs" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+            </button>
+          </div>
+        </div>
+        <div class="activity-drawer-body tone-mono tone-scrollbar" id="activityDrawerBody"></div>
+      </section>
     </div>
   </div>
 
-  <!-- Modal 1: Commands / AI Handoff / Audit / Device Report -->
+  <!-- Modal 1: Commands / AI Handoff / Audit / Device Report / Snapshot Inspect -->
   <div class="tone-dialog-backdrop" id="modalBackdrop" data-state="closed" aria-hidden="true" inert onclick="if(event.target===this) closeModal('modalBackdrop')">
     <div class="tone-dialog-content dialog-wide tone-scrollbar" data-state="closed" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
       <div class="tone-dialog-header">
@@ -360,7 +397,7 @@
     </div>
   </div>
 
-  <!-- Modal 2: Direct Execution Confirm -> Live SSE Progress -> Before/After Scorecard -->
+  <!-- Modal 2: Visual Dry-Run Diff Preview -> Live Streaming Progress -> Before/After Scorecard -->
   <div class="tone-dialog-backdrop" id="execBackdrop" data-state="closed" aria-hidden="true" inert onclick="if(event.target===this && !execRunning) closeModal('execBackdrop')">
     <div class="tone-dialog-content dialog-wide tone-scrollbar" data-state="closed" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="execTitle">
       <div class="tone-dialog-header">
@@ -370,11 +407,16 @@
         </button>
       </div>
       <p class="tone-dialog-body dialog-desc" id="execDesc"></p>
+      <div id="execPreviewWrap" class="hidden"></div>
       <div id="execProgressWrap" class="exec-progress-wrap hidden">
+        <div class="exec-phase-bar">
+          <span class="exec-phase-label" id="execPhaseLabel"></span>
+          <span class="plain-meta tone-tabular" id="execStepMeta"></span>
+        </div>
         <div id="execProgressTrack" class="tone-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span class="tone-progress-bar" id="execProgressFill"></span></div>
       </div>
       <div id="execScorecardWrap" class="hidden"></div>
-      <pre class="dialog-code tone-mono tone-scrollbar hidden" id="execLogBox"></pre>
+      <div class="dialog-code exec-log-box tone-mono tone-scrollbar hidden" id="execLogBox" role="log" aria-live="polite"></div>
       <div class="tone-dialog-footer" id="execFooter"></div>
     </div>
   </div>
@@ -394,7 +436,7 @@
     </div>
   </div>
 
-  <!-- Modal 4: Generic Action Confirmation -->
+  <!-- Modal 4: Generic Action Confirmation (with optional Snapshot Undo Preview) -->
   <div class="tone-dialog-backdrop" id="confirmBackdrop" data-state="closed" aria-hidden="true" inert onclick="if(event.target===this) closeModal('confirmBackdrop')">
     <div class="tone-dialog-content dialog-compact tone-scrollbar" data-state="closed" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
       <div class="tone-dialog-header">
@@ -404,14 +446,57 @@
         </button>
       </div>
       <p class="tone-dialog-body dialog-desc" id="confirmDesc"></p>
+      <div id="confirmExtra" class="hidden"></div>
       <div class="tone-dialog-footer" id="confirmFooter"></div>
+    </div>
+  </div>
+
+  <!-- Modal 5: Global Command & Package Search Palette (⌘K / /) -->
+  <div class="tone-dialog-backdrop" id="cmdBackdrop" data-state="closed" aria-hidden="true" inert onclick="if(event.target===this) closeModal('cmdBackdrop')">
+    <div class="tone-dialog-content cmd-dialog" data-state="closed" tabindex="-1" role="dialog" aria-modal="true" aria-label="Command Palette">
+      <div class="cmd-input-wrap">
+        <svg class="svg-ico svg-ico-sm cmd-search-ico" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+        <input id="cmdSearchInput" type="search" class="cmd-input" autocomplete="off" spellcheck="false" />
+        <button type="button" class="tone-overlay-close tone-focus" data-dialog-close="true" aria-label="关闭" onclick="closeModal('cmdBackdrop')">
+          <svg class="svg-ico svg-ico-xs" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        </button>
+      </div>
+      <div class="cmd-tabs tone-no-scrollbar" id="cmdTabs" role="tablist"></div>
+      <div class="cmd-list tone-scrollbar" id="cmdResults" role="listbox"></div>
+      <div class="cmd-footer">
+        <span class="plain-meta" id="cmdHintText"></span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal 6: Searchable Bilingual Redline Shield Inspector -->
+  <div class="tone-dialog-backdrop" id="redlineBackdrop" data-state="closed" aria-hidden="true" inert onclick="if(event.target===this) closeModal('redlineBackdrop')">
+    <div class="tone-dialog-content dialog-wide tone-scrollbar" data-state="closed" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="redlineTitle">
+      <div class="tone-dialog-header">
+        <h3 class="tone-dialog-title" id="redlineTitle"></h3>
+        <button type="button" class="tone-overlay-close tone-focus" data-dialog-close="true" aria-label="关闭" onclick="closeModal('redlineBackdrop')">
+          <svg class="svg-ico svg-ico-xs" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        </button>
+      </div>
+      <p class="tone-dialog-body dialog-desc" id="redlineDesc"></p>
+      <div class="redline-search-row">
+        <div class="inline-search redline-search-box">
+          <svg class="svg-ico svg-ico-sm" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+          <input id="redlineSearchInput" type="search" class="tone-input inline-search-input redline-search-input" />
+        </div>
+        <select id="redlineGroupSelect" class="tone-input filter-select" aria-label="Redline group filter" onchange="setRedlineGroup(this.value)"></select>
+      </div>
+      <div class="redline-list tone-scrollbar" id="redlineList"></div>
+      <div class="tone-dialog-footer">
+        <button id="redlineCloseBtn" type="button" class="tone-btn" data-variant="primary" data-size="sm" onclick="closeModal('redlineBackdrop')"></button>
+      </div>
     </div>
   </div>
 
   <div class="app-toast tone-glass-floating" id="toast" data-visible="false" role="status" aria-live="polite"></div>
   <div class="tip-popover tone-tooltip-content" id="tipPopover" data-visible="false" role="tooltip"></div>
 
-  <script src="./i18n.js?v=8"></script>
-  <script src="./app.js?v=9"></script>
+  <script src="./i18n.js?v=9"></script>
+  <script src="./app.js?v=10"></script>
 </body>
 </html>

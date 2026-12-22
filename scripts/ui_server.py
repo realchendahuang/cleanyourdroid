@@ -14,8 +14,10 @@ from __future__ import annotations
 
 import argparse
 import datetime
+import hashlib
 import json
 import os
+import platform
 import queue
 import re
 import secrets
@@ -439,6 +441,38 @@ PRESETS = {
 }
 
 PKG_RE = re.compile(r"^(#\s*)?([a-zA-Z][a-zA-Z0-9_]*(?:\.[a-zA-Z0-9_]+)+)\s*(?:#\s*(.*))?$")
+RESIDENT_RAM_RE = re.compile(r"(?:常驻\s*~?\s*(\d+)\s*MB|~(\d+)\s*MB(?:\s*resident)?|(\d+)\s*MB\s*resident)", re.IGNORECASE)
+REDLINE_GROUP_RE = re.compile(r"^#\s*\d+\.\s*(.+)$")
+
+VENDOR_LABELS: dict[str, tuple[str, str]] = {
+    "oplus": ("OPPO / 一加 / 真我", "OPPO / OnePlus / realme"),
+    "universal": ("Android 通用", "Universal Android"),
+    "xiaomi": ("小米 / Redmi / POCO", "Xiaomi / Redmi / POCO"),
+    "samsung": ("三星 Galaxy", "Samsung Galaxy"),
+    "vivo": ("vivo / iQOO", "vivo / iQOO"),
+    "honor-meizu": ("荣耀 / 魅族", "Honor / Meizu"),
+    "tv": ("Android TV / 电视", "Android TV / Boxes"),
+}
+
+MODULE_RISK_MAP: dict[str, str] = {
+    "01": "safe",
+    "02": "safe",
+    "03": "optional",
+    "04": "optional",
+    "05": "optional",
+    "06": "optional",
+    "07": "optional",
+    "08": "optional",
+    "09": "caution",
+    "10": "safe",
+    "11": "safe",
+    "12": "optional",
+    "13": "safe",
+    "14": "optional",
+    "15": "safe",
+    "16": "safe",
+    "17": "safe",
+}
 
 FRIENDLY_LABELS: dict[str, tuple[str, str]] = {
     "com.oplus.statistics.rom": ("用户体验统计", "UX Telemetry"),
@@ -519,15 +553,44 @@ FRIENDLY_LABELS: dict[str, tuple[str, str]] = {
 }
 
 
-def short_labels(note: str, pkg: str) -> tuple[str, str]:
-    if pkg in FRIENDLY_LABELS:
-        return FRIENDLY_LABELS[pkg]
-    s = re.sub(r"^\[[^\]]+\]\s*", "", note).strip()
-    s = re.split(r"[（(]", s, maxsplit=1)[0].strip()
-    if "/" in s:
+def short_labels(note_zh: str, pkg: str, en_part: str = "") -> tuple[str, str, str]:
+    """Extract (label_zh, label_en, note_en) from inline bilingual profile comments."""
+    cleaned_zh = re.sub(r"^\[[^\]]+\]\s*", "", note_zh).strip()
+    s = re.split(r"[（(]", cleaned_zh, maxsplit=1)[0].strip()
+    if "/" in s and len(s) > 24:
         s = s.split("/", 1)[0].strip()
+
+    label_en = ""
+    note_en = ""
+    if en_part:
+        if " — " in en_part:
+            le, ne = en_part.split(" — ", 1)
+            label_en = le.strip()
+            note_en = ne.strip()
+        elif " - " in en_part:
+            le, ne = en_part.split(" - ", 1)
+            label_en = le.strip()
+            note_en = ne.strip()
+        else:
+            label_en = en_part.strip()
+            note_en = en_part.strip()
+
+    if pkg in FRIENDLY_LABELS:
+        fl_zh, fl_en = FRIENDLY_LABELS[pkg]
+        return (fl_zh or s or pkg), (label_en or fl_en), (note_en or label_en or fl_en)
+
     fallback_en = pkg.rsplit(".", 1)[-1].replace("_", " ").title()
-    return (s or fallback_en), fallback_en
+    return (s or label_en or fallback_en), (label_en or fallback_en), (note_en or label_en or fallback_en)
+
+
+def _extract_est_ram_mb(raw_note: str) -> int:
+    m = RESIDENT_RAM_RE.search(raw_note or "")
+    if not m:
+        return 0
+    for grp in m.groups():
+        if grp and grp.isdigit():
+            return int(grp)
+    return 0
 
 
 def parse_profile_file(path: Path, include_commented: bool = False) -> list[dict[str, Any]]:
@@ -541,27 +604,50 @@ def parse_profile_file(path: Path, include_commented: bool = False) -> list[dict
             continue
         is_commented = bool(m.group(1))
         pkg = m.group(2)
-        note = (m.group(3) or "").strip()
-        label_zh, label_en = short_labels(note, pkg)
+        raw_note = (m.group(3) or "").strip()
+
+        if " | " in raw_note:
+            zh_note, en_part = raw_note.split(" | ", 1)
+            zh_note = zh_note.strip()
+            en_part = en_part.strip()
+        else:
+            zh_note, en_part = raw_note, ""
+
+        is_caution_tag = (
+            "[谨慎]" in zh_note
+            or "[慎用]" in zh_note
+            or "默认保留" in zh_note
+            or "谨慎" in zh_note
+            or "慎用" in zh_note
+            or "aiunit" in pkg
+        )
+        label_zh, label_en, note_en = short_labels(zh_note, pkg, en_part)
+        est_ram_mb = _extract_est_ram_mb(raw_note)
+
         if is_commented and not include_commented:
-            if "默认保留" in note or "谨慎" in note or "aiunit" in pkg:
+            if is_caution_tag:
                 items.append({
                     "pkg": pkg,
                     "label": label_zh,
                     "labelEn": label_en,
-                    "note": note or pkg,
+                    "note": zh_note or pkg,
+                    "noteEn": note_en or label_en,
+                    "estRamMb": est_ram_mb,
                     "defaultSelected": False,
                     "caution": True,
                     "recommended": False,
                 })
             continue
+
         items.append({
             "pkg": pkg,
             "label": label_zh,
             "labelEn": label_en,
-            "note": note or pkg,
+            "note": zh_note or pkg,
+            "noteEn": note_en or label_en,
+            "estRamMb": est_ram_mb,
             "defaultSelected": not is_commented,
-            "caution": False,
+            "caution": bool(is_commented and is_caution_tag),
             "recommended": pkg in RECOMMENDED_REMOVABLE,
         })
     return items
@@ -570,18 +656,37 @@ def parse_profile_file(path: Path, include_commented: bool = False) -> list[dict
 def parse_redline_file(path: Path) -> list[dict[str, str]]:
     items: list[dict[str, str]] = []
     cur_group = "核心系统保护"
+    cur_group_en = "Core System Protection"
     for raw in path.read_text(encoding="utf-8").splitlines():
         s = raw.strip()
         if not s:
             continue
         if s.startswith("#"):
-            txt = s.lstrip("#").strip()
-            if txt and not txt.startswith("scripts/") and not txt.startswith("一旦命中"):
-                cur_group = txt
+            gm = REDLINE_GROUP_RE.match(s)
+            if gm:
+                header_txt = gm.group(1).strip()
+                if " | " in header_txt:
+                    zh_g, en_g = header_txt.split(" | ", 1)
+                    cur_group = zh_g.strip()
+                    cur_group_en = en_g.strip()
+                else:
+                    cur_group = header_txt
+                    cur_group_en = header_txt
             continue
-        pkg = s.split("#", 1)[0].strip()
+        if "#" in s:
+            pkg_part, note_part = s.split("#", 1)
+            pkg = pkg_part.strip()
+            note = note_part.strip()
+        else:
+            pkg = s.strip()
+            note = ""
         if pkg:
-            items.append({"pkg": pkg, "group": cur_group})
+            items.append({
+                "pkg": pkg,
+                "group": cur_group,
+                "groupEn": cur_group_en,
+                "note": note,
+            })
     return items
 
 
@@ -597,18 +702,33 @@ def parse_firmware_info() -> dict[str, str]:
 
 
 def build_catalog() -> dict[str, Any]:
+    """Build 100% deterministic v2 catalog payload (no wall-clock timestamp drift)."""
     modules: list[dict[str, Any]] = []
+    total_pkgs = 0
+    active_pkgs = 0
+    caution_pkgs = 0
     for fname, meta in MODULE_META.items():
         fpath = PROFILES_DIR / fname
         if not fpath.exists():
             continue
         pkgs = parse_profile_file(fpath, include_commented=bool(meta.get("includeCommentedPackages")))
+        total_pkgs += len(pkgs)
+        for p in pkgs:
+            if p.get("caution"):
+                caution_pkgs += 1
+            elif p.get("defaultSelected"):
+                active_pkgs += 1
+        v_scope = meta.get("vendorScope", "oplus")
+        v_zh, v_en = VENDOR_LABELS.get(v_scope, (v_scope, v_scope))
         modules.append({
             "id": meta["id"],
             "icon": meta["icon"],
             "file": f"profiles/{fname}",
             "tier": meta["tier"],
-            "vendorScope": meta.get("vendorScope", "oplus"),
+            "risk": MODULE_RISK_MAP.get(meta["id"], "optional"),
+            "vendorScope": v_scope,
+            "vendorLabel": v_zh,
+            "vendorLabelEn": v_en,
             "recommended": bool(meta.get("recommended")),
             "title": meta["title"],
             "titleEn": meta.get("titleEn", meta["title"]),
@@ -623,25 +743,58 @@ def build_catalog() -> dict[str, Any]:
     redline = parse_redline_file(PROFILES_DIR / "redline-do-not-touch.txt")
     apps_file = PROFILES_DIR / "recommended-apps.json"
     recommended_apps = json.loads(apps_file.read_text(encoding="utf-8")) if apps_file.exists() else []
-    return {
-        "generatedAt": datetime.datetime.now().isoformat(timespec="seconds"),
+    verified_file = ROOT_DIR / "devices" / "verified.json"
+    verified_devices = json.loads(verified_file.read_text(encoding="utf-8")) if verified_file.exists() else {"legend": {}, "entries": []}
+
+    tweaks_enriched = [
+        {**tw, **engine.tweak_metadata(tw["id"])}
+        for tw in TWEAKS_CATALOG
+    ]
+
+    catalog: dict[str, Any] = {
+        "schemaVersion": 2,
+        "stats": {
+            "moduleCount": len(modules),
+            "packageCount": total_pkgs,
+            "activePackageCount": active_pkgs,
+            "cautionPackageCount": caution_pkgs,
+            "redlineCount": len(redline),
+            "tweakCount": len(tweaks_enriched),
+            "quickAppCount": len(engine.QUICKAPP_CATALOG),
+            "recommendedAppCount": len(recommended_apps),
+            "verifiedDeviceCount": len(verified_devices.get("entries") or []),
+        },
         "baselineFirmware": parse_firmware_info(),
         "modules": modules,
         "redline": redline,
-        "tweaks": TWEAKS_CATALOG,
+        "tweaks": tweaks_enriched,
         "presets": PRESETS,
+        "quickApps": engine.QUICKAPP_CATALOG,
         "recommendedApps": recommended_apps,
+        "verifiedDevices": {
+            "updatedAt": verified_devices.get("updatedAt", ""),
+            "legend": verified_devices.get("legend", {}),
+            "entries": verified_devices.get("entries", []),
+        },
     }
+    catalog["demoDevices"] = engine.build_demo_devices(catalog)
+
+    canonical = json.dumps(catalog, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    content_hash = hashlib.sha256(canonical).hexdigest()[:12]
+    return {"schemaVersion": 2, "contentHash": content_hash, **{k: v for k, v in catalog.items() if k != "schemaVersion"}}
 
 
-def validate_and_save_plan(payload: dict[str, Any], catalog: dict[str, Any], device: dict[str, Any] | None = None) -> dict[str, Any]:
+def validate_and_save_plan(
+    payload: dict[str, Any],
+    catalog: dict[str, Any],
+    device: dict[str, Any] | None = None,
+    save: bool = True,
+) -> dict[str, Any]:
     allowed_actions = {"auto", "freeze", "limit", "suspend", "mute", "uninstall", "restore", "skip"}
     allowed_tweaks = {t["id"] for t in catalog["tweaks"]}
-    redline_pkgs = {r["pkg"] for r in catalog["redline"]}
-    if device and device.get("hasCellular"):
-        redline_pkgs |= engine.CELLULAR_PROTECTED
-    if device:
-        redline_pkgs |= set(device.get("dynamicGuards") or [])
+    static_redline = {r["pkg"] for r in catalog["redline"]}
+    has_cellular = bool(device.get("hasCellular", True)) if device else True
+    dynamic_guards = set((device or {}).get("dynamicGuards") or [])
 
     known_pkgs: set[str] = {p["pkg"] for mod in catalog["modules"] for p in mod["packages"]}
     clean_pkg_ops: list[dict[str, str]] = []
@@ -649,10 +802,14 @@ def validate_and_save_plan(payload: dict[str, Any], catalog: dict[str, Any], dev
     for entry in payload.get("packageOps", []):
         pkg = str(entry.get("pkg", "")).strip()
         act = str(entry.get("action", "skip")).strip()
-        if act == "skip" or act not in allowed_actions or pkg not in known_pkgs:
+        if act == "skip" or act not in allowed_actions or not engine.STRICT_PKG_RE.match(pkg):
             continue
-        if act != "restore" and pkg in redline_pkgs:
-            blocked_redline.append(pkg)
+        if act != "restore":
+            is_red, _reason = engine.is_package_redlined(pkg, static_redline, dynamic_guards, has_cellular)
+            if is_red:
+                blocked_redline.append(pkg)
+                continue
+        if pkg not in known_pkgs:
             continue
         clean_pkg_ops.append({"pkg": pkg, "action": act, "module": str(entry.get("module", ""))})
 
@@ -685,8 +842,6 @@ def validate_and_save_plan(payload: dict[str, Any], catalog: dict[str, Any], dev
     raw_tool = str(payload.get("toolAction") or "").strip()
     clean_tool = raw_tool if raw_tool in {"reapply", "restore-all", "wireless", "quickapp-off", "quickapp-off-all", "quickapp-on"} else ""
 
-    SNAP_DIR.mkdir(parents=True, exist_ok=True)
-    ts = datetime.datetime.now().strftime("%Y%m%d-%H%M%S")
     plan = {
         "schemaVersion": 3,
         "submittedAt": datetime.datetime.now().isoformat(timespec="seconds"),
@@ -706,16 +861,27 @@ def validate_and_save_plan(payload: dict[str, Any], catalog: dict[str, Any], dev
         "notes": str(payload.get("notes", ""))[:300],
     }
 
-    latest_file = SNAP_DIR / "approved-plan.json"
-    archive_file = SNAP_DIR / f"approved-plan-{ts}.json"
-    text = json.dumps(plan, ensure_ascii=False, indent=2) + "\n"
-    latest_file.write_text(text, encoding="utf-8")
-    archive_file.write_text(text, encoding="utf-8")
+    saved_to = ""
+    archive_rel = ""
+    if save:
+        SNAP_DIR.mkdir(parents=True, exist_ok=True)
+        ts = datetime.datetime.now().strftime("%Y%m%d-%H%M%S")
+        latest_file = SNAP_DIR / "approved-plan.json"
+        archive_file = SNAP_DIR / f"approved-plan-{ts}.json"
+        text = json.dumps(plan, ensure_ascii=False, indent=2) + "\n"
+        latest_file.write_text(text, encoding="utf-8")
+        archive_file.write_text(text, encoding="utf-8")
+        try:
+            saved_to = str(latest_file.relative_to(ROOT_DIR))
+            archive_rel = str(archive_file.relative_to(ROOT_DIR))
+        except ValueError:
+            saved_to = str(latest_file)
+            archive_rel = str(archive_file)
 
     return {
         "ok": True,
-        "savedTo": str(latest_file.relative_to(ROOT_DIR)),
-        "archive": str(archive_file.relative_to(ROOT_DIR)),
+        "savedTo": saved_to,
+        "archive": archive_rel,
         "summary": {
             "packageOpsCount": len(clean_pkg_ops),
             "tweaksCount": len(clean_tweaks),
@@ -734,20 +900,27 @@ def validate_and_save_plan(payload: dict[str, Any], catalog: dict[str, Any], dev
     }
 
 
-def make_handler(port: int, default_serial: str | None, wait_event: threading.Event | None, plan_holder: dict[str, Any]):
+MAX_STORED_JOBS = 50
+
+
+class ReusableThreadingHTTPServer(ThreadingHTTPServer):
+    allow_reuse_address = True
+    daemon_threads = True
+
+
+def make_handler(port: int, default_serial: str | None, wait_event: threading.Event | None, plan_holder: dict[str, Any], preload_state: bool = True):
     state_lock = threading.Lock()
     jobs_lock = threading.Lock()
     adb_install_lock = threading.Lock()
     cache: dict[str, Any] = {"catalog": None, "device": None, "serial": default_serial}
     jobs: dict[str, dict[str, Any]] = {}
+    job_order: list[str] = []
+    active_jobs_by_serial: dict[str, str] = {}
     session_token = secrets.token_hex(24)
-
-    allowed_hosts = {f"127.0.0.1:{port}", f"localhost:{port}"}
-    allowed_origins = {f"http://127.0.0.1:{port}", f"http://localhost:{port}"}
 
     def resolve_serial(req_serial: str | None) -> str | None:
         if req_serial:
-            online = {d["serial"] for d in engine.list_adb_devices()}
+            online = {d["serial"] for d in engine.list_adb_devices(use_cache=True)}
             if req_serial in online:
                 return req_serial
         return cache["serial"] or default_serial
@@ -760,7 +933,9 @@ def make_handler(port: int, default_serial: str | None, wait_event: threading.Ev
             if refresh or cache["catalog"] is None:
                 cache["catalog"] = build_catalog()
             if refresh or changed_serial or cache["device"] is None:
-                cache["device"] = engine.collect_live_device_state(serial=cache["serial"])
+                if refresh:
+                    engine.invalidate_probe_cache()
+                cache["device"] = engine.collect_live_device_state(serial=cache["serial"], use_probe_cache=not refresh)
                 if cache["device"].get("activeSerial"):
                     cache["serial"] = cache["device"]["activeSerial"]
             return {"mode": "local", "catalog": cache["catalog"], "device": cache["device"]}
@@ -770,58 +945,120 @@ def make_handler(port: int, default_serial: str | None, wait_event: threading.Ev
             j = jobs.get(job_id)
             if not j:
                 return
+            if "pct" in event:
+                j["pct"] = event["pct"]
+            if event.get("type") == "done" and "report" in event:
+                j["report"] = event["report"]
             j["history"].append(event)
             for q in list(j["subscribers"]):
                 q.put(event)
 
-    def spawn_native_job(kind: str, runner, target_serial: str | None, extra_meta: dict[str, Any] | None = None) -> str:
+    def _prune_old_jobs_locked() -> None:
+        while len(job_order) > MAX_STORED_JOBS:
+            oldest = job_order[0]
+            j = jobs.get(oldest)
+            if j and not j.get("done"):
+                break
+            job_order.pop(0)
+            jobs.pop(oldest, None)
+
+    def spawn_native_job(
+        kind: str,
+        runner,
+        target_serial: str | None,
+        extra_meta: dict[str, Any] | None = None,
+        mutating: bool = True,
+        preloaded_device: dict[str, Any] | None = None,
+    ) -> tuple[str | None, str | None]:
+        """Spawn a background job; returns (job_id, conflict_active_job_id)."""
+        serial_key = target_serial or "__default__"
         job_id = secrets.token_hex(8)
+        cancel_ev = threading.Event()
         with jobs_lock:
-            jobs[job_id] = {"id": job_id, "kind": kind, "done": False, "history": [], "subscribers": []}
+            if mutating and serial_key in active_jobs_by_serial:
+                return None, active_jobs_by_serial[serial_key]
+            if mutating:
+                active_jobs_by_serial[serial_key] = job_id
+            jobs[job_id] = {
+                "id": job_id,
+                "kind": kind,
+                "serial": target_serial or "",
+                "mutating": mutating,
+                "done": False,
+                "cancelled": False,
+                "pct": 0,
+                "report": None,
+                "cancelEvent": cancel_ev,
+                "history": [],
+                "subscribers": [],
+            }
+            job_order.append(job_id)
+            _prune_old_jobs_locked()
 
         def worker() -> None:
             started = time.time()
-            before = engine.quick_benchmark_probe(serial=target_serial)
-            push_job_event(job_id, {"type": "start", "kind": kind, "before": before, "pct": 6, **(extra_meta or {})})
-
-            def emit(line: str, pct: int) -> None:
-                push_job_event(job_id, {"type": "log", "line": line, "pct": pct})
-
-            res = {"ok": False, "rollbackFiles": []}
             try:
-                res = runner(emit)
-            except Exception as exc:
-                emit(f"[ERROR] {exc}", 94)
+                before = (
+                    engine.benchmark_from_device_state(preloaded_device)
+                    if (preloaded_device and preloaded_device.get("connected"))
+                    else engine.quick_benchmark_probe(serial=target_serial)
+                )
+                push_job_event(job_id, {"type": "start", "kind": kind, "before": before, "pct": 6, **(extra_meta or {})})
 
-            time.sleep(0.8)
-            after = engine.quick_benchmark_probe(serial=target_serial)
-            fresh = get_state(refresh=True, req_serial=target_serial)
-            dev = fresh.get("device") or {}
-            props = dev.get("props") or {}
-            report = {
-                "ok": bool(res.get("ok")),
-                "kind": kind,
-                "durationSec": round(time.time() - started, 1),
-                "before": before,
-                "after": after,
-                "memDeltaMb": after["memAvailableMb"] - before["memAvailableMb"],
-                "disabledDelta": after["disabledCount"] - before["disabledCount"],
-                "crashesAfter": after["crashCount"],
-                "rollbackFiles": res.get("rollbackFiles") or [],
-                "deviceModel": props.get("market_name") or props.get("model", "Android Device"),
-                "osVersion": props.get("coloros", ""),
-                "osDisplay": dev.get("osDisplay", ""),
-                "timestamp": datetime.datetime.now().strftime("%Y-%m-%d %H:%M"),
-            }
-            push_job_event(job_id, {"type": "done", "pct": 100, "report": report})
-            with jobs_lock:
-                if job_id in jobs:
-                    jobs[job_id]["done"] = True
+                def emit_plain(line: str, pct: int) -> None:
+                    push_job_event(job_id, {"type": "log", "line": line, "pct": pct})
+
+                def event_cb(ev: dict[str, Any]) -> None:
+                    push_job_event(job_id, ev)
+
+                res: dict[str, Any] = {"ok": False, "cancelled": False, "rollbackFiles": []}
+                try:
+                    res = runner(emit_plain, cancel_ev, event_cb)
+                except Exception as exc:
+                    push_job_event(job_id, {"type": "log", "line": f"[ERROR] {exc}", "pct": 94, "level": "error", "status": "fail"})
+
+                if mutating:
+                    time.sleep(0.25)
+                    fresh = get_state(refresh=True, req_serial=target_serial)
+                    dev = fresh.get("device") or {}
+                    after = engine.benchmark_from_device_state(dev)
+                else:
+                    dev = preloaded_device or (cache.get("device") or {})
+                    after = before
+
+                props = dev.get("props") or {}
+                report = {
+                    "ok": bool(res.get("ok")),
+                    "cancelled": bool(res.get("cancelled")),
+                    "kind": kind,
+                    "durationSec": round(time.time() - started, 1),
+                    "before": before,
+                    "after": after,
+                    "memDeltaMb": after["memAvailableMb"] - before["memAvailableMb"],
+                    "disabledDelta": after["disabledCount"] - before["disabledCount"],
+                    "crashesAfter": after["crashCount"],
+                    "rollbackFiles": res.get("rollbackFiles") or [],
+                    "deviceModel": props.get("market_name") or props.get("model", "Android Device"),
+                    "osVersion": props.get("coloros", ""),
+                    "osDisplay": dev.get("osDisplay", ""),
+                    "timestamp": datetime.datetime.now().strftime("%Y-%m-%d %H:%M"),
+                }
+                with jobs_lock:
+                    if job_id in jobs:
+                        jobs[job_id]["cancelled"] = bool(res.get("cancelled"))
+                push_job_event(job_id, {"type": "done", "pct": 100, "report": report})
+            finally:
+                with jobs_lock:
+                    if job_id in jobs:
+                        jobs[job_id]["done"] = True
+                    if mutating and active_jobs_by_serial.get(serial_key) == job_id:
+                        active_jobs_by_serial.pop(serial_key, None)
 
         threading.Thread(target=worker, daemon=True).start()
-        return job_id
+        return job_id, None
 
-    threading.Thread(target=lambda: get_state(refresh=True), daemon=True).start()
+    if preload_state:
+        threading.Thread(target=lambda: get_state(refresh=True), daemon=True).start()
 
     class CompanionHandler(SimpleHTTPRequestHandler):
         extensions_map = {
@@ -840,16 +1077,32 @@ def make_handler(port: int, default_serial: str | None, wait_event: threading.Ev
         def log_message(self, format: str, *args: Any) -> None:
             sys.stderr.write(f"[ui_server] {self.address_string()} - {format % args}\n")
 
-        def _is_local_host(self) -> bool:
-            return (self.headers.get("Host") or "").strip().lower() in allowed_hosts
+        def _bound_port(self) -> int:
+            return int(getattr(self.server, "server_port", port) or port)
 
-        def _check_mutation_security(self) -> bool:
+        def _allowed_hosts(self) -> set[str]:
+            p = self._bound_port()
+            return {f"127.0.0.1:{p}", f"localhost:{p}"}
+
+        def _allowed_origins(self) -> set[str]:
+            p = self._bound_port()
+            return {f"http://127.0.0.1:{p}", f"http://localhost:{p}"}
+
+        def _is_local_host(self) -> bool:
+            return (self.headers.get("Host") or "").strip().lower() in self._allowed_hosts()
+
+        def _check_local_get_security(self) -> bool:
             if not self._is_local_host():
                 self.send_json({"ok": False, "error": "Forbidden host"}, HTTPStatus.FORBIDDEN)
                 return False
             origin = (self.headers.get("Origin") or "").strip().lower()
-            if origin and origin not in allowed_origins:
+            if origin and origin not in self._allowed_origins():
                 self.send_json({"ok": False, "error": "Forbidden origin"}, HTTPStatus.FORBIDDEN)
+                return False
+            return True
+
+        def _check_mutation_security(self) -> bool:
+            if not self._check_local_get_security():
                 return False
             tok = (self.headers.get("X-CleanYourDroid-Token") or self.headers.get("X-Oplus-Token") or "").strip()
             if not tok or not secrets.compare_digest(tok, session_token):
@@ -877,15 +1130,24 @@ def make_handler(port: int, default_serial: str | None, wait_event: threading.Ev
             qs = parse_qs(parsed.query)
             req_serial = (qs.get("serial", [""])[0] or "").strip() or None
 
+            if parsed.path.startswith("/api/"):
+                if not self._check_local_get_security():
+                    return
+
             if parsed.path == "/api/health":
-                if not self._is_local_host():
-                    self.send_json({"ok": False, "error": "Forbidden host"}, HTTPStatus.FORBIDDEN)
-                    return
-                origin = (self.headers.get("Origin") or "").strip().lower()
-                if origin and origin not in allowed_origins:
-                    self.send_json({"ok": False, "error": "Forbidden origin"}, HTTPStatus.FORBIDDEN)
-                    return
-                self.send_json({"ok": True, "mode": "local", "csrfToken": session_token, "adbBin": engine.find_adb_binary()})
+                probe = engine.probe_adb_connection(use_cache=True)
+                with jobs_lock:
+                    active_cnt = len(active_jobs_by_serial)
+                self.send_json({
+                    "ok": True,
+                    "mode": "local",
+                    "csrfToken": session_token,
+                    "adbBin": probe["adbBin"],
+                    "adbReady": probe["adbReady"],
+                    "hostOs": platform.system().lower(),
+                    "activeJobs": active_cnt,
+                    "capabilities": ["batch-exec", "preview", "sse-structured", "cancel", "snapshot-inspect"],
+                })
                 return
 
             if parsed.path == "/api/state":
@@ -894,25 +1156,16 @@ def make_handler(port: int, default_serial: str | None, wait_event: threading.Ev
                 return
 
             if parsed.path == "/api/device-report":
-                if not self._is_local_host():
-                    self.send_json({"ok": False, "error": "Forbidden host"}, HTTPStatus.FORBIDDEN)
-                    return
                 res = engine.build_anonymized_device_report(serial=resolve_serial(req_serial))
                 self.send_json(res, HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST)
                 return
 
             if parsed.path == "/api/match":
-                if not self._is_local_host():
-                    self.send_json({"ok": False, "error": "Forbidden host"}, HTTPStatus.FORBIDDEN)
-                    return
                 res = engine.match_device_packages(serial=resolve_serial(req_serial))
                 self.send_json(res, HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST)
                 return
 
             if parsed.path == "/api/screencap":
-                if not self._is_local_host():
-                    self.send_json({"ok": False, "error": "Forbidden host"}, HTTPStatus.FORBIDDEN)
-                    return
                 rc, png_bytes = engine.run_adb_bytes(["exec-out", "screencap", "-p"], serial=resolve_serial(req_serial), timeout=12)
                 if rc != 0 or not png_bytes.startswith(b"\x89PNG"):
                     self.send_json({"ok": False, "error": "Failed to capture device screen"}, HTTPStatus.BAD_GATEWAY)
@@ -923,6 +1176,35 @@ def make_handler(port: int, default_serial: str | None, wait_event: threading.Ev
                 self.send_header("Cache-Control", "no-store")
                 self.end_headers()
                 self.wfile.write(png_bytes)
+                return
+
+            m_snap = re.match(r"^/api/snapshots/([^/]+)$", parsed.path)
+            if m_snap:
+                fname = unquote(m_snap.group(1))
+                res = engine.inspect_rollback_file(fname)
+                status = HTTPStatus.OK if res.get("ok") else HTTPStatus(res.get("status", 400))
+                self.send_json(res, status)
+                return
+
+            m_job_status = re.match(r"^/api/jobs/([a-f0-9]{16})$", parsed.path)
+            if m_job_status:
+                job_id = m_job_status.group(1)
+                with jobs_lock:
+                    j = jobs.get(job_id)
+                    if not j:
+                        self.send_json({"ok": False, "error": "Job not found"}, HTTPStatus.NOT_FOUND)
+                        return
+                    payload = {
+                        "ok": True,
+                        "id": j["id"],
+                        "kind": j["kind"],
+                        "done": j["done"],
+                        "cancelled": j["cancelled"],
+                        "pct": j["pct"],
+                        "report": j["report"],
+                        "events": list(j["history"]),
+                    }
+                self.send_json(payload)
                 return
 
             m_job = re.match(r"^/api/jobs/([a-f0-9]{16})/stream$", parsed.path)
@@ -940,7 +1222,8 @@ def make_handler(port: int, default_serial: str | None, wait_event: threading.Ev
                 self.send_response(HTTPStatus.OK)
                 self.send_header("Content-Type", "text/event-stream; charset=utf-8")
                 self.send_header("Cache-Control", "no-cache")
-                self.send_header("Connection", "keep-alive")
+                self.send_header("Connection", "close")
+                self.close_connection = True
                 self.end_headers()
                 try:
                     while True:
@@ -968,6 +1251,36 @@ def make_handler(port: int, default_serial: str | None, wait_event: threading.Ev
         def do_POST(self) -> None:
             parsed = urlparse(self.path)
 
+            if parsed.path in {"/api/preview", "/api/dry-run"}:
+                if not self._check_mutation_security():
+                    return
+                try:
+                    payload = self.read_json_body()
+                    target_serial = resolve_serial(payload.get("serial"))
+                    st = get_state(refresh=False, req_serial=target_serial)
+                    preview = engine.build_plan_preview(payload, st["catalog"], st["device"])
+                    self.send_json(preview)
+                except Exception as exc:
+                    self.send_json({"ok": False, "error": str(exc)}, HTTPStatus.BAD_REQUEST)
+                return
+
+            m_cancel = re.match(r"^/api/jobs/([a-f0-9]{16})/cancel$", parsed.path)
+            if m_cancel:
+                if not self._check_mutation_security():
+                    return
+                job_id = m_cancel.group(1)
+                with jobs_lock:
+                    j = jobs.get(job_id)
+                    if not j:
+                        self.send_json({"ok": False, "error": "Job not found"}, HTTPStatus.NOT_FOUND)
+                        return
+                    if j["done"]:
+                        self.send_json({"ok": True, "id": job_id, "cancelling": False, "done": True})
+                        return
+                    j["cancelEvent"].set()
+                self.send_json({"ok": True, "id": job_id, "cancelling": True, "done": False})
+                return
+
             if parsed.path == "/api/plan":
                 if not self._check_mutation_security():
                     return
@@ -988,20 +1301,37 @@ def make_handler(port: int, default_serial: str | None, wait_event: threading.Ev
                     return
                 try:
                     payload = self.read_json_body()
+                    dry_run = bool(payload.get("dryRun", False))
                     target_serial = resolve_serial(payload.get("serial"))
                     st = get_state(refresh=False, req_serial=target_serial)
                     if not (st.get("device") or {}).get("connected"):
                         self.send_json({"ok": False, "error": "No authorized ADB device connected"}, HTTPStatus.BAD_REQUEST)
                         return
-                    saved = validate_and_save_plan(payload, st["catalog"], st["device"])
+                    saved = validate_and_save_plan(payload, st["catalog"], st["device"], save=not dry_run)
                     plan = saved["plan"]
-                    job_id = spawn_native_job(
-                        "execute",
-                        lambda emit: engine.execute_plan_native(plan, target_serial, emit, dry_run=False),
+                    job_id, conflict_id = spawn_native_job(
+                        "dry-run" if dry_run else "execute",
+                        lambda _emit, cancel_ev, ev_cb: engine.execute_plan_native(
+                            plan,
+                            target_serial,
+                            lambda _l, _p: None,
+                            dry_run=dry_run,
+                            cancel_event=cancel_ev,
+                            preloaded_device=st["device"],
+                            event_cb=ev_cb,
+                        ),
                         target_serial,
-                        {"summary": saved["summary"]},
+                        {"summary": saved["summary"], "dryRun": dry_run},
+                        mutating=not dry_run,
+                        preloaded_device=st["device"],
                     )
-                    self.send_json({"ok": True, "jobId": job_id, "savedTo": saved["savedTo"], "summary": saved["summary"]})
+                    if conflict_id:
+                        self.send_json(
+                            {"ok": False, "error": "Another job is already running on this device", "activeJobId": conflict_id},
+                            HTTPStatus.CONFLICT,
+                        )
+                        return
+                    self.send_json({"ok": True, "jobId": job_id, "dryRun": dry_run, "savedTo": saved["savedTo"], "summary": saved["summary"]})
                 except Exception as exc:
                     self.send_json({"ok": False, "error": str(exc)}, HTTPStatus.BAD_REQUEST)
                 return
@@ -1035,12 +1365,28 @@ def make_handler(port: int, default_serial: str | None, wait_event: threading.Ev
                         self.send_json({"ok": False, "error": "Rollback snapshot not found"}, HTTPStatus.NOT_FOUND)
                         return
                     target_serial = resolve_serial(payload.get("serial"))
-                    job_id = spawn_native_job(
+                    st = get_state(refresh=False, req_serial=target_serial)
+                    job_id, conflict_id = spawn_native_job(
                         "rollback",
-                        lambda emit: engine.execute_rollback_native(fname, target_serial, emit),
+                        lambda _emit, cancel_ev, ev_cb: engine.execute_rollback_native(
+                            fname,
+                            target_serial,
+                            lambda _l, _p: None,
+                            dry_run=False,
+                            cancel_event=cancel_ev,
+                            event_cb=ev_cb,
+                        ),
                         target_serial,
                         {"file": fname},
+                        mutating=True,
+                        preloaded_device=st.get("device"),
                     )
+                    if conflict_id:
+                        self.send_json(
+                            {"ok": False, "error": "Another job is already running on this device", "activeJobId": conflict_id},
+                            HTTPStatus.CONFLICT,
+                        )
+                        return
                     self.send_json({"ok": True, "jobId": job_id, "file": fname})
                 except Exception as exc:
                     self.send_json({"ok": False, "error": str(exc)}, HTTPStatus.BAD_REQUEST)
@@ -1198,15 +1544,19 @@ def make_handler(port: int, default_serial: str | None, wait_event: threading.Ev
     return CompanionHandler
 
 
-def print_cross_platform_doctor(serial: str | None) -> int:
+def print_cross_platform_doctor(serial: str | None, as_json: bool = False) -> int:
     d = engine.collect_live_device_state(serial=serial)
+    if as_json:
+        print(json.dumps(d, ensure_ascii=False, indent=2))
+        return 0 if d.get("connected") else 1
     if not d.get("connected"):
         status = d.get("connectionStatus", "no-device")
+        adb_bin = d.get("adbBin") or engine.find_adb_binary()
         print("============================================================")
         print("  CleanYourDroid — Connection & Environment Diagnostics")
         print("============================================================")
         print(f"  Host OS    : {d.get('hostOs', 'unknown')}")
-        print(f"  ADB Ready  : {d.get('adbReady', False)} ({d.get('adbBin', 'adb')})")
+        print(f"  ADB Ready  : {d.get('adbReady', False)} ({adb_bin})")
         print(f"  Status     : {status}")
         if status == "adb-missing":
             print("  Next Step  : Run `python3 scripts/ui_server.py --install-adb` to fetch official Google Platform-Tools (~6 MB).")
@@ -1220,7 +1570,7 @@ def print_cross_platform_doctor(serial: str | None) -> int:
     print("============================================================")
     print("  CleanYourDroid — Cross-Platform Live Health Report")
     print("============================================================")
-    print(f"  Host OS    : {d.get('hostOs', 'unknown')} (ADB: {d.get('adbBin', 'adb')})")
+    print(f"  Host OS    : {d.get('hostOs', 'unknown')} (ADB: {d.get('adbBin') or engine.find_adb_binary()})")
     print(f"  Device     : {p.get('market_name') or p.get('model')} ({p.get('brand')} {p.get('model')} | {d['formFactor']})")
     print(f"  System     : {d.get('osDisplay') or ('Android ' + str(p.get('android')))} / Android {p.get('android')} (SDK {p.get('sdk')} | vendor={d.get('vendorFamily', 'aosp')})")
     if d.get("isOplus"):
@@ -1240,21 +1590,29 @@ def print_cross_platform_doctor(serial: str | None) -> int:
     return 0
 
 
+def format_static_catalog(catalog: dict[str, Any]) -> str:
+    return json.dumps(catalog, ensure_ascii=False, indent=2) + "\n"
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="CleanYourDroid — Cross-Platform Companion Server & CLI (Win/Mac/Linux)")
     parser.add_argument("--port", type=int, default=8765, help="Localhost port (default: 8765)")
     parser.add_argument("--serial", type=str, default=os.environ.get("ADB_SERIAL"), help="Target ADB serial")
-    parser.add_argument("--export-static", action="store_true", help="Export web/catalog.json and exit")
+    parser.add_argument("--export-static", action="store_true", help="Export deterministic web/catalog.json and exit")
+    parser.add_argument("--check-static", action="store_true", help="Verify web/catalog.json matches build_catalog() with zero drift")
     parser.add_argument("--install-adb", action="store_true", help="Download official Google Platform-Tools (~6 MB) into local-snapshots/platform-tools/")
     parser.add_argument("--doctor", action="store_true", help="Print cross-platform live health report and exit")
     parser.add_argument("--match", action="store_true", help="Audit all installed system packages against redlines, 17 curated profiles, and ad/telemetry heuristics")
     parser.add_argument("--match-file", type=str, default="", help="Offline audit against a saved `pm list packages` text file")
     parser.add_argument("--quickapp", choices=["status", "off", "off-all", "on"], default="", help="Inspect, safely suspend, or restore cross-brand Quick App frameworks (add --execute to apply)")
+    parser.add_argument("--list-snapshots", action="store_true", help="List local rollback & baseline snapshots and exit")
+    parser.add_argument("--rollback", type=str, default="", help="Run an atomic rollback file from local-snapshots/ (default DRY-RUN unless --execute)")
     parser.add_argument("--export-device-report", action="store_true", help="Print anonymized Markdown device compatibility report and exit")
     parser.add_argument("--open-settings", choices=["locale", "developer", "about"], default="", help="Launch a Settings screen on the connected device via ADB")
     parser.add_argument("--tool", choices=["reapply", "restore-all", "wireless", "quickapp-off", "quickapp-off-all", "quickapp-on"], default="", help="Run a cross-platform maintenance tool (default DRY-RUN unless --execute)")
     parser.add_argument("--run-plan", type=str, default="", help="Execute an approved-plan.json natively in Python")
-    parser.add_argument("--execute", action="store_true", help="Actually apply changes with --run-plan or --tool (default DRY-RUN)")
+    parser.add_argument("--execute", action="store_true", help="Actually apply changes with --run-plan, --tool, --quickapp, or --rollback (default DRY-RUN)")
+    parser.add_argument("--json", action="store_true", help="Emit machine-readable JSON for --doctor, --match, --match-file, --quickapp status, or --list-snapshots")
     parser.add_argument("--open", action="store_true", help="Open browser automatically")
     parser.add_argument("--wait-plan", action="store_true", help="Exit and print JSON once user submits a plan")
     args = parser.parse_args()
@@ -1273,23 +1631,58 @@ def main() -> int:
         return 1
 
     if args.doctor:
-        return print_cross_platform_doctor(args.serial)
+        return print_cross_platform_doctor(args.serial, as_json=args.json)
 
     if args.match or args.match_file:
         rep = engine.match_device_packages(serial=args.serial, pkg_file=args.match_file or None)
         if not rep.get("ok"):
-            print(f"Error: {rep.get('error')}", file=sys.stderr)
+            if args.json:
+                print(json.dumps(rep, ensure_ascii=False, indent=2))
+            else:
+                print(f"Error: {rep.get('error')}", file=sys.stderr)
             return 1
-        print(rep["markdown"])
+        if args.json:
+            print(json.dumps(rep, ensure_ascii=False, indent=2))
+        else:
+            print(rep["markdown"])
         return 0
+
+    if args.list_snapshots:
+        snaps = engine.list_local_snapshots()
+        if args.json:
+            print(json.dumps({"ok": True, "snapshots": snaps}, ensure_ascii=False, indent=2))
+            return 0
+        if not snaps:
+            print("No local snapshots found in local-snapshots/.")
+            return 0
+        print(f"Local snapshots ({len(snaps)}):")
+        for s in snaps:
+            tag = "rollback" if s.get("canRollback") else s.get("kind", "snapshot")
+            print(f"  - {s['file']} | {tag} | {s['commands']} ops | {s['createdAt']}")
+        return 0
+
+    if args.rollback:
+        res = engine.execute_rollback_native(
+            args.rollback,
+            args.serial,
+            lambda line, _pct: print(line, flush=True),
+            dry_run=not args.execute,
+        )
+        return 0 if res.get("ok") else 1
 
     if args.quickapp:
         if args.quickapp == "status":
             d = engine.collect_live_device_state(serial=args.serial)
             if not d.get("connected"):
-                print(f"Error: {d.get('error', 'No connected Android device')}", file=sys.stderr)
+                if args.json:
+                    print(json.dumps({"ok": False, "error": d.get("error", "No connected Android device")}, ensure_ascii=False, indent=2))
+                else:
+                    print(f"Error: {d.get('error', 'No connected Android device')}", file=sys.stderr)
                 return 1
             qas = d.get("quickApps") or []
+            if args.json:
+                print(json.dumps({"ok": True, "quickApps": qas}, ensure_ascii=False, indent=2))
+                return 0
             if not qas:
                 print("No Quick App components detected on this device.")
                 return 0
@@ -1349,21 +1742,56 @@ def main() -> int:
         res = engine.execute_plan_native(plan, args.serial, lambda line, _pct: print(line, flush=True), dry_run=not args.execute)
         return 0 if res.get("ok") else 1
 
-    WEB_DIR.mkdir(parents=True, exist_ok=True)
-    catalog = build_catalog()
-    (WEB_DIR / "catalog.json").write_text(json.dumps(catalog, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-
-    if args.export_static:
-        print(f"Exported static catalog to {WEB_DIR / 'catalog.json'} ({len(catalog['modules'])} modules, {len(catalog['redline'])} redline)")
+    if args.export_static or args.check_static:
+        WEB_DIR.mkdir(parents=True, exist_ok=True)
+        catalog = build_catalog()
+        expected = format_static_catalog(catalog)
+        cat_path = WEB_DIR / "catalog.json"
+        if args.check_static:
+            if not cat_path.exists():
+                print(f"DRIFT: {cat_path} is missing. Run `python3 scripts/ui_server.py --export-static`.", file=sys.stderr)
+                return 1
+            actual = cat_path.read_text(encoding="utf-8")
+            if actual != expected:
+                print(
+                    f"DRIFT: {cat_path} is out of date (expected contentHash={catalog['contentHash']}). "
+                    "Run `python3 scripts/ui_server.py --export-static`.",
+                    file=sys.stderr,
+                )
+                return 1
+            print(
+                f"OK web/catalog.json is up to date "
+                f"(schemaVersion={catalog['schemaVersion']}, contentHash={catalog['contentHash']}, "
+                f"modules={catalog['stats']['moduleCount']}, packages={catalog['stats']['packageCount']}, "
+                f"redline={catalog['stats']['redlineCount']})"
+            )
+            return 0
+        cat_path.write_text(expected, encoding="utf-8")
+        print(
+            f"Exported deterministic static catalog to {cat_path} "
+            f"(schemaVersion={catalog['schemaVersion']}, contentHash={catalog['contentHash']}, "
+            f"modules={catalog['stats']['moduleCount']}, packages={catalog['stats']['packageCount']}, "
+            f"redline={catalog['stats']['redlineCount']}, demoDevices={len(catalog['demoDevices'])})"
+        )
         return 0
 
     wait_event = threading.Event() if args.wait_plan else None
     plan_holder: dict[str, Any] = {}
     handler_cls = make_handler(args.port, args.serial, wait_event, plan_holder)
-    server = ThreadingHTTPServer(("127.0.0.1", args.port), handler_cls)
-    url = f"http://127.0.0.1:{args.port}/"
+    try:
+        server = ReusableThreadingHTTPServer(("127.0.0.1", args.port), handler_cls)
+    except OSError as exc:
+        print(
+            f"Error: Could not bind 127.0.0.1:{args.port} ({exc}). "
+            f"Port may already be in use — try `python3 scripts/ui_server.py --port {args.port + 1}`.",
+            file=sys.stderr,
+        )
+        return 1
+
+    actual_port = server.server_port
+    url = f"http://127.0.0.1:{actual_port}/"
     print(f"CleanYourDroid Companion UI running at {url} (ADB: {engine.find_adb_binary()})", flush=True)
-    print(f"Binding strictly to 127.0.0.1:{args.port} (localhost only, Origin + CSRF token protected, cross-platform native)", flush=True)
+    print(f"Binding strictly to 127.0.0.1:{actual_port} (localhost only, Origin + CSRF token protected, cross-platform native)", flush=True)
 
     if args.open:
         threading.Timer(0.4, lambda: webbrowser.open(url)).start()

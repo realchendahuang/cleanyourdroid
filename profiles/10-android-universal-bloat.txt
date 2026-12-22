@@ -1,38 +1,47 @@
-# 10 · 全品牌 Android 通用预装、Meta/合作伙伴后台与非核心谷歌应用（MIT 原创分层清单）
-# 仅在当前设备实际安装了对应包时展示，未安装项自动隐藏跳过。
-com.google.android.feedback               # Google 意见反馈与错误上报
-com.google.android.apps.wellbeing         # Google 数字健康
-com.google.android.partnersetup           # Google 合作伙伴初始化
-com.google.android.printservice.recommendation # 打印服务推荐
-com.google.android.videos                 # Google TV / 影视预装
-com.google.android.apps.youtube.music     # YouTube Music 预装
-com.google.android.apps.tachyon           # Google Meet 预装
-com.google.android.apps.subscriptions.red # Google One 预装
-com.google.android.apps.magazines         # Google 新闻预装
-com.google.android.apps.books             # Google 图书预装
-com.google.android.apps.podcasts          # Google 播客预装
-com.google.android.play.games             # Google Play 游戏预装
-com.google.android.apps.bard              # Gemini 独立预装入口（按需）
-com.google.android.apps.googleassistant   # Google 助理独立入口（按需）
-com.google.android.apps.turbo             # 设备健康服务后台统计
-com.google.android.gms.feedback           # GMS 反馈上报模块
-com.google.android.projection.gearhead    # Android Auto 车载投屏（不用车机可停）
-com.google.android.apps.healthdata        # Health Connect 健康数据预装
-com.google.android.apps.restore           # 开机旧机数据迁移向导
-com.facebook.system                       # Meta 系统静默安装器后台
-com.facebook.appmanager                   # Meta App Manager 后台更新
-com.facebook.services                     # Meta Services 常驻后台
-com.facebook.katana                       # Facebook 预装存根
-com.instagram.android                     # Instagram 预装存根
-com.microsoft.appmanager                  # 连接至 Windows 伴侣后台
-com.microsoft.skydrive                    # OneDrive 预装存根
-com.linkedin.android                      # LinkedIn 预装存根
-com.amazon.appmanager                     # Amazon 静默推广后台
-com.amazon.mShop.android.shopping         # Amazon 购物预装
-com.netflix.partner.activation            # Netflix 合作伙伴预装激活
-com.spotify.music                         # Spotify 预装存根
-com.aura.oobe.vodafone                    # 运营商预装推广引导
-com.ironsrc.aura.tmo                      # ironSource / AppSelector 推广组件
-com.dti.folderlauncher                    # 厂商推广文件夹推荐
-com.booking                               # Booking 预装推广
-com.zhiliaoapp.musically                  # TikTok 国际版预装存根
+# 10 · 全品牌 Android 通用广告推广、Meta/运营商静默安装器与可选预装（MIT 原创分层清单）
+# 仅在当前设备实际安装了对应包时展示；可能与用户自装冲突的常用 App 默认标记 [谨慎] 不自动勾选。
+
+# --- 1. 通用系统遥测、锁屏广告与静默推广后台（L1 安全默认勾选） ---
+com.google.android.feedback               # Google 意见反馈与错误上报 | Google Feedback — System crash & feedback reporter
+com.google.android.gms.feedback           # GMS 反馈上报模块 | GMS Feedback — Google Play Services telemetry reporter
+com.google.android.partnersetup           # Google 合作伙伴初始化 | Partner Setup — OEM preload configuration stub
+com.google.android.printservice.recommendation # 打印服务推荐 | Print Recommendations — Printer plugin promo service
+com.google.android.apps.wellbeing         # Google 数字健康 | Digital Wellbeing — Screen time & focus monitor
+com.google.android.videos                 # Google TV / 影视预装 | Google TV / Videos — Preinstalled movie store stub
+com.google.android.apps.subscriptions.red # Google One 预装 | Google One — Cloud subscription promo preload
+com.google.android.apps.magazines         # Google 新闻预装 | Google News — Preinstalled news feed app
+com.google.android.apps.books             # Google 图书预装 | Google Play Books — Preinstalled e-book store
+com.google.android.apps.podcasts          # Google 播客预装 | Google Podcasts — Legacy preinstalled podcast stub
+com.google.android.play.games             # Google Play 游戏预装 | Play Games — Preinstalled gaming hub
+com.facebook.system                       # Meta 系统静默安装器后台 | Meta App Installer — Silent background installer daemon
+com.facebook.appmanager                   # Meta App Manager 后台更新 | Meta App Manager — Background auto-updater service
+com.facebook.services                     # Meta Services 常驻后台 | Meta Services — Always-on Meta telemetry daemon
+com.microsoft.appmanager                  # 连接至 Windows 伴侣后台 | Phone Link Companion — Microsoft background sync broker
+com.amazon.appmanager                     # Amazon 静默推广后台 | Amazon App Manager — Silent promo update daemon
+com.netflix.partner.activation            # Netflix 合作伙伴预装激活 | Netflix Activation — OEM partner activation stub
+com.aura.oobe.vodafone                    # 运营商预装推广引导（Vodafone） | Aura OOBE (Vodafone) — Carrier bloatware setup installer
+com.ironsrc.aura.tmo                      # ironSource / AppSelector 推广组件 | AppSelector (T-Mobile) — ironSource carrier ad installer
+com.dti.folderlauncher                    # Digital Turbine 推广文件夹推荐 | DT Folder Launcher — Carrier sponsored app folder widget
+com.dti.att                               # Digital Turbine 运营商推广（AT&T） | DT Ignite (AT&T) — Carrier bloatware silent installer
+com.digitalturbine.ignite                 # Digital Turbine Ignite 静默装机服务 | Digital Turbine Ignite — OEM silent promo app installer
+com.LogiaGroup.LogiaDeck                  # LogiaDeck 运营商推广服务 | LogiaDeck — Carrier content & ad recommendation agent
+com.glance.internet                       # Glance 锁屏广告流服务 | Glance Lockscreen — Sponsored lockscreen ad feed
+com.glance.lockscreenM                    # Glance 锁屏画报推广组件 | Glance Magazine — OEM lockscreen ad carousel module
+
+# --- 2. 用户可能自行安装的常用应用与系统组件（[谨慎] 默认不勾选，按需手动勾） ---
+# com.google.android.apps.youtube.music   # [谨慎] YouTube Music（如为个人自装请勿勾选） | YouTube Music — Uncheck if personally installed
+# com.google.android.apps.tachyon         # [谨慎] Google Meet（如用于视频通话请勿勾选） | Google Meet — Video calling app; keep if used
+# com.google.android.apps.bard            # [谨慎] Gemini 独立入口（如日常使用请勿勾选） | Google Gemini — AI assistant app; keep if used
+# com.google.android.apps.googleassistant # [谨慎] Google 助理独立入口（按需） | Google Assistant — Standalone voice assistant entry
+# com.google.android.apps.turbo           # [谨慎] 设备健康服务（Pixel 自适应电池与续航预估依赖） | Device Health Services — Powers Adaptive Battery estimates
+# com.google.android.projection.gearhead  # [谨慎] Android Auto 车载投屏（用车机导航请勿勾选） | Android Auto — Car infotainment projection; keep if driving
+# com.google.android.apps.healthdata      # [谨慎] Health Connect 健康数据框架（手表/运动 App 同步依赖） | Health Connect — Android fitness data sync hub
+# com.google.android.apps.restore         # [谨慎] 旧机数据迁移向导（换机传输依赖） | Android Switch — Device setup & cable migration helper
+# com.facebook.katana                     # [谨慎] Facebook 主程序（如个人使用请勿勾选） | Facebook — Main app; keep if personally used
+# com.instagram.android                   # [谨慎] Instagram 主程序（如个人使用请勿勾选） | Instagram — Main app; keep if personally used
+# com.microsoft.skydrive                  # [谨慎] OneDrive 云盘（如使用微软云同步请勿勾选） | Microsoft OneDrive — Cloud storage; keep if used
+# com.linkedin.android                    # [谨慎] LinkedIn 领英（如个人使用请勿勾选） | LinkedIn — Networking app; keep if used
+# com.amazon.mShop.android.shopping       # [谨慎] Amazon 购物（如个人使用请勿勾选） | Amazon Shopping — Retail app; keep if used
+# com.spotify.music                       # [谨慎] Spotify 音乐（如个人自装请勿勾选） | Spotify — Music streaming app; keep if used
+# com.booking                             # [谨慎] Booking 订房预装（如个人使用请勿勾选） | Booking.com — Travel preload; keep if used
+# com.zhiliaoapp.musically                # [谨慎] TikTok 国际版（如个人自装请勿勾选） | TikTok — Short video app; keep if used

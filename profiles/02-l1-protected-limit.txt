@@ -7,8 +7,8 @@
 # - 执行 pm uninstall --user 0 会被 ColorOS 17 拒绝（only root can delete system app）；
 # - 使用 limit 模式（appops ignore + restricted bucket + force-stop）实测全部彻底退出内存，零崩溃。
 
-com.oplus.cosa                  # 应用增强服务（定时连 OPPO 服务器上报，常驻 ~121MB）
-com.oplus.gleanerservice        # 智慧数据感知（ColorOS 17 新增，19MB）
-com.nearme.instant.platform     # 快应用中心（83MB，推广跳转重灾区）
-com.nearme.instant.card         # 智慧服务框架 / 快应用卡片（22MB，常驻 ~98MB）
-com.heytap.openid               # OpenID 广告与设备追踪标识（常驻 ~102MB；限后台不影响欢太云盘）
+com.oplus.cosa                  # 应用增强服务（定时连 OPPO 服务器上报，常驻 ~121MB） | App Booster Telemetry — Freeze-protected telemetry daemon (~121MB resident)
+com.oplus.gleanerservice        # 智慧数据感知（ColorOS 17 新增，19MB） | Gleaner Service — ColorOS 17 background data awareness service (19MB)
+com.nearme.instant.platform     # 快应用中心（83MB，推广跳转重灾区） | Quick App Center — Instant app platform & hap:// redirect engine (83MB)
+com.nearme.instant.card         # 智慧服务框架 / 快应用卡片（22MB，常驻 ~98MB） | Quick App Cards — Smart card runtime for Quick Apps (~98MB resident)
+com.heytap.openid               # OpenID 广告与设备追踪标识（常驻 ~102MB；限后台不影响欢太云盘） | Ad Tracking ID — Cross-app ad tracking ID (~102MB resident; safe to limit)

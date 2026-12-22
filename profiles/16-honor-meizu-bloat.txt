@@ -1,31 +1,40 @@
 # 16 · 荣耀（MagicOS）与魅族（Flyme）广告、快应用与冗余预装（MIT 原创分层清单）
 # 严格保护荣耀桌面、系统管家、推送、Magic 环多屏协同与魅族 Flyme 核心框架。
-com.hihonor.quickengine                   # 荣耀快应用引擎
-com.huawei.fastapp                        # 华为 / 旧荣耀快应用中心
-com.hihonor.ads                           # 荣耀系统广告组件
-com.hihonor.hiboard                       # 荣耀负一屏（资讯推荐流）
-com.hihonor.search                        # 荣耀智慧搜索（热搜）
-com.hihonor.browser                       # 荣耀自带浏览器（请先装第三方浏览器）
-com.hihonor.gamebox                       # 荣耀游戏中心
-com.hihonor.tips                          # 荣耀玩机技巧
-com.hihonor.vassistant                    # YOYO 语音助手
-com.hihonor.magazine                      # 荣耀杂志锁屏画报
-com.hihonor.appmarket                     # 荣耀应用市场（按需）
-com.hihonor.phoneservice                  # 我的荣耀（服务与社区）
-com.hihonor.himovie                       # 荣耀视频
-com.hihonor.music                         # 荣耀音乐
-com.hihonor.wallet                        # 荣耀钱包（用 NFC 交通卡请取消勾选）
-com.hihonor.hicloud                       # 荣耀云空间（使用云同步请取消勾选）
-com.hihonor.reading                       # 荣耀阅读
-com.huawei.hitouch                        # 智慧识屏旧组件
-com.meizu.flyme.hybrid                    # 魅族快应用框架
-com.meizu.compaign                        # 魅族福利中心与活动推广
-com.meizu.mstore                          # 魅族应用商店（按需）
-com.meizu.media.video                     # 魅族自带视频
-com.meizu.media.music                     # 魅族自带音乐
-com.meizu.net.search                      # 魅族桌面搜索热榜
-com.meizu.voiceassistant                  # Aicy 语音助手
-com.meizu.feedback                        # 魅族用户反馈
-com.meizu.yellowpage                      # 魅族黄页
-com.meizu.gamecenter.service              # 魅族游戏中心后台
-com.meizu.flyme.wallet                    # 魅族钱包
+# 钱包 NFC、云空间、应用市场与自带浏览器默认标记 [谨慎]。
+
+com.hihonor.quickengine                   # 荣耀快应用引擎（广告跳转重灾区） | Honor Quick App — Instant app runtime & hap:// redirector
+com.huawei.fastapp                        # 华为 / 旧荣耀快应用中心 | Legacy Fast App — Older Huawei/Honor Quick App engine
+com.hihonor.ads                           # 荣耀系统广告组件 | Honor Ads — Core MagicOS ad delivery service
+com.hihonor.awareness                     # 荣耀情境感知遥测 | Honor Awareness — Context & behavior telemetry engine
+com.hihonor.bd                            # 荣耀大数据统计分析 | Honor Analytics (BD) — Usage & diagnostics data collector
+com.hihonor.hiview                        # 荣耀 HiView 后台日志服务 | Honor HiView — Background diagnostic log recorder
+com.hihonor.hiviewtunnel                  # 荣耀 HiView 日志上传通道 | HiView Tunnel — Diagnostic telemetry uploader
+com.hihonor.hiboard                       # 荣耀负一屏（资讯推荐流） | Honor Feed (HiBoard) — Left-most news & recommendation shelf
+com.hihonor.search                        # 荣耀智慧搜索（热搜广告） | Honor Search — Pull-down hot-search & ad feed
+com.hihonor.gamebox                       # 荣耀游戏中心 | Honor Game Center — Stock game store & promotions
+com.hihonor.tips                          # 荣耀玩机技巧 | Honor Tips — Built-in feature guide & promos
+com.hihonor.android.tips                  # 荣耀玩机技巧（新版包名） | Honor Tips (New) — Updated MagicOS tips preload
+com.hihonor.vassistant                    # YOYO 语音助手 | YOYO Assistant — Built-in MagicOS voice assistant
+com.hihonor.magazine                      # 荣耀杂志锁屏画报 | Lockscreen Magazine — Sponsored lockscreen wallpaper ads
+com.hihonor.phoneservice                  # 我的荣耀（服务与社区） | My Honor — Membership, store & community portal
+com.hihonor.himovie                       # 荣耀视频 | Honor Video — Stock streaming video app with ads
+com.hihonor.music                         # 荣耀音乐 | Honor Music — Stock music player with online feeds
+com.hihonor.reading                       # 荣耀阅读 | Honor Reading — Built-in e-book store
+com.huawei.hitouch                        # 智慧识屏旧组件 | Legacy HiTouch — Older long-press shopping scanner
+com.meizu.flyme.hybrid                    # 魅族快应用框架 | Meizu Quick App — Flyme instant app & ad redirect engine
+com.meizu.compaign                        # 魅族福利中心与活动推广 | Meizu Campaign — Promotional rewards & ad center
+com.meizu.media.video                     # 魅族自带视频 | Meizu Video — Stock video player with feeds
+com.meizu.media.music                     # 魅族自带音乐 | Meizu Music — Stock music player
+com.meizu.net.search                      # 魅族桌面搜索热榜 | Meizu Search — Home search with hot-topic ads
+com.meizu.voiceassistant                  # Aicy 语音助手 | Aicy Assistant — Built-in Flyme voice assistant
+com.meizu.feedback                        # 魅族用户反馈 | Meizu Feedback — Diagnostic feedback uploader
+com.meizu.yellowpage                      # 魅族黄页 | Meizu Yellow Pages — Commercial caller directory
+com.meizu.gamecenter.service              # 魅族游戏中心后台 | Meizu Game Center — Background game store service
+
+# --- 谨慎项（默认不勾选，影响 NFC 交通卡、云同步或自带商店/浏览器） ---
+# com.hihonor.browser                     # [谨慎] 荣耀自带浏览器（请先确认已安装第三方浏览器） | Honor Browser — Stock browser; install another first
+# com.hihonor.appmarket                   # [谨慎] 荣耀应用市场（更新系统自带应用需要） | Honor App Market — Official store for stock updates
+# com.hihonor.wallet                      # [谨慎] 荣耀钱包（使用 NFC 门禁/交通卡请勿勾选） | Honor Wallet — NFC transit, access & payment wallet
+# com.hihonor.hicloud                     # [谨慎] 荣耀云空间（使用云同步请勿勾选） | Honor Cloud — Cloud backup & gallery sync
+# com.meizu.mstore                        # [谨慎] 魅族应用商店（更新系统自带应用需要） | Meizu App Store — Official Flyme app marketplace
+# com.meizu.flyme.wallet                  # [谨慎] 魅族钱包（使用 NFC 门禁/交通卡请勿勾选） | Meizu Wallet — NFC transit & access card wallet

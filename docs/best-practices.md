@@ -22,20 +22,21 @@
 
 ## 二、全模块分级总览（自由勾选）
 
-运行 `./scripts/apply.sh --list` 可随时查看所有模块：
+运行 `python3 scripts/ui_server.py --port 8765 --open` 可在本地可视化工作台按品牌与风险筛选全部 **17 组共 354 个双语精选包 + 176 项防砖红线**（macOS/Linux 也可运行 `./scripts/apply.sh --list`）。下方为 Oplus / ColorOS 17 核心模块总览（其余品牌模块 `10`–`17` 详见 [vendor-guides.md](vendor-guides.md)）：
 
 | 分级 | 模块文件 | 数量 | 推荐动作 | 定位与影响 |
 | --- | --- | ---: | --- | --- |
-| **L1 推荐必选** | `01-l1-safe-freeze.txt` | 18 | `freeze` | 遥测、行为收集、众测日志、升级指南、纯 Wi-Fi 平板无用通话/北斗/彩铃残留（**零功能损失**） |
+| **L1 推荐必选** | `01-l1-safe-freeze.txt` | 24 | `freeze` | 遥测、商业广告、锁屏画报、众测日志、升级指南、纯 Wi-Fi 平板无用通话/北斗/彩铃残留（**手机自动锁死通话项**） |
 | **L1+ 顽固项** | `02-l1-protected-limit.txt` | 5 | `limit` | ColorOS 17 防冻结白名单上报与快应用（`cosa` / `gleanerservice` / `instant.platform` / `instant.card` / `openid`） |
-| **L2 省内存大户** | `03-l2-feeds-and-browser.txt` | 4 | `freeze` | 负一屏（271MB）、自带浏览器（213MB）、全局搜索（134MB）、融合搜索（163MB） |
+| **L2 省内存大户** | `03-l2-feeds-and-browser.txt` | 5 | `freeze` | 负一屏（271MB）、OxygenOS Shelf、自带浏览器（213MB）、全局搜索（134MB）、融合搜索（163MB） |
 | **L2 独立模块** | `04-l2-app-market.txt` | 1 | `freeze` | 欢太软件商店（191MB），单拆方便更新系统内置 App 时临时秒恢复 |
-| **L2 语音与 AI** | `05-l2-breeno-ai.txt` | 9 | `freeze` | 小布助手/唤醒/识屏/建议/小布记忆/AI 妙绘/写作/智慧控件（默认保留 `aiunit` 底座不伤相册 AI 消除） |
-| **L2 游戏影音** | `06-l2-games-and-media.txt` | 3 | `freeze` | 游戏中心（161MB）、自带媒体播放器、K 歌耳返 |
-| **L2 生态互联** | `07-l2-oppo-ecosystem.txt` | 9 | `freeze` | OPPO 云、查找设备、我的 OPPO、远控电脑、网页访问本机、跨屏互联、设备快连（合计常驻 400MB+；OPPO 手机用户请保留） |
-| **L2 辅助工具** | `08-l2-misc-tools.txt` | 7 | `freeze` | 儿童模式、悬浮球、密码本、手表解锁、无障碍字幕、ARCore、Link to Windows |
-| **L2 用户预装** | `09-l2-removable-vendor-apps.txt` | 15（默认注释） | `uninstall` | 装在 `/data/app` 的使用技巧、欢太健康、无线耳机、WPS 启动器、基础工具等，按需取消注释卸载 |
-| **L4 系统红线** | `redline-do-not-touch.txt` | 40 | **严禁触碰** | 核心系统框架、国行推送（`heytap.mcs`）、微信指纹支付（`soterserver`）、手写笔/键盘（`ipemanager` / `globalcollect`）、PC 引擎 |
+| **L2 语音与 AI** | `05-l2-breeno-ai.txt` | 11（含 1 谨慎） | `freeze` | 小布助手/唤醒/识屏/建议/小布记忆/AI 妙绘/写作/智慧控件/深度思考（`aiunit` 默认 `[谨慎]` 保留） |
+| **L2 游戏影音** | `06-l2-games-and-media.txt` | 7 | `freeze` | 游戏中心（161MB）、旧版游戏中心、自带视频/欢太视频/音乐/阅读、K 歌耳返 |
+| **L2 生态互联** | `07-l2-oppo-ecosystem.txt` | 10（含 1 谨慎） | `freeze` | OPPO 云、查找设备、我的 OPPO、远控电脑、网页访问本机、跨屏互联、设备快连（`finshell.wallet` NFC 钱包默认 `[谨慎]` 保留） |
+| **L2 辅助工具** | `08-l2-misc-tools.txt` | 8 | `freeze` | 儿童模式、数字健康、悬浮球、密码本、手表解锁、无障碍字幕、ARCore、Link to Windows |
+| **L2 用户预装** | `09-l2-removable-vendor-apps.txt` | 15（默认未勾选） | `uninstall` | 装在 `/data/app` 的使用技巧、欢太健康、无线耳机、WPS 启动器、基础工具等，按需勾选卸载 |
+| **多品牌扩展** | `10`–`17`（通用/小米/三星/vivo/荣耀魅族/电视） | 268（含 41 谨慎） | `auto` | 自动按当前设备 ROM 过滤展示，NFC 钱包、云同步、用户常用 App 与温控组件均默认 `[谨慎]` 保护 |
+| **L4 系统红线** | `redline-do-not-touch.txt` | 176 | **严禁触碰** | 全品牌核心系统框架、VPN 弹窗、国行推送、Soter 生物支付、Knox/S Pen、手写笔/键盘、电视原生桌面与信号源 |
 
 ---
 
@@ -139,9 +140,9 @@ adb shell pm suspend --user 0 com.nearme.instant.platform
 
 ## 六、标准操作与安全守则（SOP）
 
-1. **先体检再动手**：操作前后各跑一次 `./scripts/doctor.sh`，用真实 PSS 内存、包数差集与崩溃日志做客观对比。
-2. **先 Dry-Run 看一眼**：`apply.sh` 与 `tweaks.sh` 默认只打印不改设备，确认清单无误再加 `--execute`。
-3. **动态护栏与先写回滚**：每次 `--execute` 都会实时保护当前桌面/默认浏览器/输入法/WebView，并自动生成 `local-snapshots/rollback-*.sh` 精确回滚脚本。
-4. **重启后一键补冻**：ColorOS 重启后个别白名单后台项可能复活，随时执行 `./scripts/apply.sh reapply <预设> --execute` 做幂等补压即可。
-5. **OTA 升级前一键还原**：收到 ColorOS 大版本更新时，先执行 `restore-preset` 还原再升级，升级后再 `preset` + `maintain --dexopt`。
-6. **切回简体中文**：如果按前置指南临时切过英文去开启「禁用系统优化」，全部配完可随时切回简体中文；平时不折腾也可关闭 USB 调试。
+1. **先体检再动手**：操作前后各跑一次 `python3 scripts/ui_server.py --doctor`（支持 `--json`），用真实内存、包数差集与崩溃日志做客观对比。
+2. **先 Dry-Run 预览再执行**：网页端「立即执行」自带 **可视化 Dry-Run 差异预览**，CLI 默认只预览不改设备，确认无误再加 `--execute`。
+3. **四重动态护栏与精准原子回滚**：每次 `--execute` 都会实时保护当前桌面/默认浏览器/输入法/WebView/拨号/短信，并仅对真实变更项生成 `local-snapshots/rollback-*.json`（支持 `--rollback <file> --execute` 跨平台一键还原）。
+4. **重启后一键补冻**：系统重启后个别白名单后台项可能复活，随时执行 `python3 scripts/ui_server.py --tool reapply --execute` 做幂等补压即可。
+5. **OTA 升级前一键还原**：收到大版本系统更新时，先执行 `python3 scripts/ui_server.py --tool restore-all --execute` 还原再升级，升级后再重新应用并做 ART 养护。
+6. **切回简体中文并关闭无线调试**：ColorOS 17 临时切英文开启「禁用系统优化」后可随时切回简体中文；若开启过 5555 无线调试，用完务必关闭。

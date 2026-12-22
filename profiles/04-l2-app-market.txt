@@ -1,6 +1,6 @@
 # [L2 按需 — 独立模块] 欢太软件商店（1 个）
 # 推荐动作：freeze
 # 独立拆分原因：系统自带 App 的更新通常走欢太商店；日常使用第三方渠道/Play 商店时可冻结（省 ~191MB 常驻），
-# 需要更新系统内置应用时随时用 `./scripts/apply.sh restore profiles/04-l2-app-market.txt --execute` 秒级恢复。
+# 需要更新系统内置应用时随时可一键恢复。
 
-com.heytap.market               # 欢太软件商店（89MB，实测常驻 ~191MB）
+com.heytap.market               # 欢太软件商店（89MB，实测常驻 ~191MB） | HeyTap App Market — Stock OPPO/OnePlus app store (~191MB resident; restore anytime for stock updates)

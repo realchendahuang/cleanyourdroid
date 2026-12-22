@@ -1,21 +1,63 @@
 # Contributing to CleanYourDroid
 
-欢迎为 **CleanYourDroid（净卓）** 提交新机型适配、包名安全核验、多语言翻译或体验改进！
+欢迎为 **CleanYourDroid（净卓）** 提交全品牌新机型实测验证、包名安全核验、多语言翻译或工程优化！  
+Contributions are welcome for any Android phone, foldable, tablet, or Android TV!
 
-## 1. 提交新机型或 ColorOS / OxygenOS 包名反馈
-- **绝不提交个人隐私**：请勿提交 `local-snapshots/`、设备序列号（`ADB_SERIAL`）或个人第三方软件列表。
-- 如需报告某个新包在特定机型/系统版本上的安全性，请附上：
-  1. 机型代号与系统版本（如 `OPD2515 / ColorOS V17.0.0` 或 `CPH2581 / OxygenOS 15`）
-  2. 设备形态（手机 / Wi-Fi 平板 / 蜂窝平板）
-  3. 实测验证方式（`freeze` / `limit` 后重启观察与 `logcat` 零崩溃确认）
-- **红线优先原则**：凡涉及桌面、输入法、手写笔/键盘、生物支付（微信/支付宝）、国行系统推送（`com.heytap.mcs`）或手机通话/短信/基带组件，一律归入 `profiles/redline-do-not-touch.txt` 或细胞通信护栏，绝不放进精简列表。
+---
 
-## 2. 添加新语言翻译
-所有界面文案集中在零构建单文件 `web/i18n.js` 的 `window.OPLUS_I18N` 对象中，复制 `en` 分支并补充对应语言键即可，无需安装 Node 打包链。
+## 1. 提交新机型实测报告（10 秒匿名贡献）
 
-## 3. 提交前本地校验
+1. **绝不提交个人隐私**：严禁提交 `local-snapshots/`、设备序列号（`ADB_SERIAL`）、Wi-Fi IP 或个人第三方软件列表。
+2. 连接设备后运行跨平台导出命令：
+   ```bash
+   python3 scripts/ui_server.py --export-device-report
+   python3 scripts/ui_server.py --match --json
+   ```
+3. 通过 GitHub Issue 模板 **Verified Device Report** 提交脱敏报告，或直接 PR 更新 `devices/verified.json` 并新增 `devices/<brand>-<model>.md`。
+
+---
+
+## 2. 维护分层包库与红线清单（`profiles/*`）
+
+- **100% MIT 原创干净**：仅提交自行核验或公认安全的包名，严禁复制非 MIT 许可证来源的描述文本。
+- **零重复、零冲突**：同一包名不得出现在多个 profile 文件中，且绝不能与 `profiles/redline-do-not-touch.txt` 或通配符红线（`*overlay*`、`*rro*`、`com.android.providers.*`）冲突。
+- **双语内联格式规范**：
+  - 默认可清项：
+    ```text
+    com.example.ads     # 中文短名（简明备注） | English Label — Concise English note
+    ```
+  - 谨慎项（默认未勾选，供用户按需勾选 — 如 NFC 钱包、云服务、温控调度、用户可能自装的常用 App）：
+    ```text
+    # com.example.pay   # [谨慎] 中文短名（风险提示） | English Label — Caution note
+    ```
+  - 红线分组标题（`profiles/redline-do-not-touch.txt`）：
+    ```text
+    # 1. 中文分组名 | English Group Name
+    ```
+- **红线优先原则**：凡涉及桌面、输入法、手势导航、手写笔/键盘、生物支付（Soter / Knox / Samsung Pass）、国行系统推送（`heytap.mcs` / `xiaomi.xmsf` / `vivo.pushservice` / `hihonor.pushagent`）、VPN 弹窗或通话/短信/基带组件，一律归入 `profiles/redline-do-not-touch.txt`。
+
+---
+
+## 3. UI、Tone UI v12.0 与多语言翻译
+
+- 前端坚持 **零构建（vanilla HTML/CSS/JS）**，`web/app.css` 严禁出现任何原始颜色字面量（必须使用 `web/tone.css` 的 `--tone-*` tokens），并保持明暗双主题一致。
+- 界面文案全部集中在 `web/i18n.js`，提交前确保 `zh` 与 `en` 键 100% 对等，不留硬编码双语三元式。
+
+---
+
+## 4. 提交前必跑本地校验门禁
+
+修改 `profiles/*` 或 `devices/verified.json` 后务必先重新导出确定性静态目录，再跑全套测试与门禁：
+
 ```bash
 python3 scripts/ui_server.py --export-static
+python3 -m unittest discover -s tests -v
+python3 scripts/ui_server.py --check-static
 python3 scripts/check_repo.py
+node --check web/i18n.js && node --check web/app.js
 ```
-在 macOS / Linux 下可额外执行 `bash -n start.sh start.command scripts/*.sh`。
+
+在 macOS / Linux 下额外校验 Shell 语法：
+```bash
+bash -n start.sh start.command scripts/*.sh
+```

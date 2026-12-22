@@ -27,7 +27,7 @@
     "pkg": "moe.shizuku.privileged.api",
     "source": "github-release",
     "repo": "RikkaApps/Shizuku",
-    "assetRegex": "shizuku-.*\\.apk$"
+    "assetRegex": "shizuku-.*-release\\.apk$"
   },
   {
     "id": "canta",
@@ -42,7 +42,52 @@
     "pkg": "org.samo_lego.canta",
     "source": "github-release",
     "repo": "samolego/Canta",
-    "assetRegex": ".*\\.apk$"
+    "assetRegex": "app-release\\.apk$"
+  },
+  {
+    "id": "hail",
+    "name": "雹 (Hail)",
+    "nameEn": "Hail",
+    "category": "维护",
+    "categoryEn": "System",
+    "recommended": true,
+    "tip": "开源轻量冻结器，配合 Shizuku 可在脱机状态一键冻结低频毒瘤 App 或在重启后快速补冻。",
+    "tipEn": "Open-source lightweight app freezer powered by Shizuku — freeze seldom-used apps on-device without a PC.",
+    "icon": "snowflake",
+    "pkg": "com.aistra.hail",
+    "source": "github-release",
+    "repo": "aistra0528/Hail",
+    "assetRegex": "Hail-.*\\.apk$"
+  },
+  {
+    "id": "obtainium",
+    "name": "Obtainium",
+    "nameEn": "Obtainium",
+    "category": "商店",
+    "categoryEn": "Updates",
+    "recommended": true,
+    "tip": "停用自带应用商店后的绝配：直接从 GitHub / F-Droid 官方源自动追踪并一键更新开源 App。",
+    "tipEn": "Best companion after freezing stock app stores — tracks and updates open-source apps directly from GitHub Releases.",
+    "icon": "download",
+    "pkg": "dev.imranr.obtainium",
+    "source": "github-release",
+    "repo": "ImranR98/Obtainium",
+    "assetRegex": "app-arm64-v8a-release\\.apk$"
+  },
+  {
+    "id": "droidify",
+    "name": "Droid-ify",
+    "nameEn": "Droid-ify",
+    "category": "商店",
+    "categoryEn": "Store",
+    "recommended": false,
+    "tip": "高颜值 Material 风格 F-Droid 开源应用商店客户端，零广告零追踪，适合替代自带软件商店。",
+    "tipEn": "Clean Material F-Droid client for discovering and updating ad-free, open-source Android apps.",
+    "icon": "shopping-bag",
+    "pkg": "com.looker.droidify",
+    "source": "github-release",
+    "repo": "Droid-ify/client",
+    "assetRegex": "app-release\\.apk$"
   },
   {
     "id": "vlc",

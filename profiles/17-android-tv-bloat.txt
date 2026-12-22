@@ -1,34 +1,43 @@
-# 17 · Android TV / Google TV / 小米电视 / 索尼 / TCL 广告与推荐流（MIT 原创分层清单）
+# 17 · Android TV / Google TV / 小米电视 / 索尼 / TCL / 海信 广告与推荐流（MIT 原创分层清单）
 # 严格保护电视原生桌面、系统设置、电视信号源（HDMI/Tuner）与 Chromecast 投屏。
-com.google.android.tvrecommendations      # Android TV 首页推荐频道流
-com.google.android.leanbacklauncher.recommendations # 旧版电视推荐行
-com.google.android.katniss                # Google TV 语音助手（按需）
-com.google.android.tv.bugmailer           # Android TV 诊断日志上报
-com.xiaomi.mitv.tvpush.tvpushservice      # 小米电视广告推送守护
-com.tcl.messagebox                        # TCL 电视推广消息弹窗
-com.google.android.youtube.tvmusic        # YouTube Music TV 预装
-com.android.tv.feedbackconsent            # Android TV 诊断反馈同意
-com.mitv.ads                              # 小米电视系统广告核心
-com.xiaomi.mitv.advertise                 # 小米电视广告推送服务
-com.xiaomi.mitv.upgrade                   # 小米电视系统推送弹窗（OTA 升级前请还原）
-com.xiaomi.mitv.shop                      # 小米电视商城
-com.xiaomi.mitv.tvmanager                 # 小米电视管家
-com.xiaomi.mitv.calendar                  # 小米电视日历
-com.xiaomi.mitv.weather                   # 小米电视天气
-com.xiaomi.mitv.mediaexplorer             # 小米电视旧版媒体推广
-com.xiaomi.mitv.payment                   # 小米电视支付
-com.xiaomi.mibox.gamecenter               # 小米电视游戏中心
-com.duokan.videodaily                     # 多看今日看点推广
-com.mitv.gallery                          # 小米电视画报屏保
-com.xiaomi.tv.gallery                     # 小米电视屏保画报组件
-tv.samba.ssm                              # Samba TV ACR 广告内容识别追踪
-com.samba.tv                              # Samba TV 追踪伴侣
-com.tcl.tbrowser                          # TCL 自带电视浏览器
-com.tcl.appmarket2                        # TCL 电视应用商店
-com.tcl.partnercustomizer                 # TCL 合作伙伴推荐定制
-com.tcl.tvweishi                          # TCL 电视卫士
-com.sony.dtv.braviaguide                  # Sony Bravia 指南推广
-com.sony.dtv.demomode                     # Sony 卖场演示模式
-com.sony.dtv.recommendationservice        # Sony 推荐内容服务
-com.hisense.store.tv                      # 海信电视商店推广
-com.hisense.adservice                     # 海信电视广告服务
+# 系统更新组件、语音遥控助手与电视管家默认标记 [谨慎]。
+
+com.google.android.tvrecommendations      # Android TV 首页推荐频道流 | TV Recommendations — Sponsored home screen content rows
+com.google.android.leanbacklauncher.recommendations # 旧版电视推荐行 | Leanback Recommendations — Legacy Android TV promo rows
+com.google.android.tv.bugmailer           # Android TV 诊断日志上报 | TV BugMailer — Automatic TV diagnostic uploader
+com.android.tv.feedbackconsent            # Android TV 诊断反馈同意 | TV Feedback Consent — Telemetry consent prompt
+com.google.android.youtube.tvmusic        # YouTube Music TV 预装 | YouTube Music TV — Preinstalled music stub
+com.mitv.ads                              # 小米电视系统广告核心 | Mi TV Ads Core — System boot & banner ad daemon
+com.xiaomi.mitv.advertise                 # 小米电视广告推送服务 | Mi TV Advertise — Ad delivery & splash screen service
+com.xiaomi.mitv.tvpush.tvpushservice      # 小米电视广告推送守护 | Mi TV Push Daemon — Promotional push notification service
+com.xiaomi.mitv.shop                      # 小米电视商城 | Mi TV Shop — Built-in shopping channel
+com.xiaomi.mitv.appstore                  # 小米电视应用商店推广 | Mi TV App Store — Stock TV store with ad banners
+com.xiaomi.mitv.handbook                  # 小米电视电子说明书 | Mi TV Handbook — Built-in TV user manual
+com.xiaomi.mitv.calendar                  # 小米电视日历 | Mi TV Calendar — Preinstalled TV calendar app
+com.xiaomi.mitv.weather                   # 小米电视天气 | Mi TV Weather — Preinstalled TV weather promo
+com.xiaomi.mitv.mediaexplorer             # 小米电视旧版媒体推广 | Mi TV Media Explorer — Legacy local media browser
+com.xiaomi.mitv.payment                   # 小米电视支付 | Mi TV Payment — TV in-app billing service
+com.xiaomi.mibox.gamecenter               # 小米电视游戏中心 | Mi TV Game Center — Preinstalled TV game hub
+com.duokan.videodaily                     # 多看今日看点推广 | Duokan Daily Video — Sponsored video feed
+com.mitv.gallery                          # 小米电视画报屏保 | Mi TV Gallery — Ad-supported screensaver gallery
+com.xiaomi.tv.gallery                     # 小米电视屏保画报组件 | Mi TV Screensaver — Secondary screensaver ad service
+tv.samba.ssm                              # Samba TV ACR 广告内容识别追踪 | Samba TV ACR — Automatic Content Recognition ad tracker
+com.samba.tv                              # Samba TV 追踪伴侣 | Samba TV Companion — ACR viewer profiling agent
+com.tcl.messagebox                        # TCL 电视推广消息弹窗 | TCL MessageBox — Promotional popup notifications
+com.tcl.tbrowser                          # TCL 自带电视浏览器 | TCL TV Browser — Stock TV web browser
+com.tcl.appmarket2                        # TCL 电视应用商店 | TCL App Store — Preinstalled TCL TV store
+com.tcl.partnercustomizer                 # TCL 合作伙伴推荐定制 | TCL Partner Customizer — Sponsored channel installer
+com.tcl.tvweishi                          # TCL 电视卫士 | TCL TV Guard — Background cleaner & ad prompts
+com.tcl.live                              # TCL 免费直播推广流 | TCL Channel — Ad-supported FAST live stream app
+com.sony.dtv.braviaguide                  # Sony Bravia 指南推广 | Sony Bravia Guide — Built-in promotional guide
+com.sony.dtv.demomode                     # Sony 卖场演示模式 | Sony Retail Demo — In-store demo loop service
+com.sony.dtv.recommendationservice        # Sony 推荐内容服务 | Sony Recommendations — Home row promo engine
+com.sony.dtv.osat.video                   # Sony 视频推荐推广 | Sony Promo Video — Preinstalled showcase channel
+com.hisense.store.tv                      # 海信电视商店推广 | Hisense TV Store — Preinstalled TV app store
+com.hisense.adservice                     # 海信电视广告服务 | Hisense Ad Service — System TV ad delivery daemon
+com.hisense.vidaa.ads                     # 海信 VIDAA 广告组件 | Hisense VIDAA Ads — VIDAA home banner ad module
+
+# --- 谨慎项（默认不勾选，影响语音遥控器、电视管家设置或 OTA 系统更新） ---
+# com.google.android.katniss              # [谨慎] Google TV 语音助手（使用遥控器语音键请勿勾选） | Google TV Assistant — Powers remote microphone button
+# com.xiaomi.mitv.upgrade                 # [谨慎] 小米电视系统更新推送（OTA 升级前务必保持启用） | Mi TV Updater — System OTA update service
+# com.xiaomi.mitv.tvmanager               # [谨慎] 小米电视管家（部分系统设置入口依赖） | Mi TV Manager — Linked from TV storage & cleanup settings
